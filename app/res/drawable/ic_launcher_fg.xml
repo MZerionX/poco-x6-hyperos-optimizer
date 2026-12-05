@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Внешнее мягкое кольцо (HyperOS glass ring) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,23 C71.12,23 85,36.88 85,54 C85,71.12 71.12,85 54,85 C36.88,85 23,71.12 23,54 C23,36.88 36.88,23 54,23 Z"
+        android:strokeAlpha="0.28"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4" />
+
+    <!-- Плавная волна скорости HyperOS (нижняя дуга) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M29,67 C37,59 45,72 54,65 C63,58 70,69 79,61"
+        android:strokeAlpha="0.88"
+        android:strokeColor="#FF7DD3FC"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8" />
+
+    <!-- Центральная молния производительности + кристалл -->
+    <path
+        android:pathData="M57,29 L38,56 L52,56 L49,78 L70,49 L55,49 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="68"
+                android:endY="78"
+                android:startX="42"
+                android:startY="29"
+                android:type="linear">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFE0F2FE" android:offset="0.65" />
+                <item android:color="#FF93C5FD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
