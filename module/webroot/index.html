@@ -1131,6 +1131,24 @@
         </div>
       </div>
 
+      <div class="small-title">Обсуждение и ссылки</div>
+      <div class="miuix-card">
+        <div class="pref-row clickable" onclick="openExternal('https://t.me/mzerionx_project')">
+          <div class="pref-text">
+            <div class="pref-title">Telegram: обсуждение проектов</div>
+            <div class="pref-desc">Отзывы, багрепорты, тестовые сборки и обновления (@mzerionx_project)</div>
+          </div>
+          <div class="pref-value"><span>Открыть</span> ›</div>
+        </div>
+        <div class="pref-row clickable" onclick="openExternal('https://github.com/MZerionX/poco-x6-hyperos-optimizer')">
+          <div class="pref-text">
+            <div class="pref-title">GitHub репозиторий</div>
+            <div class="pref-desc">Исходный код модуля и приложения (MZerionX)</div>
+          </div>
+          <div class="pref-value"><span>GitHub</span> ›</div>
+        </div>
+      </div>
+
       <div class="small-title">Оформление темы</div>
       <div class="miuix-card card-pad">
         <div class="preset-grid">
@@ -1472,6 +1490,14 @@
     el.classList.add("show");
     clearTimeout(window.__toastTimer);
     window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+  }
+
+  function openExternal(url) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.openUrl === "function") {
+      window.AndroidBridge.openUrl(url);
+    } else {
+      window.open(url, "_blank");
+    }
   }
 
   function switchTab(tabName, btn) {

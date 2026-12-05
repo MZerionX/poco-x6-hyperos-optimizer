@@ -1,6 +1,6 @@
 id=poco_x6_hyperos3_smooth
 name=Poco X6 HyperOS 3/4 Smoothness Optimizer
 version=v1.0
-versionCode=104
+versionCode=105
 author=Custom
 description=Оптимизация плавности интерфейса, анимаций и скроллинга HyperOS 3/4 (Android 16/17) для Poco X6 (garnet): SurfaceFlinger/HWUI, CPU Governor, 120 Гц, ZRAM/MGLRU/UFS 2.2, ART-компиляция, очистка мусора (/pangu, /data/app, игры, Google) + встроенное приложение Poco X6 Optimizer v1.0.

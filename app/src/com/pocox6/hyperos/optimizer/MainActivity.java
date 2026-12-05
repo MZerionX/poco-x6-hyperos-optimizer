@@ -2,9 +2,11 @@ package com.pocox6.hyperos.optimizer;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -14,6 +16,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -72,7 +75,17 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
 
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri != null && !"file".equalsIgnoreCase(uri.getScheme())) {
+                    openUriExternally(uri);
+                    return true;
+                }
+                return false;
+            }
+        });
         webView.addJavascriptInterface(new RootBridge(), "AndroidBridge");
 
         rootLayout.addView(webView, new FrameLayout.LayoutParams(
@@ -84,6 +97,14 @@ public class MainActivity extends Activity {
         rootLayout.requestApplyInsets();
         applySystemBars(isDark);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void openUriExternally(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable ignored) {}
     }
 
     private void applySystemBars(boolean isDark) {
@@ -149,6 +170,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setThemeBars(final boolean isDark) {
             runOnUiThread(() -> applySystemBars(isDark));
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(() -> {
+                try {
+                    openUriExternally(Uri.parse(url));
+                } catch (Throwable ignored) {}
+            });
         }
 
         @JavascriptInterface
