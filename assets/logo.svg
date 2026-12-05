@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 108 108" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="42" y1="29" x2="68" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect width="108" height="108" rx="26"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="108" height="108" fill="url(#bgGrad)"/>
+    <circle cx="54" cy="-14" r="60" fill="#FFFFFF" fill-opacity="0.18"/>
+    <circle cx="54" cy="54" r="31" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2.5"/>
+    <path d="M29 67 C37 59 45 72 54 65 C63 58 70 69 79 61" stroke="#7DD3FC" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M57 28 L38 56 L52 56 L49 78 L70 49 L55 49 Z" fill="url(#boltGrad)"/>
+  </g>
+</svg>
