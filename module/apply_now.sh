@@ -1,0 +1,237 @@
+#!/system/bin/sh
+MODDIR=${0%/*}
+STATE_DIR="/data/adb/poco_x6_smooth_state"
+LOG_FILE="$MODDIR/module.log"
+
+mkdir -p "$STATE_DIR"
+
+log_msg() {
+  printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo 'apply')" "$1" >> "$LOG_FILE"
+}
+
+write_val() {
+  if [ -w "$1" ]; then
+    printf '%s' "$2" > "$1" 2>/dev/null && log_msg "SET $1 = $2"
+  fi
+}
+
+backup_setting() {
+  ns="$1"
+  key="$2"
+  backup_file="$STATE_DIR/backup_settings.txt"
+  if ! grep -q "^${ns}:${key}=" "$backup_file" 2>/dev/null; then
+    val=$(settings get "$ns" "$key" 2>/dev/null)
+    [ -z "$val" ] && val="null"
+    printf '%s:%s=%s\n' "$ns" "$key" "$val" >> "$backup_file"
+  fi
+}
+
+restore_one_setting() {
+  ns="$1"
+  key="$2"
+  backup_file="$STATE_DIR/backup_settings.txt"
+  if [ -f "$backup_file" ]; then
+    line=$(grep "^${ns}:${key}=" "$backup_file" 2>/dev/null | head -n 1)
+    if [ -n "$line" ]; then
+      orig_val="${line#*=}"
+      if [ "$orig_val" = "null" ] || [ -z "$orig_val" ]; then
+        settings delete "$ns" "$key" 2>/dev/null
+      else
+        settings put "$ns" "$key" "$orig_val" 2>/dev/null
+      fi
+      return
+    fi
+  fi
+  settings delete "$ns" "$key" 2>/dev/null
+}
+
+# Значения по умолчанию
+CPU_GOVERNOR=stock
+SMOOTH_SCROLL_RENDER=1
+HWUI_RENDERER=skiagl
+UI_THREAD_BOOST=1
+HOME_ANIM_RATE=1
+ANIMATION_SCALE=0.75
+DISABLE_WINDOW_BLURS=1
+UI_RENDER_LEVEL=light
+ENABLE_120HZ_TWEAK=1
+FORCE_MIN_120HZ=0
+PHANTOM_PROCESS_LIMIT=128
+TUNE_VM_AND_IO=1
+AUTO_ART_COMPILE=1
+AUTO_FSTRIM=1
+DEBLOAT_TELEMETRY=1
+
+if [ -f "$MODDIR/config.conf" ]; then
+  . "$MODDIR/config.conf"
+fi
+
+# 0. CPU Governor
+gov_backup="$STATE_DIR/backup_gov.txt"
+for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+  [ -r "$pol/scaling_governor" ] || continue
+  pol_name=$(basename "$pol")
+  if ! grep -q "^${pol_name}=" "$gov_backup" 2>/dev/null; then
+    orig_gov=$(cat "$pol/scaling_governor" 2>/dev/null)
+    [ -n "$orig_gov" ] && printf '%s=%s\n' "$pol_name" "$orig_gov" >> "$gov_backup"
+  fi
+done
+
+if [ "$CPU_GOVERNOR" != "stock" ] && [ -n "$CPU_GOVERNOR" ]; then
+  applied_gov=0
+  for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    [ -w "$pol/scaling_governor" ] || continue
+    if grep -qw "$CPU_GOVERNOR" "$pol/scaling_available_governors" 2>/dev/null; then
+      printf '%s' "$CPU_GOVERNOR" > "$pol/scaling_governor" 2>/dev/null && applied_gov=1
+    fi
+  done
+  if [ "$applied_gov" = "1" ]; then
+    log_msg "CPU Governor установлен: $CPU_GOVERNOR"
+  else
+    log_msg "CPU Governor '$CPU_GOVERNOR' не поддерживается ядром"
+  fi
+else
+  if [ -f "$gov_backup" ]; then
+    while IFS='=' read -r pol_name orig_gov; do
+      [ -z "$pol_name" ] && continue
+      pol_path="/sys/devices/system/cpu/cpufreq/$pol_name/scaling_governor"
+      [ -w "$pol_path" ] && [ -n "$orig_gov" ] && printf '%s' "$orig_gov" > "$pol_path" 2>/dev/null
+    done < "$gov_backup"
+  fi
+  log_msg "CPU Governor: сток (авто)"
+fi
+
+# 1. Приоритет отрисовки активного окна (мягкий boost для top-app)
+if [ "$UI_THREAD_BOOST" = "1" ]; then
+  write_val /dev/cpuctl/top-app/cpu.uclamp.min 10
+  write_val /dev/stune/top-app/schedtune.boost 5
+  write_val /dev/stune/top-app/schedtune.prefer_idle 1
+  log_msg "Приоритет отрисовки top-app включён"
+else
+  write_val /dev/cpuctl/top-app/cpu.uclamp.min 0
+  write_val /dev/stune/top-app/schedtune.boost 0
+  log_msg "Приоритет отрисовки top-app в стоке"
+fi
+
+# 2. Размытие окон
+backup_setting global disable_window_blurs
+if [ "$DISABLE_WINDOW_BLURS" = "1" ]; then
+  settings put global disable_window_blurs 1 2>/dev/null
+  log_msg "Размытие окон отключено (disable_window_blurs=1)"
+else
+  settings put global disable_window_blurs 0 2>/dev/null
+  log_msg "Размытие окон включено (disable_window_blurs=0)"
+fi
+
+# 3. Уровень эффектов оболочки HyperOS
+backup_setting system deviceLevelList
+case "$UI_RENDER_LEVEL" in
+  light)
+    settings put system deviceLevelList "v:1,c:1,g:1" 2>/dev/null
+    log_msg "Уровень эффектов: лёгкий (v:1,c:1,g:1)"
+    ;;
+  balanced)
+    settings put system deviceLevelList "v:1,c:2,g:2" 2>/dev/null
+    log_msg "Уровень эффектов: плавный баланс (v:1,c:2,g:2)"
+    ;;
+  flagship)
+    settings put system deviceLevelList "v:1,c:3,g:3" 2>/dev/null
+    log_msg "Уровень эффектов: флагманский (v:1,c:3,g:3)"
+    ;;
+  *)
+    restore_one_setting system deviceLevelList
+    log_msg "Уровень эффектов сброшен к стоку"
+    ;;
+esac
+
+# 4. Стиль анимаций рабочего стола HyperOS (0=Плавно, 1=Баланс, 2=Быстро)
+if [ "$HOME_ANIM_RATE" != "keep" ] && [ -n "$HOME_ANIM_RATE" ]; then
+  backup_setting system miui_home_animation_rate
+  settings put system miui_home_animation_rate "$HOME_ANIM_RATE" 2>/dev/null
+  log_msg "Стиль анимаций рабочего стола: miui_home_animation_rate=$HOME_ANIM_RATE"
+fi
+
+# 5. Стабильные 120 Гц
+backup_setting system is_smart_fps
+backup_setting system peak_refresh_rate
+backup_setting system user_refresh_rate
+backup_setting system min_refresh_rate
+if [ "$ENABLE_120HZ_TWEAK" = "1" ]; then
+  settings put system is_smart_fps 0 2>/dev/null
+  settings put system peak_refresh_rate 120 2>/dev/null
+  settings put system user_refresh_rate 120 2>/dev/null
+  log_msg "Включены стабильные 120 Гц (is_smart_fps=0)"
+  if [ "$FORCE_MIN_120HZ" = "1" ]; then
+    settings put system min_refresh_rate 120 2>/dev/null
+    log_msg "Установлена минимальная частота 120 Гц"
+  else
+    restore_one_setting system min_refresh_rate
+  fi
+else
+  restore_one_setting system is_smart_fps
+  restore_one_setting system peak_refresh_rate
+  restore_one_setting system user_refresh_rate
+  restore_one_setting system min_refresh_rate
+  log_msg "Настройки частоты экрана возвращены к стоку"
+fi
+
+# 6. Масштаб системных анимаций
+if [ "$ANIMATION_SCALE" != "keep" ] && [ -n "$ANIMATION_SCALE" ]; then
+  backup_setting global window_animation_scale
+  backup_setting global transition_animation_scale
+  backup_setting global animator_duration_scale
+  settings put global window_animation_scale "$ANIMATION_SCALE" 2>/dev/null
+  settings put global transition_animation_scale "$ANIMATION_SCALE" 2>/dev/null
+  settings put global animator_duration_scale "$ANIMATION_SCALE" 2>/dev/null
+  log_msg "Масштаб анимаций установлен на ${ANIMATION_SCALE}x"
+fi
+
+# 7. Лимит фантомных процессов
+if [ "$PHANTOM_PROCESS_LIMIT" != "keep" ] && [ -n "$PHANTOM_PROCESS_LIMIT" ]; then
+  device_config put activity_manager max_phantom_processes "$PHANTOM_PROCESS_LIMIT" 2>/dev/null
+  log_msg "Лимит фантомных процессов: $PHANTOM_PROCESS_LIMIT"
+fi
+
+# 8. Тюнинг ZRAM/VM/MGLRU и очереди UFS 2.2
+if [ "$TUNE_VM_AND_IO" = "1" ]; then
+  write_val /proc/sys/vm/swappiness 60
+  write_val /proc/sys/vm/page-cluster 0
+  write_val /proc/sys/vm/vfs_cache_pressure 80
+  write_val /proc/sys/vm/dirty_background_ratio 5
+  write_val /proc/sys/vm/dirty_ratio 15
+  write_val /sys/kernel/mm/lru_gen/enabled y
+
+  for q in /sys/block/sd*/queue; do
+    [ -d "$q" ] || continue
+    rot=$(cat "$q/rotational" 2>/dev/null)
+    if [ "$rot" = "0" ]; then
+      write_val "$q/read_ahead_kb" 128
+      write_val "$q/iostats" 0
+      write_val "$q/add_random" 0
+    fi
+  done
+  log_msg "Тюнинг VM, MGLRU и UFS I/O применён"
+fi
+
+# 9. Безопасная очистка базовой телеметрии и системной рекламы
+removed_file="$STATE_DIR/removed_pkgs.txt"
+if [ "$DEBLOAT_TELEMETRY" = "1" ]; then
+  for pkg in com.miui.analytics com.miui.msa.global com.miui.daemon com.xiaomi.glgm; do
+    if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
+      if pm uninstall -k --user 0 "$pkg" >/dev/null 2>&1; then
+        if ! grep -qx "$pkg" "$removed_file" 2>/dev/null; then
+          printf '%s\n' "$pkg" >> "$removed_file"
+        fi
+        log_msg "Отключён пакет телеметрии: $pkg"
+      fi
+    fi
+  done
+else
+  if [ -f "$removed_file" ]; then
+    while IFS= read -r pkg; do
+      [ -z "$pkg" ] && continue
+      cmd package install-existing "$pkg" >/dev/null 2>&1 && log_msg "Восстановлен пакет: $pkg"
+    done < "$removed_file"
+    : > "$removed_file"
+  fi
+fi

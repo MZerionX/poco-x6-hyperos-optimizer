@@ -1,0 +1,8 @@
+*.keystore
+*.jks
+*.class
+*.dex
+/build/
+/.gradle/
+/tmp/
+.DS_Store

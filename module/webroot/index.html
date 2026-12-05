@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Poco X6 Optimizer</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #000000;
+      --surface: #161618;
+      --surface-elevated: #1f1f22;
+      --surface-pressed: #2a2a2e;
+      --glass-bar: rgba(24, 24, 27, 0.82);
+      --glass-nav: rgba(28, 28, 32, 0.88);
+      --border: rgba(255, 255, 255, 0.08);
+      --divider: rgba(255, 255, 255, 0.07);
+      --text: #ffffff;
+      --text-sub: #8e8e93;
+      --text-muted: #636366;
+      --primary: #3482ff;
+      --primary-soft: rgba(52, 130, 255, 0.16);
+      --primary-text: #ffffff;
+      --ok: #30d158;
+      --ok-soft: rgba(48, 209, 88, 0.16);
+      --warn: #ff9f0a;
+      --warn-soft: rgba(255, 159, 10, 0.16);
+      --danger: #ff453a;
+      --danger-soft: rgba(255, 69, 58, 0.16);
+      --switch-off: #39393d;
+      --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --dialog-backdrop: rgba(0, 0, 0, 0.65);
+    }
+
+    [data-theme="light"] {
+      --bg: #f7f7f7;
+      --surface: #ffffff;
+      --surface-elevated: #f0f1f4;
+      --surface-pressed: #e5e6eb;
+      --glass-bar: rgba(247, 247, 247, 0.86);
+      --glass-nav: rgba(255, 255, 255, 0.90);
+      --border: rgba(0, 0, 0, 0.07);
+      --divider: rgba(0, 0, 0, 0.06);
+      --text: #111113;
+      --text-sub: #6c6c70;
+      --text-muted: #8e8e93;
+      --primary: #3482ff;
+      --primary-soft: rgba(52, 130, 255, 0.12);
+      --primary-text: #ffffff;
+      --ok: #248a3d;
+      --ok-soft: rgba(52, 199, 89, 0.15);
+      --warn: #c96a00;
+      --warn-soft: rgba(255, 159, 10, 0.16);
+      --danger: #d70015;
+      --danger-soft: rgba(255, 59, 48, 0.13);
+      --switch-off: #d1d1d6;
+      --shadow-float: 0 10px 28px rgba(17, 24, 39, 0.12);
+      --dialog-backdrop: rgba(0, 0, 0, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "MiSans", "Roboto", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.42;
+      overflow-x: hidden;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    body {
+      padding-bottom: 132px;
+    }
+
+    /* Miuix Sticky SmallTopAppBar */
+    .miuix-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 54px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.22s ease, border-color 0.2s ease;
+    }
+    .miuix-topbar.scrolled {
+      border-bottom-color: var(--divider);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .miuix-topbar.scrolled .topbar-left {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.2px;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .miuix-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .miuix-icon-btn:active {
+      transform: scale(0.92);
+      background: var(--surface-pressed);
+    }
+
+    /* Miuix Large Title Header */
+    .large-header {
+      padding: 4px 18px 14px;
+    }
+    .brand-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .hero-logo-wrap {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.34);
+      overflow: hidden;
+    }
+    .large-title {
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.45px;
+      line-height: 1.15;
+    }
+    .large-sub {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+    .status-chips {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 560;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+
+    /* Content container */
+    .page-wrap {
+      padding: 0 14px;
+    }
+
+    /* Miuix SmallTitle */
+    .small-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      padding: 14px 10px 7px;
+      letter-spacing: 0.1px;
+    }
+
+    /* Miuix Squircle Card */
+    .miuix-card {
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .card-pad {
+      padding: 14px 16px;
+    }
+
+    /* Miuix Preference Row */
+    .pref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      position: relative;
+      transition: background-color 0.14s ease;
+    }
+    .pref-row.clickable {
+      cursor: pointer;
+    }
+    .pref-row.clickable:active {
+      background: var(--surface-pressed);
+    }
+    .pref-row + .pref-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 1px;
+      background: var(--divider);
+    }
+    .pref-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .pref-title {
+      font-size: 15px;
+      font-weight: 560;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pref-desc {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .pref-value {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--text-sub);
+      flex-shrink: 0;
+      max-width: 135px;
+      text-align: right;
+    }
+    .pref-value span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Miuix Switch */
+    .miuix-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .miuix-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .miuix-track {
+      position: absolute;
+      inset: 0;
+      background: var(--switch-off);
+      border-radius: 999px;
+      transition: background-color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+    }
+    .miuix-track::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+      transition: transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .miuix-switch input:checked + .miuix-track {
+      background: var(--primary);
+    }
+    .miuix-switch input:checked + .miuix-track::before {
+      transform: translateX(20px);
+    }
+
+    /* Presets & Segmented Pills */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .preset-pill {
+      padding: 11px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .preset-pill:active { transform: scale(0.96); }
+    .preset-pill.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Banners */
+    .miuix-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 13px 15px;
+      border-radius: 18px;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .miuix-banner.show { display: block; }
+    .miuix-banner.err {
+      background: var(--danger-soft);
+      border-color: rgba(255, 69, 58, 0.35);
+      color: var(--danger);
+    }
+    .miuix-banner.warn {
+      background: var(--warn-soft);
+      border-color: rgba(255, 159, 10, 0.35);
+      color: var(--warn);
+    }
+
+    /* Stats Grid */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .stat-tile {
+      background: var(--surface-elevated);
+      border-radius: 15px;
+      padding: 11px 13px;
+    }
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+    .stat-val {
+      font-size: 14.5px;
+      font-weight: 650;
+      margin-top: 2px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buttons */
+    .miuix-btn {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 620;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface-elevated);
+      color: var(--text);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .miuix-btn:active { transform: scale(0.97); }
+    .miuix-btn:disabled { opacity: 0.55; }
+    .miuix-btn.primary {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+    .miuix-btn.success {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .miuix-btn.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Subtabs & Search for Debloater */
+    .subtabs-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 0 10px;
+      scrollbar-width: none;
+    }
+    .subtabs-scroll::-webkit-scrollbar { display: none; }
+    .sub-chip {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .miuix-search {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .miuix-search::placeholder { color: var(--text-muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 650;
+    }
+    .badge.safe { background: var(--ok-soft); color: var(--ok); }
+    .badge.game { background: rgba(175, 82, 222, 0.16); color: #bf5af2; }
+    .badge.google { background: var(--primary-soft); color: var(--primary); }
+    .badge.care { background: var(--danger-soft); color: var(--danger); }
+    .badge.opt { background: var(--warn-soft); color: var(--warn); }
+
+    .pkg-id {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+    .pkg-action {
+      border: none;
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .pkg-action.removed {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .pkg-action.locked {
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+    }
+
+    /* Log console */
+    .log-box {
+      margin: 0;
+      padding: 13px;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      color: var(--text-sub);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-height: 260px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Tab Panes */
+    .tab-pane { display: none; animation: fadeSlide 0.18s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Apply FAB above Bottom Bar */
+    .fab-apply {
+      position: fixed;
+      right: 16px;
+      bottom: 84px;
+      z-index: 45;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 24px rgba(52, 130, 255, 0.42);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .fab-apply:active { transform: scale(0.94); }
+    .fab-apply:disabled { opacity: 0.65; }
+
+    /* Miuix FloatingNavigationBar (Capsule Bottom Bar) */
+    .floating-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      z-index: 60;
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+    .floating-nav {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 440px;
+      height: 60px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass-nav);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-float);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      border-radius: 999px;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+    }
+    .nav-item:active { transform: scale(0.94); }
+    .nav-item.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Miuix OverlayDialog */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--dialog-backdrop);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+      animation: fadeIn 0.16s ease;
+    }
+    .dialog-backdrop.open { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .miuix-dialog {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      padding: 20px 18px 18px;
+      box-shadow: var(--shadow-float);
+      animation: popUp 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(20px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .dialog-sub {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .dialog-list {
+      border-radius: 16px;
+      background: var(--surface-elevated);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .dialog-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 13px 15px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+    }
+    .dialog-opt + .dialog-opt::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 15px;
+      right: 15px;
+      height: 1px;
+      background: var(--divider);
+    }
+    .dialog-opt.selected {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .dialog-opt-title {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .dialog-opt-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* About / Description Showcase */
+    .about-hero {
+      padding: 24px 16px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .about-logo-big {
+      width: 82px;
+      height: 82px;
+      border-radius: 24px;
+      box-shadow: 0 14px 32px rgba(52, 130, 255, 0.35);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .about-name {
+      font-size: 21px;
+      font-weight: 720;
+      letter-spacing: -0.3px;
+    }
+    .about-ver {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .about-tagline {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-sub);
+      max-width: 310px;
+    }
+    .feat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .feat-item {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+    .feat-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .feat-title {
+      font-size: 13.5px;
+      font-weight: 620;
+    }
+    .feat-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+
+    /* Toast */
+    .miuix-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 88px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 560;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 120;
+      max-width: 90%;
+      text-align: center;
+    }
+    .miuix-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <!-- Miuix Sticky SmallTopAppBar -->
+  <header class="miuix-topbar" id="topBar">
+    <div class="topbar-left">
+      <svg width="24" height="24" viewBox="0 0 108 108" style="border-radius:7px;">
+        <defs>
+          <linearGradient id="miniGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0F172A"/>
+            <stop offset="55%" stop-color="#1D4ED8"/>
+            <stop offset="100%" stop-color="#38BDF8"/>
+          </linearGradient>
+        </defs>
+        <rect width="108" height="108" rx="28" fill="url(#miniGrad)"/>
+        <path d="M57 26 L35 58 L52 58 L48 82 L73 48 L56 48 Z" fill="#FFFFFF"/>
+      </svg>
+      <span class="topbar-title" id="miniTitle">Poco X6 Optimizer</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="miuix-icon-btn" onclick="cycleTheme()" title="Сменить тему">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button class="miuix-icon-btn" onclick="refreshAll()" title="Обновить">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Miuix Large Collapsing Header -->
+  <section class="large-header">
+    <div class="brand-hero">
+      <div class="hero-logo-wrap">
+        <svg width="54" height="54" viewBox="0 0 108 108">
+          <defs>
+            <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0F172A"/>
+              <stop offset="55%" stop-color="#1D4ED8"/>
+              <stop offset="100%" stop-color="#38BDF8"/>
+            </linearGradient>
+          </defs>
+          <rect width="108" height="108" fill="url(#heroGrad)"/>
+          <circle cx="54" cy="-14" r="60" fill="#FFFFFF" fill-opacity="0.16"/>
+          <circle cx="54" cy="54" r="31" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2.5"/>
+          <path d="M29 67 C37 59 45 72 54 65 C63 58 70 69 79 61" fill="none" stroke="#7DD3FC" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M57 28 L38 56 L52 56 L49 78 L70 49 L55 49 Z" fill="#FFFFFF"/>
+        </svg>
+      </div>
+      <div>
+        <div class="large-title">Poco X6 Optimizer</div>
+        <div class="large-sub" id="subInfo">HyperOS 3/4 • Android 16/17 • Поиск устройства...</div>
+      </div>
+    </div>
+    <div class="status-chips">
+      <div class="chip"><span class="dot" id="dotRoot"></span><span id="lblRoot">Root: проверка...</span></div>
+      <div class="chip"><span class="dot" id="dotMod"></span><span id="lblMod">Модуль: проверка...</span></div>
+    </div>
+  </section>
+
+  <main class="page-wrap">
+    <div class="miuix-banner err" id="bannerRoot">
+      <strong>Требуется Root-доступ:</strong> разрешите права суперпользователя в Magisk / KernelSU / APatch.
+    </div>
+    <div class="miuix-banner warn" id="bannerNoMod">
+      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v1.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
+    </div>
+
+    <!-- TAB 1: ТВИКИ -->
+    <div class="tab-pane active" id="tab-opt">
+      <div class="small-title">Быстрые пресеты</div>
+      <div class="miuix-card card-pad">
+        <div class="preset-grid">
+          <button class="preset-pill" id="preSmooth" onclick="applyPreset('smooth', this)">Макс. FPS</button>
+          <button class="preset-pill" id="preBalanced" onclick="applyPreset('balanced', this)">Плавность</button>
+          <button class="preset-pill" id="preStock" onclick="applyPreset('stock', this)">Сток</button>
+        </div>
+      </div>
+
+      <div class="small-title">Состояние устройства</div>
+      <div class="miuix-card card-pad">
+        <div class="stat-grid">
+          <div class="stat-tile"><div class="stat-lbl">Батарея</div><div class="stat-val" id="stTemp">—</div></div>
+          <div class="stat-tile"><div class="stat-lbl">Свободно ОЗУ</div><div class="stat-val" id="stRam">—</div></div>
+          <div class="stat-tile"><div class="stat-lbl">CPU Governor</div><div class="stat-val" id="stGov">—</div></div>
+          <div class="stat-tile"><div class="stat-lbl">ART Launcher</div><div class="stat-val" id="stLauncher">—</div></div>
+        </div>
+        <div class="pref-desc" id="stUi" style="margin-top:9px;padding-left:2px;">Ожидание телеметрии...</div>
+      </div>
+
+      <div class="small-title">Плавность, скроллинг и анимации</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Плавный скроллинг и SurfaceFlinger</div>
+            <div class="pref-desc">latch_unsignaled, scrollingcache, fling 120 Гц и низкая задержка тача</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="SMOOTH_SCROLL_RENDER" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Приоритет отрисовки активного окна</div>
+            <div class="pref-desc">Мягкий boost (uclamp) для top-app, чтобы свайпы не теряли кадры</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
+          <div class="pref-text">
+            <div class="pref-title">Графический движок HWUI</div>
+            <div class="pref-desc">SkiaGL убирает фризы компиляции шейдеров на Adreno 710</div>
+          </div>
+          <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span> ›</div>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('HOME_ANIM_RATE')">
+          <div class="pref-text">
+            <div class="pref-title">Анимации рабочего стола HyperOS</div>
+            <div class="pref-desc">Кривая скорости открытия и сворачивания папок/приложений</div>
+          </div>
+          <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span> ›</div>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
+          <div class="pref-text">
+            <div class="pref-title">Масштаб системных анимаций</div>
+            <div class="pref-desc">0.85x сохраняет мягкость, 0.5x ускоряет отклик вдвое</div>
+          </div>
+          <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span> ›</div>
+        </div>
+      </div>
+
+      <div class="small-title">Экран 120 Гц и эффекты</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Отключить размытие окон</div>
+            <div class="pref-desc">Разгружает GPU в шторке и меню, повышает стабильность FPS</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="DISABLE_WINDOW_BLURS" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
+          <div class="pref-text">
+            <div class="pref-title">Уровень эффектов оболочки</div>
+            <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
+          </div>
+          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span> ›</div>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Стабильные 120 Гц (без сброса до 60)</div>
+            <div class="pref-desc">Отключает программное снижение герцовки (is_smart_fps=0)</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="ENABLE_120HZ_TWEAK" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">120 Гц на статичном экране</div>
+            <div class="pref-desc">Убирает переключения 60↔120 при чтении, но расходует батарею</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="FORCE_MIN_120HZ" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+
+      <div class="small-title">Процессор, память и UFS 2.2</div>
+      <div class="miuix-card">
+        <div class="pref-row clickable" onclick="openPicker('CPU_GOVERNOR')">
+          <div class="pref-text">
+            <div class="pref-title">CPU Governor</div>
+            <div class="pref-desc" id="govHint">Загрузка планировщиков ядра...</div>
+          </div>
+          <div class="pref-value"><span id="val_CPU_GOVERNOR">Сток</span> ›</div>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('PHANTOM_PROCESS_LIMIT')">
+          <div class="pref-text">
+            <div class="pref-title">Лимит фантомных процессов</div>
+            <div class="pref-desc">Уменьшает перезагрузку фоновых приложений (сток — 32)</div>
+          </div>
+          <div class="pref-value"><span id="val_PHANTOM_PROCESS_LIMIT">128</span> ›</div>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Тюнинг ZRAM, MGLRU и UFS 2.2</div>
+            <div class="pref-desc">swappiness=60, page-cluster=0, dirty_ratio, read_ahead=128 КБ</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="TUNE_VM_AND_IO" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Авто-компиляция UI (ART speed)</div>
+            <div class="pref-desc">Перекомпилирует SystemUI и POCO Launcher после обновлений</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="AUTO_ART_COMPILE" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Автоматический fstrim раз в 3 дня</div>
+            <div class="pref-desc">Поддерживает скорость записи флеш-памяти UFS 2.2</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="AUTO_FSTRIM" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Авто-отключение базовой рекламы</div>
+            <div class="pref-desc">analytics, msa, daemon, glgm (PowerKeeper не затрагивает)</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ОЧИСТКА -->
+    <div class="tab-pane" id="tab-debloat">
+      <div class="small-title">Быстрая очистка HyperOS 3/4</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-desc" style="margin-bottom:12px;">
+          Отключает мусор прошивки и предустановленные игры обратимо для пользователя. PowerKeeper, Безопасность, Лаунчер и GMS жёстко защищены от случайного удаления.
+        </div>
+        <div class="btn-stack">
+          <button class="miuix-btn primary" id="btnDebloatSafe" onclick="removeAllSafeAndGames()">Удалить безопасный хлам + промо-игры</button>
+          <button class="miuix-btn success" id="btnRestoreAll" onclick="restoreAllDebloated()">Восстановить удалённые системные пакеты</button>
+        </div>
+      </div>
+
+      <div class="subtabs-scroll" id="debloatSubtabs">
+        <button class="sub-chip active" onclick="switchSubtab('safe', this)">Реклама и мусор</button>
+        <button class="sub-chip" onclick="switchSubtab('game', this)">Игры и промо</button>
+        <button class="sub-chip" onclick="switchSubtab('google', this)">Google</button>
+        <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi / Службы</button>
+        <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data/app</button>
+      </div>
+
+      <input class="miuix-search" id="debloatSearch" type="text" placeholder="Поиск пакета, названия или пути..." oninput="renderDebloatView()" />
+
+      <div id="debloatCatalogWrap">
+        <div class="small-title" id="debloatCardTitle">Список пакетов</div>
+        <div class="miuix-card" id="debloatList"><div class="card-pad pref-desc">Загрузка списка пакетов...</div></div>
+      </div>
+
+      <div id="scannerContainer" style="display:none;">
+        <div class="small-title" id="lblPangu">Разделы /pangu (предустановленные ROM)</div>
+        <div class="miuix-card" id="listPangu"><div class="card-pad pref-desc">Сканирование...</div></div>
+
+        <div class="small-title" id="lblDataApp">Папка /data/app (пользовательские и промо)</div>
+        <div class="miuix-card" id="listDataApp"><div class="card-pad pref-desc">Сканирование...</div></div>
+
+        <div class="small-title">Рекламные папки (/data/miui/app)</div>
+        <div class="miuix-card card-pad">
+          <div class="pref-desc" style="margin-bottom:10px;" id="promoCacheDesc">Проверка папок промо-установок...</div>
+          <button class="miuix-btn" id="btnCleanPromo" onclick="cleanPromoDirs()">Очистить рекламные папки и кэш промо</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: СИСТЕМА -->
+    <div class="tab-pane" id="tab-service">
+      <div class="small-title">Обслуживание системы</div>
+      <div class="miuix-card card-pad">
+        <div class="btn-stack">
+          <button class="miuix-btn primary" id="btnQuickOpt" onclick="runQuickAction()">Быстрая оптимизация (Кэш + ART UI + TRIM)</button>
+          <button class="miuix-btn" id="btnAllArt" onclick="runFullArt()">Скомпилировать ВСЕ приложения (speed-profile)</button>
+          <button class="miuix-btn danger" onclick="rebootDevice()">Перезагрузить смартфон</button>
+        </div>
+      </div>
+
+      <div class="small-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Журнал модуля (module.log)</span>
+        <span style="color:var(--primary);cursor:pointer;" onclick="loadModuleLog()">Обновить</span>
+      </div>
+      <div class="miuix-card card-pad">
+        <pre class="log-box" id="logBox">Ожидание данных...</pre>
+      </div>
+    </div>
+
+    <!-- TAB 4: О МОДУЛЕ (ЛОГО И ОПИСАНИЕ) -->
+    <div class="tab-pane" id="tab-about">
+      <div class="miuix-card about-hero">
+        <div class="about-logo-big">
+          <svg width="82" height="82" viewBox="0 0 108 108">
+            <defs>
+              <linearGradient id="aboutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0F172A"/>
+                <stop offset="55%" stop-color="#1D4ED8"/>
+                <stop offset="100%" stop-color="#38BDF8"/>
+              </linearGradient>
+            </defs>
+            <rect width="108" height="108" fill="url(#aboutGrad)"/>
+            <circle cx="54" cy="-14" r="60" fill="#FFFFFF" fill-opacity="0.18"/>
+            <circle cx="54" cy="54" r="31" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2.5"/>
+            <path d="M29 67 C37 59 45 72 54 65 C63 58 70 69 79 61" fill="none" stroke="#7DD3FC" stroke-width="3.8" stroke-linecap="round"/>
+            <path d="M57 28 L38 56 L52 56 L49 78 L70 49 L55 49 Z" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <div class="about-name">Poco X6 Optimizer</div>
+        <div class="about-ver">Версия v1.0 • HyperOS 3/4 • Android 16/17</div>
+        <div class="about-tagline">
+          Комплексный центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
+        </div>
+      </div>
+
+      <div class="small-title">Что делает модуль и приложение</div>
+      <div class="miuix-card card-pad">
+        <div class="feat-list">
+          <div class="feat-item">
+            <div class="feat-ico">⚡</div>
+            <div>
+              <div class="feat-title">Плавность SurfaceFlinger & HWUI</div>
+              <div class="feat-desc">Ранний resetprop в post-fs-data.sh: latch_unsignaled, SkiaGL, отзывчивый тач и мягкая инерция скроллинга 120 Гц.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-ico">🌀</div>
+            <div>
+              <div class="feat-title">Анимации HyperOS 3/4 и 120 Гц</div>
+              <div class="feat-desc">Управление miui_home_animation_rate, deviceLevelList, масштабом анимаций и блокировкой сброса частоты (is_smart_fps=0) на Android 16/17.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-ico">🧠</div>
+            <div>
+              <div class="feat-title">CPU Governor, MGLRU и UFS 2.2</div>
+              <div class="feat-desc">Динамический выбор планировщика CPU, тюнинг ZRAM/swappiness, UFS read_ahead, ART speed компиляция и fstrim.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-ico">🧹</div>
+            <div>
+              <div class="feat-title">Безопасный Debloater + сканер /pangu</div>
+              <div class="feat-desc">Обратимое удаление телеметрии, промо-игр, приложений Google, а также очистка разделов /pangu и /data/app.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="small-title">Оформление темы</div>
+      <div class="miuix-card card-pad">
+        <div class="preset-grid">
+          <button class="preset-pill" id="thAuto" onclick="setThemeMode('auto')">Авто</button>
+          <button class="preset-pill" id="thLight" onclick="setThemeMode('light')">Светлая</button>
+          <button class="preset-pill" id="thDark" onclick="setThemeMode('dark')">Тёмная</button>
+        </div>
+      </div>
+
+      <div class="small-title">Сброс и откат</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-desc" style="margin-bottom:10px;">
+          При удалении модуля в Magisk автоматически восстанавливаются все системные настройки, CPU Governor и отключённые пакеты.
+        </div>
+        <button class="miuix-btn danger" onclick="applyPreset('stock'); saveAndApply();">Вернуть все твики в Сток</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Apply Button (only on Tweaks tab) -->
+  <button class="fab-apply" id="fabApply" onclick="saveAndApply()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span>Применить</span>
+  </button>
+
+  <!-- Miuix FloatingNavigationBar -->
+  <nav class="floating-nav-wrap">
+    <div class="floating-nav">
+      <button class="nav-item active" id="nav-opt" onclick="switchTab('opt', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span>Твики</span>
+      </button>
+      <button class="nav-item" id="nav-debloat" onclick="switchTab('debloat', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+        </svg>
+        <span>Очистка</span>
+      </button>
+      <button class="nav-item" id="nav-service" onclick="switchTab('service', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+        </svg>
+        <span>Система</span>
+      </button>
+      <button class="nav-item" id="nav-about" onclick="switchTab('about', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span>О модуле</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Miuix OverlayDialog Picker -->
+  <div class="dialog-backdrop" id="pickerBackdrop" onclick="if(event.target===this) closePicker()">
+    <div class="miuix-dialog">
+      <div class="dialog-title" id="pickerTitle">Выбор</div>
+      <div class="dialog-sub" id="pickerSub"></div>
+      <div class="dialog-list" id="pickerList"></div>
+      <button class="miuix-btn" onclick="closePicker()">Отмена</button>
+    </div>
+  </div>
+
+  <div class="miuix-toast" id="toast"></div>
+
+<script>
+  const MOD_DIR = "/data/adb/modules/poco_x6_hyperos3_smooth";
+  const CFG_PATH = MOD_DIR + "/config.conf";
+  const REMOVED_FILE = "/data/adb/poco_x6_smooth_state/removed_pkgs.txt";
+
+  const PROTECTED_PKGS = new Set([
+    "android", "com.android.systemui", "com.android.settings", "com.android.phone",
+    "com.miui.powerkeeper", "com.miui.securitycenter", "com.miui.securitycore",
+    "com.miui.securityadd", "com.lbe.security.miui", "com.miui.guardprovider",
+    "com.miui.global.packageinstaller", "com.google.android.packageinstaller",
+    "com.miui.home", "com.mi.android.globallauncher", "com.xiaomi.account",
+    "com.xiaomi.finddevice", "com.xiaomi.xmsf", "com.miui.micloudsync",
+    "com.android.updater", "com.miui.miwallpaper", "com.google.android.gms",
+    "com.google.android.gsf", "com.android.vending", "com.google.android.webview",
+    "com.pocox6.hyperos.optimizer"
+  ]);
+
+  const GOV_DESCS = {
+    stock: "Штатный режим ядра (обычно walt / schedutil)",
+    walt: "Штатный планировщик Qualcomm — лучший баланс плавности",
+    schedutil: "Адаптивный планировщик ядра Linux",
+    performance: "Максимальные частоты CPU (высокий нагрев и разряд)",
+    powersave: "Минимальные частоты (возможны лаги интерфейса)",
+    ondemand: "Агрессивный подъём частот при нагрузке",
+    conservative: "Плавное, но медленное повышение частот"
+  };
+
+  const PICKER_META = {
+    HWUI_RENDERER: {
+      title: "Графический движок HWUI",
+      sub: "Применяется через post-fs-data.sh после перезагрузки",
+      options: [
+        { val: "skiagl", label: "SkiaGL (плавно)", desc: "Меньше микрофризов при отрисовке списков на Adreno 710" },
+        { val: "stock", label: "Сток (по умолчанию)", desc: "Стандартный рендерер прошивки" }
+      ]
+    },
+    HOME_ANIM_RATE: {
+      title: "Стиль анимаций рабочего стола",
+      sub: "Настройка miui_home_animation_rate",
+      options: [
+        { val: "0", label: "Плавно (Relaxed)", desc: "Мягкие длинные кривые HyperOS" },
+        { val: "1", label: "Баланс", desc: "Оптимальное сочетание скорости и плавности" },
+        { val: "2", label: "Быстро", desc: "Моментальный отклик иконок и папок" },
+        { val: "keep", label: "Не менять", desc: "Оставить системное значение" }
+      ]
+    },
+    ANIMATION_SCALE: {
+      title: "Масштаб системных анимаций",
+      sub: "Влияет на окна, переходы и аниматор Android",
+      options: [
+        { val: "0.5", label: "0.5x (очень быстро)", desc: "Ускоряет интерфейс вдвое" },
+        { val: "0.75", label: "0.75x (рекомендуется)", desc: "Быстро и достаточно плавно" },
+        { val: "0.85", label: "0.85x (плавно)", desc: "Мягкие анимации без затянутости" },
+        { val: "1.0", label: "1.0x (сток)", desc: "Стандартная скорость Android" },
+        { val: "keep", label: "Не менять", desc: "Оставить как настроено в системе" }
+      ]
+    },
+    UI_RENDER_LEVEL: {
+      title: "Уровень эффектов HyperOS",
+      sub: "Параметр deviceLevelList",
+      options: [
+        { val: "light", label: "Лёгкий (макс. FPS)", desc: "v:1,c:1,g:1 — минимум нагрузки на GPU" },
+        { val: "balanced", label: "Баланс (плавность)", desc: "v:1,c:2,g:2 — открывает мягкие анимации оболочки" },
+        { val: "flagship", label: "Флагман", desc: "v:1,c:3,g:3 — полные эффекты, выше нагрузка на GPU" },
+        { val: "stock", label: "Сток", desc: "Удалить переопределение deviceLevelList" }
+      ]
+    },
+    PHANTOM_PROCESS_LIMIT: {
+      title: "Лимит фантомных процессов",
+      sub: "Защита фоновых приложений от выгрузки Android",
+      options: [
+        { val: "64", label: "64 процесса", desc: "Экономное расширение лимита" },
+        { val: "128", label: "128 процессов", desc: "Оптимально для многозадачности" },
+        { val: "256", label: "256 процессов", desc: "Максимум удержания в фоне" },
+        { val: "keep", label: "Сток (32)", desc: "Оставить стандартный лимит Android" }
+      ]
+    }
+  };
+
+  const BLOAT_CATALOG = [
+    { pkg: "com.miui.analytics", name: "Xiaomi Analytics", desc: "Фоновая телеметрия и сбор данных", cat: "safe" },
+    { pkg: "com.miui.msa.global", name: "MSA (Системная реклама)", desc: "Главный рекламный сервис в оболочке", cat: "safe" },
+    { pkg: "com.miui.systemAdSolution", name: "System Ad Solution", desc: "Дополнительный модуль рекламы", cat: "safe" },
+    { pkg: "com.miui.daemon", name: "MIUI Daemon", desc: "Фоновый сборщик статистики использования", cat: "safe" },
+    { pkg: "com.miui.bugreport", name: "Отчёты об ошибках", desc: "Фоновая отправка баг-репортов", cat: "safe" },
+    { pkg: "com.miui.miservice", name: "Сервисы и отзывы", desc: "Приложение обратной связи Xiaomi", cat: "safe" },
+    { pkg: "com.miui.hybrid", name: "Quick Apps", desc: "Служба быстрых мини-приложений и рекламы", cat: "safe" },
+    { pkg: "com.miui.hybrid.accessory", name: "Quick Apps Accessory", desc: "Дополнение для Quick Apps", cat: "safe" },
+    { pkg: "com.miui.android.fashiongallery", name: "Карусель обоев", desc: "Подгрузка новостей и фото на экран блокировки", cat: "safe" },
+    { pkg: "com.mi.globalminusscreen", name: "Лента виджетов (App Vault)", desc: "Крайний левый экран с виджетами и рекомендациями", cat: "safe" },
+    { pkg: "com.miui.yellowpage", name: "Жёлтые страницы", desc: "Справочник организаций для звонилки", cat: "safe" },
+    { pkg: "com.xiaomi.glgm", name: "Игровой центр Xiaomi", desc: "Магазин игр (не затрагивает Game Turbo)", cat: "safe" },
+    { pkg: "com.xiaomi.macro", name: "MiMacro", desc: "Макросы для Game Turbo", cat: "safe" },
+    { pkg: "com.bsp.catchlog", name: "CatchLog", desc: "Системный сборщик отладочных логов", cat: "safe" },
+    { pkg: "com.facebook.appmanager", name: "Meta App Manager", desc: "Фоновый загрузчик Facebook/Instagram", cat: "safe" },
+    { pkg: "com.facebook.services", name: "Meta Services", desc: "Фоновые службы Facebook", cat: "safe" },
+    { pkg: "com.facebook.system", name: "Meta App Installer", desc: "Системный установщик Meta", cat: "safe" },
+    { pkg: "com.amazon.appmanager", name: "Amazon App Manager", desc: "Фоновый помощник Amazon", cat: "safe" },
+    { pkg: "com.netflix.partner.activation", name: "Netflix Partner Activation", desc: "Партнёрская фоновая служба Netflix", cat: "safe" },
+
+    { pkg: "com.block.juggle", name: "Block Blast", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.block.puzzle.game.hippo.mi", name: "Block Puzzle Guardian", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.crazy.juicer.xm", name: "Crazy Juicer", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.jewelsblast.ivygames.Adventure.free", name: "Jewels Blast", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.nf.snake", name: "Snake / Змейка", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.sukhavati.gotoplaying.bubble.BubbleShooter.mint", name: "Bubble Shooter", desc: "Предустановленная игра", cat: "game" },
+    { pkg: "com.zhiliaoapp.musically", name: "TikTok (промо)", desc: "Предустановленный TikTok", cat: "game" },
+    { pkg: "com.booking", name: "Booking.com", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.linkedin.android", name: "LinkedIn", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.alibaba.aliexpresshd", name: "AliExpress", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.amazon.mShop.android.shopping", name: "Amazon Shopping", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.ebay.mobile", name: "eBay", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.netflix.mediaclient", name: "Netflix", desc: "Предустановленный клиент Netflix", cat: "game" },
+    { pkg: "com.spotify.music", name: "Spotify", desc: "Предустановленный клиент Spotify", cat: "game" },
+    { pkg: "com.opera.browser", name: "Opera Browser", desc: "Предустановленный браузер", cat: "game" },
+    { pkg: "com.opera.mini.native", name: "Opera Mini", desc: "Предустановленный браузер", cat: "game" },
+    { pkg: "com.opera.preinstall", name: "Opera Preinstall", desc: "Фоновый модуль предустановки Opera", cat: "game" },
+    { pkg: "cn.wps.xiaomi.abroad.lite", name: "WPS Office Lite", desc: "Предустановленный офисный пакет", cat: "game" },
+    { pkg: "com.yandex.zen", name: "Яндекс Дзен", desc: "Предустановленная лента новостей", cat: "game" },
+    { pkg: "ru.yandex.searchplugin", name: "Яндекс Поиск (промо)", desc: "Предустановленный поиск", cat: "game" },
+    { pkg: "ru.ozon.app.android", name: "Ozon (промо)", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "ru.auto.ara", name: "Авто.ру (промо)", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "sg.bigo.live", name: "Bigo Live", desc: "Партнёрское приложение", cat: "game" },
+    { pkg: "com.facebook.katana", name: "Facebook", desc: "Предустановленный клиент Facebook", cat: "game" },
+
+    { pkg: "com.google.android.apps.wellbeing", name: "Цифровое благополучие", desc: "Собирает статистику экранного времени в фоне", cat: "google" },
+    { pkg: "com.google.android.googlequicksearchbox", name: "Приложение Google", desc: "Крупный фоновый процесс и виджет поиска", cat: "google" },
+    { pkg: "com.android.hotwordenrollment.okgoogle", name: "Окей, Google (Hotword)", desc: "Фоновое прослушивание команды «Ok Google»", cat: "google" },
+    { pkg: "com.android.hotwordenrollment.xgoogle", name: "XGoogle Hotword", desc: "Сервис голосового триггера Google", cat: "google" },
+    { pkg: "com.google.android.apps.bard", name: "Google Gemini", desc: "Ассистент Gemini", cat: "google" },
+    { pkg: "com.google.android.apps.youtube.music", name: "YouTube Music", desc: "Музыкальный клиент Google", cat: "google" },
+    { pkg: "com.google.android.videos", name: "Google TV / Фильмы", desc: "Видеосервис Google", cat: "google" },
+    { pkg: "com.google.android.apps.tachyon", name: "Google Meet (Duo)", desc: "Видеозвонки Google", cat: "google" },
+    { pkg: "com.google.android.apps.docs", name: "Google Диск", desc: "Облачное хранилище Drive", cat: "google" },
+    { pkg: "com.google.android.apps.photos", name: "Google Фото", desc: "Галерея и автозагрузка Google Фото", cat: "google" },
+    { pkg: "com.google.android.apps.maps", name: "Google Карты", desc: "Навигатор и карты Google", cat: "google" },
+    { pkg: "com.google.android.gm", name: "Gmail", desc: "Почтовый клиент Google", cat: "google" },
+    { pkg: "com.google.android.youtube", name: "YouTube", desc: "Стандартный клиент YouTube", cat: "google" },
+    { pkg: "com.android.chrome", name: "Google Chrome", desc: "Если используете другой браузер", cat: "google" },
+    { pkg: "com.google.android.apps.subscriptions.red", name: "Google One", desc: "Менеджер подписки Google One", cat: "google" },
+    { pkg: "com.google.android.apps.magazines", name: "Google Новости", desc: "Агрегатор новостей", cat: "google" },
+    { pkg: "com.google.android.apps.podcasts", name: "Google Подкасты", desc: "Клиент подкастов", cat: "google" },
+    { pkg: "com.google.android.feedback", name: "Google Feedback", desc: "Отправка отзывов в Google", cat: "google" },
+    { pkg: "com.google.android.marvin.talkback", name: "TalkBack", desc: "Озвучивание экрана", cat: "google" },
+    { pkg: "com.google.android.projection.gearhead", name: "Android Auto", desc: "Подключение к экрану авто", cat: "google" },
+    { pkg: "com.google.android.tts", name: "Синтезатор речи Google", desc: "Озвучивание текста", cat: "google" },
+    { pkg: "com.google.android.as", name: "Android System Intelligence", desc: "Умные подсказки в фоне", cat: "google" },
+
+    { pkg: "com.mi.globalbrowser", name: "Mi Браузер", desc: "Тяжёлый браузер с рекламой", cat: "xiaomi" },
+    { pkg: "com.miui.videoplayer", name: "Mi Видео", desc: "Встроенный видеоплеер с рекламой", cat: "xiaomi" },
+    { pkg: "com.miui.player", name: "Mi Музыка", desc: "Встроенный плеер музыки", cat: "xiaomi" },
+    { pkg: "com.xiaomi.mipicks", name: "GetApps", desc: "Магазин приложений Xiaomi", cat: "xiaomi" },
+    { pkg: "com.xiaomi.mirror", name: "MIUI+ / Межустройственность", desc: "Связь с ноутбуком/планшетом Xiaomi", cat: "xiaomi" },
+    { pkg: "com.miui.compass", name: "Компас", desc: "Встроенный компас", cat: "xiaomi" },
+    { pkg: "com.miui.weather2", name: "Погода Xiaomi", desc: "Встроенная погода", cat: "xiaomi" },
+    { pkg: "com.miui.notes", name: "Заметки Xiaomi", desc: "Встроенные заметки", cat: "xiaomi" },
+    { pkg: "com.miui.cleaner", name: "Очистка MIUI", desc: "Плитка «Очистка» в Безопасности", cat: "xiaomi" },
+    { pkg: "com.xiaomi.joyose", name: "Joyose (Игровой лимитер)", desc: "⚠️ Управляет нагревом и троттлингом в играх", cat: "xiaomi", care: true },
+    { pkg: "com.miui.cloudservice", name: "Mi Cloud", desc: "⚠️ Облачное хранилище Xiaomi", cat: "xiaomi", care: true },
+    { pkg: "com.miui.cloudbackup", name: "Облачный бэкап Xiaomi", desc: "⚠️ Резервные копии в Mi Cloud", cat: "xiaomi", care: true }
+  ];
+
+  const state = {
+    hasRoot: false,
+    hasModule: false,
+    UI_RENDER_LEVEL: "light",
+    ANIMATION_SCALE: "0.75",
+    HOME_ANIM_RATE: "1",
+    HWUI_RENDERER: "skiagl",
+    PHANTOM_PROCESS_LIMIT: "128",
+    CPU_GOVERNOR: "stock",
+    availGovs: [],
+    activeSubtab: "safe",
+    activePkgs: new Set(),
+    allUserPkgs: new Set(),
+    panguList: [],
+    dataAppList: [],
+    themeMode: localStorage.getItem("miuix_theme") || "auto",
+    pickerKey: null
+  };
+
+  let cbCounter = 0;
+  const pending = {};
+
+  window.__onNativeResult = function(id, res) {
+    const fn = pending[id];
+    if (fn) {
+      delete pending[id];
+      fn(res);
+    }
+  };
+
+  window.handleBack = function() {
+    if (document.getElementById("pickerBackdrop").classList.contains("open")) {
+      closePicker();
+      return true;
+    }
+    const activeTab = document.querySelector(".tab-pane.active");
+    if (activeTab && activeTab.id !== "tab-opt") {
+      switchTab("opt", document.getElementById("nav-opt"));
+      return true;
+    }
+    return false;
+  };
+
+  /* Theme Engine (Miuix Light / Dark) */
+  function resolveTheme(mode) {
+    if (mode === "light" || mode === "dark") return mode;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+
+  function applyTheme() {
+    const resolved = resolveTheme(state.themeMode);
+    document.body.setAttribute("data-theme", resolved);
+    if (window.AndroidBridge && typeof window.AndroidBridge.setThemeBars === "function") {
+      window.AndroidBridge.setThemeBars(resolved === "dark");
+    }
+    ["thAuto", "thLight", "thDark"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("active");
+    });
+    const activeId = state.themeMode === "light" ? "thLight" : state.themeMode === "dark" ? "thDark" : "thAuto";
+    const activeEl = document.getElementById(activeId);
+    if (activeEl) activeEl.classList.add("active");
+  }
+
+  function setThemeMode(mode) {
+    state.themeMode = mode;
+    localStorage.setItem("miuix_theme", mode);
+    applyTheme();
+  }
+
+  function cycleTheme() {
+    const cur = resolveTheme(state.themeMode);
+    setThemeMode(cur === "dark" ? "light" : "dark");
+  }
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (state.themeMode === "auto") applyTheme();
+    });
+  }
+
+  window.addEventListener("scroll", () => {
+    document.getElementById("topBar").classList.toggle("scrolled", window.scrollY > 36);
+  }, { passive: true });
+
+  function runRoot(script) {
+    return new Promise((resolve) => {
+      if (window.AndroidBridge && typeof window.AndroidBridge.execRoot === "function") {
+        const id = "cb_" + (++cbCounter);
+        pending[id] = resolve;
+        window.AndroidBridge.execRoot(id, script);
+      } else if (window.ksu && typeof window.ksu.exec === "function") {
+        const id = "ksu_" + (++cbCounter);
+        window[id] = (code, stdout, stderr) => {
+          delete window[id];
+          resolve({ ok: code === 0, code: code, out: (stdout || "").trim(), err: (stderr || "").trim() });
+        };
+        window.ksu.exec(script, "{}", id);
+      } else {
+        resolve({ ok: false, code: -1, out: "", err: "Нет моста AndroidBridge/ksu" });
+      }
+    });
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    document.getElementById("tab-" + tabName).classList.add("active");
+    document.getElementById("fabApply").style.display = tabName === "opt" ? "inline-flex" : "none";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function switchSubtab(sub, btn) {
+    state.activeSubtab = sub;
+    document.querySelectorAll(".sub-chip").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderDebloatView();
+  }
+
+  function updateValueLabels() {
+    Object.keys(PICKER_META).forEach(key => {
+      const el = document.getElementById("val_" + key);
+      if (!el) return;
+      const found = PICKER_META[key].options.find(o => o.val === state[key]);
+      el.textContent = found ? found.label.split(" (")[0] : state[key];
+    });
+    const govEl = document.getElementById("val_CPU_GOVERNOR");
+    if (govEl) govEl.textContent = state.CPU_GOVERNOR === "stock" ? "Сток" : state.CPU_GOVERNOR;
+    document.getElementById("govHint").textContent =
+      GOV_DESCS[state.CPU_GOVERNOR] || ("Активный планировщик: " + state.CPU_GOVERNOR);
+  }
+
+  /* Miuix OverlayDialog Picker */
+  function openPicker(key) {
+    state.pickerKey = key;
+    const listEl = document.getElementById("pickerList");
+    listEl.innerHTML = "";
+
+    let title = "";
+    let sub = "";
+    let options = [];
+
+    if (key === "CPU_GOVERNOR") {
+      title = "CPU Governor";
+      sub = "Планировщик частот процессора";
+      const all = ["stock", ...state.availGovs];
+      options = all.map(g => ({
+        val: g,
+        label: g === "stock" ? "Сток (авто)" : g,
+        desc: GOV_DESCS[g] || "Планировщик ядра Linux"
+      }));
+    } else {
+      const meta = PICKER_META[key];
+      title = meta.title;
+      sub = meta.sub;
+      options = meta.options;
+    }
+
+    document.getElementById("pickerTitle").textContent = title;
+    document.getElementById("pickerSub").textContent = sub;
+
+    options.forEach(opt => {
+      const selected = state[key] === opt.val;
+      const btn = document.createElement("button");
+      btn.className = "dialog-opt" + (selected ? " selected" : "");
+      btn.innerHTML = `
+        <div>
+          <div class="dialog-opt-title">${opt.label}</div>
+          ${opt.desc ? `<div class="dialog-opt-desc">${opt.desc}</div>` : ""}
+        </div>
+        ${selected ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
+      `;
+      btn.onclick = () => {
+        state[key] = opt.val;
+        updateValueLabels();
+        closePicker();
+      };
+      listEl.appendChild(btn);
+    });
+
+    document.getElementById("pickerBackdrop").classList.add("open");
+  }
+
+  function closePicker() {
+    document.getElementById("pickerBackdrop").classList.remove("open");
+    state.pickerKey = null;
+  }
+
+  function setCheck(id, checked) {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!checked;
+  }
+
+  function getCheck(id) {
+    const el = document.getElementById(id);
+    return el && el.checked ? "1" : "0";
+  }
+
+  function applyPreset(name, btnEl) {
+    document.querySelectorAll("#tab-opt .preset-pill").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+
+    if (name === "smooth") {
+      state.CPU_GOVERNOR = "stock";
+      setCheck("SMOOTH_SCROLL_RENDER", true);
+      state.HWUI_RENDERER = "skiagl";
+      setCheck("UI_THREAD_BOOST", true);
+      state.HOME_ANIM_RATE = "1";
+      state.ANIMATION_SCALE = "0.5";
+      setCheck("DISABLE_WINDOW_BLURS", true);
+      state.UI_RENDER_LEVEL = "light";
+      setCheck("ENABLE_120HZ_TWEAK", true);
+      setCheck("FORCE_MIN_120HZ", false);
+      state.PHANTOM_PROCESS_LIMIT = "128";
+      setCheck("TUNE_VM_AND_IO", true);
+      setCheck("AUTO_ART_COMPILE", true);
+      setCheck("AUTO_FSTRIM", true);
+      setCheck("DEBLOAT_TELEMETRY", true);
+      showToast("Пресет «Макс. FPS» выбран. Нажмите «Применить».");
+    } else if (name === "balanced") {
+      state.CPU_GOVERNOR = "stock";
+      setCheck("SMOOTH_SCROLL_RENDER", true);
+      state.HWUI_RENDERER = "skiagl";
+      setCheck("UI_THREAD_BOOST", true);
+      state.HOME_ANIM_RATE = "0";
+      state.ANIMATION_SCALE = "0.85";
+      setCheck("DISABLE_WINDOW_BLURS", false);
+      state.UI_RENDER_LEVEL = "balanced";
+      setCheck("ENABLE_120HZ_TWEAK", true);
+      setCheck("FORCE_MIN_120HZ", false);
+      state.PHANTOM_PROCESS_LIMIT = "128";
+      setCheck("TUNE_VM_AND_IO", true);
+      setCheck("AUTO_ART_COMPILE", true);
+      setCheck("AUTO_FSTRIM", true);
+      setCheck("DEBLOAT_TELEMETRY", true);
+      showToast("Пресет «Плавность» выбран. Нажмите «Применить».");
+    } else if (name === "stock") {
+      state.CPU_GOVERNOR = "stock";
+      setCheck("SMOOTH_SCROLL_RENDER", false);
+      state.HWUI_RENDERER = "stock";
+      setCheck("UI_THREAD_BOOST", false);
+      state.HOME_ANIM_RATE = "keep";
+      state.ANIMATION_SCALE = "1.0";
+      setCheck("DISABLE_WINDOW_BLURS", false);
+      state.UI_RENDER_LEVEL = "stock";
+      setCheck("ENABLE_120HZ_TWEAK", false);
+      setCheck("FORCE_MIN_120HZ", false);
+      state.PHANTOM_PROCESS_LIMIT = "keep";
+      setCheck("TUNE_VM_AND_IO", false);
+      setCheck("AUTO_ART_COMPILE", false);
+      setCheck("AUTO_FSTRIM", false);
+      setCheck("DEBLOAT_TELEMETRY", false);
+      showToast("Пресет «Сток» выбран. Нажмите «Применить».");
+    }
+    updateValueLabels();
+  }
+
+  function getCatalogBadge(item) {
+    if (item.care) return `<span class="badge care">Осторожно</span>`;
+    if (item.cat === "safe") return `<span class="badge safe">Безопасно</span>`;
+    if (item.cat === "game") return `<span class="badge game">Игра/Промо</span>`;
+    if (item.cat === "google") return `<span class="badge google">Google</span>`;
+    return `<span class="badge opt">По выбору</span>`;
+  }
+
+  function renderDebloatView() {
+    const q = (document.getElementById("debloatSearch").value || "").trim().toLowerCase();
+    const isScan = state.activeSubtab === "scan";
+
+    document.getElementById("debloatCatalogWrap").style.display = isScan ? "none" : "block";
+    document.getElementById("scannerContainer").style.display = isScan ? "block" : "none";
+
+    if (!isScan) {
+      const titles = {
+        safe: "Телеметрия, реклама и фоновый мусор",
+        game: "Предустановленные игры и партнёрский хлам",
+        google: "Приложения и службы Google",
+        xiaomi: "Приложения Xiaomi и системные службы"
+      };
+      const items = BLOAT_CATALOG.filter(item => {
+        if (item.cat !== state.activeSubtab) return false;
+        if (!state.allUserPkgs.has(item.pkg) && !state.activePkgs.has(item.pkg)) return false;
+        if (q && !item.name.toLowerCase().includes(q) && !item.pkg.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const activeCount = items.filter(i => state.activePkgs.has(i.pkg)).length;
+      document.getElementById("debloatCardTitle").textContent = `${titles[state.activeSubtab]} (${activeCount} актив. / ${items.length})`;
+      const listEl = document.getElementById("debloatList");
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="card-pad pref-desc">Пакеты не найдены (либо отсутствуют в вашей прошивке).</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      items.forEach(item => {
+        const isInstalled = state.activePkgs.has(item.pkg);
+        const row = document.createElement("div");
+        row.className = "pref-row";
+        row.innerHTML = `
+          <div class="pref-text">
+            <div class="pref-title">${item.name}${getCatalogBadge(item)}</div>
+            <div class="pref-desc">${item.desc}</div>
+            <div class="pkg-id">${item.pkg}</div>
+          </div>
+          <button class="pkg-action ${isInstalled ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInstalled ? "true" : "false"})">
+            ${isInstalled ? "Удалить" : "Вернуть"}
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+      return;
+    }
+
+    const panguFiltered = state.panguList.filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q));
+    document.getElementById("lblPangu").textContent = `Разделы /pangu (${panguFiltered.length})`;
+    const pEl = document.getElementById("listPangu");
+    if (panguFiltered.length === 0) {
+      pEl.innerHTML = `<div class="card-pad pref-desc">Пакеты в /pangu не найдены или скрыты фильтром.</div>`;
+    } else {
+      pEl.innerHTML = "";
+      panguFiltered.forEach(item => {
+        const prot = PROTECTED_PKGS.has(item.pkg);
+        const isInst = state.activePkgs.has(item.pkg);
+        const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const row = document.createElement("div");
+        row.className = "pref-row";
+        row.innerHTML = `
+          <div class="pref-text">
+            <div class="pref-title">${known ? known.name : item.pkg}</div>
+            <div class="pref-desc">${known ? known.desc : "Пакет из раздела /pangu"}</div>
+            <div class="pkg-id">${item.pkg} • ${item.path}</div>
+          </div>
+          ${prot
+            ? `<button class="pkg-action locked" disabled>Защищён</button>`
+            : `<button class="pkg-action ${isInst ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInst ? "true" : "false"})">${isInst ? "Удалить" : "Вернуть"}</button>`}
+        `;
+        pEl.appendChild(row);
+      });
+    }
+
+    const dataFiltered = state.dataAppList.filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q));
+    document.getElementById("lblDataApp").textContent = `Папка /data/app (${dataFiltered.length})`;
+    const dEl = document.getElementById("listDataApp");
+    if (dataFiltered.length === 0) {
+      dEl.innerHTML = `<div class="card-pad pref-desc">Приложения в /data/app не найдены.</div>`;
+    } else {
+      dEl.innerHTML = "";
+      dataFiltered.forEach(item => {
+        const prot = PROTECTED_PKGS.has(item.pkg);
+        const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const row = document.createElement("div");
+        row.className = "pref-row";
+        row.innerHTML = `
+          <div class="pref-text">
+            <div class="pref-title">${known ? known.name : item.pkg}</div>
+            <div class="pkg-id">${item.pkg} • ${item.path}</div>
+          </div>
+          ${prot
+            ? `<button class="pkg-action locked" disabled>Защищён</button>`
+            : `<button class="pkg-action" onclick="uninstallDataApp('${item.pkg}')">Удалить</button>`}
+        `;
+        dEl.appendChild(row);
+      });
+    }
+  }
+
+  async function refreshPackages() {
+    if (!state.hasRoot) return;
+    const res = await runRoot(`
+echo "===ACTIVE==="
+pm list packages --user 0 2>/dev/null | sed 's/^package://'
+echo "===ALL==="
+pm list packages -u 2>/dev/null | sed 's/^package://'
+echo "===PATHS==="
+pm list packages -f -u 2>/dev/null | grep -E "(/pangu/|/data/app/)"
+echo "===PROMO==="
+ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
+`);
+    if (!res.ok) return;
+    state.activePkgs.clear();
+    state.allUserPkgs.clear();
+    state.panguList = [];
+    state.dataAppList = [];
+    let mode = "";
+    let promoCount = 0;
+
+    res.out.split("\n").forEach(line => {
+      const t = line.trim();
+      if (t === "===ACTIVE===") { mode = "active"; return; }
+      if (t === "===ALL===") { mode = "all"; return; }
+      if (t === "===PATHS===") { mode = "paths"; return; }
+      if (t === "===PROMO===") { mode = "promo"; return; }
+      if (!t) return;
+
+      if (mode === "active") state.activePkgs.add(t);
+      else if (mode === "all") state.allUserPkgs.add(t);
+      else if (mode === "paths") {
+        const raw = t.startsWith("package:") ? t.slice(8) : t;
+        const eqIdx = raw.lastIndexOf("=");
+        if (eqIdx > 0) {
+          const apkPath = raw.slice(0, eqIdx);
+          const pkg = raw.slice(eqIdx + 1);
+          if (apkPath.includes("/pangu/")) state.panguList.push({ pkg, path: apkPath });
+          else if (apkPath.startsWith("/data/app/")) state.dataAppList.push({ pkg, path: apkPath });
+        }
+      } else if (mode === "promo") {
+        promoCount = parseInt(t, 10) || 0;
+      }
+    });
+
+    state.panguList.sort((a, b) => a.pkg.localeCompare(b.pkg));
+    state.dataAppList.sort((a, b) => a.pkg.localeCompare(b.pkg));
+    document.getElementById("promoCacheDesc").textContent = promoCount > 0
+      ? `Найдено объектов в промо-папках /data/miui/app: ${promoCount}. Можно безопасно очистить.`
+      : `Промо-папки /data/miui/app уже пусты.`;
+    renderDebloatView();
+  }
+
+  async function toggleSystemPkg(pkg, removeNow) {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (PROTECTED_PKGS.has(pkg)) { showToast("Этот пакет защищён"); return; }
+
+    let script = removeNow
+      ? `mkdir -p /data/adb/poco_x6_smooth_state
+         if pm uninstall -k --user 0 "${pkg}" >/dev/null 2>&1; then
+           grep -qx "${pkg}" "${REMOVED_FILE}" 2>/dev/null || echo "${pkg}" >> "${REMOVED_FILE}"
+         else exit 1; fi`
+      : `if cmd package install-existing "${pkg}" >/dev/null 2>&1; then
+           [ -f "${REMOVED_FILE}" ] && grep -vx "${pkg}" "${REMOVED_FILE}" > "${REMOVED_FILE}.tmp" 2>/dev/null && mv "${REMOVED_FILE}.tmp" "${REMOVED_FILE}"
+         else exit 1; fi`;
+
+    const res = await runRoot(script);
+    if (res.ok) {
+      showToast(removeNow ? "Пакет отключён" : "Пакет восстановлен");
+      await refreshPackages();
+    } else {
+      showToast("Ошибка операции");
+    }
+  }
+
+  async function uninstallDataApp(pkg) {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (PROTECTED_PKGS.has(pkg)) { showToast("Этот пакет защищён"); return; }
+    if (!confirm(`Полностью удалить ${pkg} из /data/app?`)) return;
+    const res = await runRoot(`pm uninstall "${pkg}" 2>&1`);
+    if (res.ok) {
+      showToast("Удалено из /data/app");
+      await refreshPackages();
+    } else {
+      showToast(res.out || res.err || "Не удалось удалить");
+    }
+  }
+
+  async function cleanPromoDirs() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const res = await runRoot(`
+rm -rf /data/miui/app/recommended/* 2>/dev/null
+rm -rf /data/miui/app/noncustomized/* 2>/dev/null
+rm -rf /sdcard/MIUI/.ad 2>/dev/null
+rm -rf /sdcard/Android/data/com.miui.msa.global/cache/* 2>/dev/null
+echo "Промо-папки и рекламный кэш очищены!"
+`);
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast("Промо-мусор очищен");
+    await refreshPackages();
+  }
+
+  async function removeAllSafeAndGames() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const targets = BLOAT_CATALOG
+      .filter(i => (i.cat === "safe" || i.cat === "game") && state.activePkgs.has(i.pkg))
+      .map(i => i.pkg);
+    if (targets.length === 0) { showToast("Безопасный хлам уже удалён"); return; }
+    const btn = document.getElementById("btnDebloatSafe");
+    btn.disabled = true;
+    btn.textContent = "Очистка (" + targets.length + ")...";
+    const res = await runRoot(`
+mkdir -p /data/adb/poco_x6_smooth_state
+cnt=0
+for p in ${targets.join(" ")}; do
+  if pm uninstall -k --user 0 "$p" >/dev/null 2>&1; then
+    grep -qx "$p" "${REMOVED_FILE}" 2>/dev/null || echo "$p" >> "${REMOVED_FILE}"
+    cnt=$((cnt + 1))
+    echo "Удалён: $p"
+  fi
+done
+rm -rf /data/miui/app/recommended/* 2>/dev/null
+echo "Готово! Отключено: $cnt"
+`);
+    btn.disabled = false;
+    btn.textContent = "Удалить безопасный хлам + промо-игры";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast("Мусор и промо-игры очищены");
+    await refreshPackages();
+  }
+
+  async function restoreAllDebloated() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const targets = new Set(BLOAT_CATALOG.filter(i => !state.activePkgs.has(i.pkg) && state.allUserPkgs.has(i.pkg)).map(i => i.pkg));
+    state.panguList.forEach(p => { if (!state.activePkgs.has(p.pkg)) targets.add(p.pkg); });
+    const btn = document.getElementById("btnRestoreAll");
+    btn.disabled = true;
+    btn.textContent = "Восстановление...";
+    const res = await runRoot(`
+cnt=0
+for p in ${Array.from(targets).join(" ")}; do
+  if cmd package install-existing "$p" >/dev/null 2>&1; then
+    cnt=$((cnt + 1))
+    echo "Восстановлен: $p"
+  fi
+done
+if [ -f "${REMOVED_FILE}" ]; then
+  while IFS= read -r p; do
+    [ -z "$p" ] && continue
+    cmd package install-existing "$p" >/dev/null 2>&1
+  done < "${REMOVED_FILE}"
+  : > "${REMOVED_FILE}"
+fi
+echo "Восстановлено пакетов: $cnt"
+`);
+    btn.disabled = false;
+    btn.textContent = "Восстановить удалённые системные пакеты";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast("Пакеты восстановлены");
+    await refreshPackages();
+  }
+
+  function parseConfigAndState(raw) {
+    const map = {};
+    raw.split("\n").forEach(line => {
+      const idx = line.indexOf("=");
+      if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    });
+
+    const dev = map["__DEV"] || "POCO X6";
+    const ver = map["__OS"] || "";
+    const andVer = map["__AND"] ? ("Android " + map["__AND"]) : "Android 16/17";
+    document.getElementById("subInfo").textContent = dev + " • " + andVer + (ver ? " • " + ver : "");
+
+    state.hasModule = map["__HAS_MOD"] === "1";
+    document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
+    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + (map["__MOD_VER"] || "v1.0")) : "Модуль: не активен";
+    document.getElementById("bannerNoMod").classList.toggle("show", !state.hasModule);
+
+    document.getElementById("stTemp").textContent = map["__TEMP"] || "—";
+    document.getElementById("stRam").textContent = map["__RAM"] || "—";
+    document.getElementById("stGov").textContent = map["__CUR_GOV"] || "—";
+    document.getElementById("stLauncher").textContent = map["__ART_L"] || "—";
+    document.getElementById("stUi").textContent =
+      "SmartFPS: " + (map["__SMART_FPS"] || "?") +
+      " | BlurOff: " + (map["__BLUR"] || "?") +
+      " | Latch: " + (map["__LATCH"] || "?") +
+      " | HWUI: " + (map["__HWUI"] || "stock");
+
+    state.availGovs = (map["__AVAIL_GOVS"] || "").trim().split(/\s+/).filter(Boolean);
+    state.CPU_GOVERNOR = map["CPU_GOVERNOR"] || "stock";
+
+    setCheck("SMOOTH_SCROLL_RENDER", (map["SMOOTH_SCROLL_RENDER"] ?? "1") === "1");
+    state.HWUI_RENDERER = map["HWUI_RENDERER"] || "skiagl";
+    setCheck("UI_THREAD_BOOST", (map["UI_THREAD_BOOST"] ?? "1") === "1");
+    state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
+    state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
+    setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
+
+    let renderGuess = map["UI_RENDER_LEVEL"];
+    if (!renderGuess) {
+      if (map["__DEV_LVL"] === "v:1,c:1,g:1") renderGuess = "light";
+      else if (map["__DEV_LVL"] === "v:1,c:2,g:2") renderGuess = "balanced";
+      else if (map["__DEV_LVL"] === "v:1,c:3,g:3") renderGuess = "flagship";
+      else renderGuess = "stock";
+    }
+    state.UI_RENDER_LEVEL = renderGuess;
+
+    setCheck("ENABLE_120HZ_TWEAK", (map["ENABLE_120HZ_TWEAK"] ?? (map["__SMART_FPS"] === "0" ? "1" : "0")) === "1");
+    setCheck("FORCE_MIN_120HZ", map["FORCE_MIN_120HZ"] === "1");
+    state.PHANTOM_PROCESS_LIMIT = map["PHANTOM_PROCESS_LIMIT"] || "128";
+    setCheck("TUNE_VM_AND_IO", (map["TUNE_VM_AND_IO"] ?? "1") === "1");
+    setCheck("AUTO_ART_COMPILE", (map["AUTO_ART_COMPILE"] ?? "1") === "1");
+    setCheck("AUTO_FSTRIM", (map["AUTO_FSTRIM"] ?? "1") === "1");
+    setCheck("DEBLOAT_TELEMETRY", (map["DEBLOAT_TELEMETRY"] ?? "1") === "1");
+
+    updateValueLabels();
+  }
+
+  async function refreshAll() {
+    const check = await runRoot("id -u");
+    if (!check.ok || check.out !== "0") {
+      state.hasRoot = false;
+      document.getElementById("dotRoot").className = "dot err";
+      document.getElementById("lblRoot").textContent = "Root: нет доступа";
+      document.getElementById("bannerRoot").classList.add("show");
+      document.getElementById("logBox").textContent = check.err || "Доступ su отклонён.";
+      if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceSummary === "function") {
+        try {
+          const d = JSON.parse(window.AndroidBridge.getDeviceSummary());
+          document.getElementById("subInfo").textContent = d.model + " (" + d.device + ", API " + d.sdk + ")";
+        } catch (e) {}
+      }
+      return;
+    }
+
+    state.hasRoot = true;
+    document.getElementById("dotRoot").className = "dot ok";
+    document.getElementById("lblRoot").textContent = "Root: активен";
+    document.getElementById("bannerRoot").classList.remove("show");
+
+    const script = `
+echo "__DEV=$(getprop ro.product.model) ($(getprop ro.product.device))"
+echo "__AND=$(getprop ro.build.version.release)"
+echo "__OS=$(getprop ro.build.version.incremental)"
+if [ -d "${MOD_DIR}" ]; then
+  echo "__HAS_MOD=1"
+  echo "__MOD_VER=$(grep -m1 "^version=" "${MOD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
+  [ -f "${CFG_PATH}" ] && grep -E "^[A-Z0-9_]+=" "${CFG_PATH}"
+else
+  echo "__HAS_MOD=0"
+fi
+TEMP_RAW=$(cat /sys/class/power_supply/battery/temp 2>/dev/null)
+[ -n "$TEMP_RAW" ] && echo "__TEMP=$((TEMP_RAW / 10)).$((TEMP_RAW % 10)) °C"
+MEM_AVAIL=$(awk '/MemAvailable/ {printf "%.1f ГБ", $2/1024/1024}' /proc/meminfo 2>/dev/null)
+MEM_TOT=$(awk '/MemTotal/ {printf "%.1f ГБ", $2/1024/1024}' /proc/meminfo 2>/dev/null)
+echo "__RAM=$MEM_AVAIL / $MEM_TOT"
+CUR_GOV=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null || cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
+AVAIL_GOVS=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_available_governors 2>/dev/null || cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors 2>/dev/null)
+echo "__CUR_GOV=\${CUR_GOV:-н/д}"
+echo "__AVAIL_GOVS=$AVAIL_GOVS"
+ART_L=$(dumpsys package com.mi.android.globallauncher 2>/dev/null | grep -m1 "status=" | sed 's/.*status=//;s/].*//')
+echo "__ART_L=\${ART_L:-н/д}"
+echo "__SMART_FPS=$(settings get system is_smart_fps 2>/dev/null)"
+echo "__BLUR=$(settings get global disable_window_blurs 2>/dev/null)"
+echo "__DEV_LVL=$(settings get system deviceLevelList 2>/dev/null)"
+echo "__LATCH=$(getprop debug.sf.latch_unsignaled 2>/dev/null)"
+echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
+`;
+    const res = await runRoot(script);
+    if (res.ok) parseConfigAndState(res.out);
+    await refreshPackages();
+    loadModuleLog();
+  }
+
+  async function loadModuleLog() {
+    if (!state.hasRoot) return;
+    const res = await runRoot(`if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else echo "Файл лога пока пуст."; fi`);
+    document.getElementById("logBox").textContent = res.out || res.err || "Нет данных";
+  }
+
+  function buildConfigText() {
+    return [
+      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v1.0",
+      "CPU_GOVERNOR=" + state.CPU_GOVERNOR,
+      "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
+      "HWUI_RENDERER=" + state.HWUI_RENDERER,
+      "UI_THREAD_BOOST=" + getCheck("UI_THREAD_BOOST"),
+      "HOME_ANIM_RATE=" + state.HOME_ANIM_RATE,
+      "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
+      "DISABLE_WINDOW_BLURS=" + getCheck("DISABLE_WINDOW_BLURS"),
+      "UI_RENDER_LEVEL=" + state.UI_RENDER_LEVEL,
+      "ENABLE_120HZ_TWEAK=" + getCheck("ENABLE_120HZ_TWEAK"),
+      "FORCE_MIN_120HZ=" + getCheck("FORCE_MIN_120HZ"),
+      "PHANTOM_PROCESS_LIMIT=" + state.PHANTOM_PROCESS_LIMIT,
+      "TUNE_VM_AND_IO=" + getCheck("TUNE_VM_AND_IO"),
+      "AUTO_ART_COMPILE=" + getCheck("AUTO_ART_COMPILE"),
+      "AUTO_FSTRIM=" + getCheck("AUTO_FSTRIM"),
+      "DEBLOAT_TELEMETRY=" + getCheck("DEBLOAT_TELEMETRY")
+    ].join("\n");
+  }
+
+  async function saveAndApply() {
+    if (!state.hasRoot) { showToast("Сначала выдайте Root-права"); return; }
+    const btn = document.getElementById("fabApply");
+    btn.disabled = true;
+    const cfgText = buildConfigText();
+    let script = state.hasModule
+      ? `cat << 'EOF' > "${CFG_PATH}"
+${cfgText}
+EOF
+chmod 0644 "${CFG_PATH}"
+if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh"; else sh "${MOD_DIR}/service.sh"; fi
+echo "Настройки сохранены и применены."`
+      : `settings put global disable_window_blurs ${getCheck("DISABLE_WINDOW_BLURS")}
+if [ "${state.UI_RENDER_LEVEL}" = "light" ]; then settings put system deviceLevelList "v:1,c:1,g:1"
+elif [ "${state.UI_RENDER_LEVEL}" = "balanced" ]; then settings put system deviceLevelList "v:1,c:2,g:2"
+elif [ "${state.UI_RENDER_LEVEL}" = "flagship" ]; then settings put system deviceLevelList "v:1,c:3,g:3"
+else settings delete system deviceLevelList; fi
+[ "${state.HOME_ANIM_RATE}" != "keep" ] && settings put system miui_home_animation_rate ${state.HOME_ANIM_RATE}
+if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ]; then
+  settings put system is_smart_fps 0
+  settings put system peak_refresh_rate 120
+  settings put system user_refresh_rate 120
+  [ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] && settings put system min_refresh_rate 120 || settings delete system min_refresh_rate
+else
+  settings delete system is_smart_fps
+  settings delete system min_refresh_rate
+fi
+if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
+  settings put global window_animation_scale ${state.ANIMATION_SCALE}
+  settings put global transition_animation_scale ${state.ANIMATION_SCALE}
+  settings put global animator_duration_scale ${state.ANIMATION_SCALE}
+fi
+echo "Настройки применены напрямую."`;
+
+    const res = await runRoot(script);
+    btn.disabled = false;
+    if (res.ok) {
+      showToast("Применено! Для SurfaceFlinger/HWUI нужна перезагрузка.");
+      document.getElementById("logBox").textContent = res.out || "Готово";
+      refreshAll();
+    } else {
+      showToast("Ошибка применения");
+      document.getElementById("logBox").textContent = res.err || res.out;
+    }
+  }
+
+  async function runQuickAction() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const btn = document.getElementById("btnQuickOpt");
+    btn.disabled = true;
+    btn.textContent = "Оптимизация (10–20 сек)...";
+    const res = await runRoot(`
+rm -rf /data/user/0/com.mi.android.globallauncher/cache/* 2>/dev/null
+rm -rf /data/user/0/com.mi.android.globallauncher/code_cache/* 2>/dev/null
+cmd package compile -m speed -f com.android.systemui 2>&1
+cmd package compile -m speed -f com.mi.android.globallauncher 2>&1
+fstrim -v /data 2>&1
+fstrim -v /cache 2>&1
+echo "Готово!"
+`);
+    btn.disabled = false;
+    btn.textContent = "Быстрая оптимизация (Кэш + ART UI + TRIM)";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast(res.ok ? "Оптимизация завершена!" : "Ошибка");
+    refreshAll();
+  }
+
+  async function runFullArt() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (!confirm("Полная компиляция всех приложений займёт 1–3 минуты. Продолжить?")) return;
+    const btn = document.getElementById("btnAllArt");
+    btn.disabled = true;
+    btn.textContent = "Компиляция...";
+    const res = await runRoot("cmd package compile -m speed-profile -a 2>&1 && echo 'Готово!'");
+    btn.disabled = false;
+    btn.textContent = "Скомпилировать ВСЕ приложения (speed-profile)";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast(res.ok ? "Приложения скомпилированы" : "Ошибка");
+  }
+
+  async function rebootDevice() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (!confirm("Перезагрузить смартфон прямо сейчас?")) return;
+    await runRoot("svc power reboot || reboot");
+  }
+
+  applyTheme();
+  updateValueLabels();
+  refreshAll();
+</script>
+</body>
+</html>
