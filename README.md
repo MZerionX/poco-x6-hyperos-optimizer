@@ -10,6 +10,7 @@
     <img src="https://img.shields.io/badge/HyperOS-3%20%2F%204-1D4ED8?style=for-the-badge" alt="HyperOS 3/4" />
     <img src="https://img.shields.io/badge/Android-16%20%2F%2017-0F172A?style=for-the-badge" alt="Android 16/17" />
     <img src="https://img.shields.io/badge/Device-POCO%20X6%20(garnet)-38BDF8?style=for-the-badge" alt="Device garnet" />
+    <a href="https://t.me/mzerionx_project"><img src="https://img.shields.io/badge/Telegram-Обсуждение%20проектов-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram" /></a>
   </p>
 </div>
 
@@ -81,3 +82,9 @@
 4. Перезагрузите смартфон и предоставьте приложению Root-права.
 
 > **Откат:** при удалении модуля в Magisk и перезагрузке скрипт `uninstall.sh` автоматически восстановит исходные значения CPU Governor, системных параметров, отключённых пакетов и удалит приложение-компаньон.
+
+---
+
+## Обсуждение и обратная связь
+
+- **Telegram:** [t.me/mzerionx_project](https://t.me/mzerionx_project) — обсуждение проектов, отзывы, багрепорты и обновления.
