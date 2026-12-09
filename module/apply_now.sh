@@ -267,7 +267,12 @@ esac
 # 4. Стиль анимаций рабочего стола HyperOS (0=Плавно, 1=Баланс, 2=Быстро)
 if [ "$HOME_ANIM_RATE" != "keep" ] && [ -n "$HOME_ANIM_RATE" ]; then
   backup_setting system miui_home_animation_rate
+  prev_home_rate=$(settings get system miui_home_animation_rate 2>/dev/null)
   settings put system miui_home_animation_rate "$HOME_ANIM_RATE" 2>/dev/null
+  if [ "$prev_home_rate" != "$HOME_ANIM_RATE" ]; then
+    pidof com.mi.android.globallauncher >/dev/null 2>&1 && am force-stop com.mi.android.globallauncher >/dev/null 2>&1
+    pidof com.miui.home >/dev/null 2>&1 && am force-stop com.miui.home >/dev/null 2>&1
+  fi
   log_msg "Стиль анимаций рабочего стола: miui_home_animation_rate=$HOME_ANIM_RATE"
 fi
 
