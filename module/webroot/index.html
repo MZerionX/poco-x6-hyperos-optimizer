@@ -630,7 +630,7 @@
     .floating-nav {
       pointer-events: auto;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       height: 60px;
       padding: 5px 6px;
       border-radius: 999px;
@@ -638,7 +638,7 @@
       border: 0.75px solid var(--nav-border);
       box-shadow: var(--shadow-float);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 2px;
     }
     .nav-item {
@@ -651,9 +651,10 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 550;
-      padding: 0 2px;
+      letter-spacing: -0.2px;
+      padding: 0 1px;
       white-space: nowrap;
       cursor: pointer;
       transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
@@ -1098,22 +1099,6 @@
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
         </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Отключить предзагрузку приложений</div>
-            <div class="pref-desc">Блокирует HyperOS Preload/Precache — не запущенные программы не лезут сами в фон (нужна перезагрузка)</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="DISABLE_APP_PRELOAD" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Заморозка фона (Freezer) <span class="badge opt">По желанию</span></div>
-            <div class="pref-desc">Замораживает свёрнутые процессы через cgroup v2 спустя 10 сек; возможна задержка пушей у редких программ</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="CACHED_APPS_FREEZER" /><span class="miuix-track"></span></label>
-        </div>
       </div>
     </div>
 
@@ -1159,6 +1144,56 @@
       </div>
     </div>
 
+    <!-- TAB 1C: ФОН -->
+    <div class="tab-pane" id="tab-bg">
+      <div class="small-title">Контроль фона и предзагрузки</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Отключить предзагрузку приложений</div>
+            <div class="pref-desc">Блокирует HyperOS Preload/Precache — не запущенные программы не лезут сами в фон (нужна перезагрузка)</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="DISABLE_APP_PRELOAD" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Заморозка фона (Freezer) <span class="badge opt">По желанию</span></div>
+            <div class="pref-desc">Замораживает свёрнутые процессы через cgroup v2 спустя 10 сек; возможна задержка пушей у редких программ</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="CACHED_APPS_FREEZER" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+
+      <div class="small-title">Точечный запрет фоновой активности («Стоп-фон»)</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-desc" style="margin-bottom:12px;">
+          Останавливает и переводит выбранные программы в режим <b>Restricted + ignore background</b>, чтобы они не запускались сами без вашего открытия. Не блокируйте мессенджеры, будильники и VPN.
+        </div>
+        <button class="miuix-btn tertiary" onclick="restoreAllBgRestricted()">Разрешить фон всем ограниченным приложениям</button>
+      </div>
+
+      <div class="miuix-tabrow" id="bgFilterTabs">
+        <button class="sub-chip active" onclick="switchBgFilter('all', this)">Все</button>
+        <button class="sub-chip" onclick="switchBgFilter('running', this)">В фоне сейчас</button>
+        <button class="sub-chip" onclick="switchBgFilter('restricted', this)">Ограничены</button>
+      </div>
+
+      <div class="miuix-search-wrap">
+        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="miuix-search" id="bgSearch" type="text" placeholder="Поиск приложения или пакета..." oninput="onBgSearchInput()" />
+        <button class="miuix-search-clear" id="btnClearBgSearch" onclick="clearBgSearchInput()" title="Очистить">✕</button>
+      </div>
+
+      <div class="small-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="lblBgApps">Приложения пользователя (0)</span>
+        <span style="color:var(--primary);cursor:pointer;" onclick="refreshPackages()">Обновить</span>
+      </div>
+      <div class="miuix-card" id="listBgApps"><div class="card-pad pref-desc">Загрузка списка...</div></div>
+    </div>
+
     <!-- TAB 2: ОЧИСТКА -->
     <div class="tab-pane" id="tab-debloat">
       <div class="small-title">Быстрая очистка HyperOS 3/4</div>
@@ -1178,7 +1213,6 @@
         <button class="sub-chip" onclick="switchSubtab('google', this)">Google</button>
         <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi</button>
         <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data</button>
-        <button class="sub-chip" onclick="switchSubtab('bg', this)">Стоп-фон</button>
       </div>
 
       <div class="miuix-search-wrap">
@@ -1192,18 +1226,6 @@
       <div id="debloatCatalogWrap">
         <div class="small-title" id="debloatCardTitle">Список пакетов</div>
         <div class="miuix-card" id="debloatList"><div class="card-pad pref-desc">Загрузка списка пакетов...</div></div>
-      </div>
-
-      <div id="bgControlContainer" style="display:none;">
-        <div class="small-title">Точечный запрет фоновой активности</div>
-        <div class="miuix-card card-pad">
-          <div class="pref-desc" style="margin-bottom:12px;">
-            Останавливает и переводит выбранные программы в режим <b>Restricted + ignore background</b>, чтобы они не запускались сами без вашего открытия. Не блокируйте мессенджеры, будильники и VPN.
-          </div>
-          <button class="miuix-btn tertiary" onclick="restoreAllBgRestricted()">Разрешить фон всем ограниченным приложениям</button>
-        </div>
-        <div class="small-title" id="lblBgApps">Приложения пользователя (0)</div>
-        <div class="miuix-card" id="listBgApps"><div class="card-pad pref-desc">Загрузка списка...</div></div>
       </div>
 
       <div id="scannerContainer" style="display:none;">
@@ -1302,8 +1324,8 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </div>
             <div>
-              <div class="feat-title">Безопасный Debloater + защита от перегрева</div>
-              <div class="feat-desc">Обратимая очистка рекламы, промо-игр, Google, /pangu и /data/app с жёсткой защитой критических служб и сохранением com.miui.daemon.</div>
+              <div class="feat-title">Контроль фона и безопасный Debloater</div>
+              <div class="feat-desc">Отдельная вкладка «Фон» (отключение предзагрузки, Freezer, Стоп-фон) и обратимая очистка мусора с защитой com.miui.daemon и com.xiaomi.joyose.</div>
             </div>
           </div>
         </div>
@@ -1371,6 +1393,12 @@
           <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
         </svg>
         <span>Лаунчер</span>
+      </button>
+      <button class="nav-item" id="nav-bg" onclick="switchTab('bg', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/>
+        </svg>
+        <span>Фон</span>
       </button>
       <button class="nav-item" id="nav-debloat" onclick="switchTab('debloat', this)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1606,6 +1634,7 @@
     CPU_GOVERNOR: "stock",
     availGovs: [],
     activeSubtab: "safe",
+    bgFilter: "all",
     activePkgs: new Set(),
     allUserPkgs: new Set(),
     panguList: [],
@@ -1733,9 +1762,9 @@
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
     if (btn) btn.classList.add("active");
     document.getElementById("tab-" + tabName).classList.add("active");
-    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "launcher") ? "inline-flex" : "none";
+    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "launcher" || tabName === "bg") ? "inline-flex" : "none";
     window.scrollTo(0, 0);
-    if (tabName === "debloat" && !packagesLoaded && state.hasRoot) {
+    if ((tabName === "debloat" || tabName === "bg") && !packagesLoaded && state.hasRoot) {
       refreshPackages();
     } else if (tabName === "service" && state.hasRoot) {
       loadModuleLog();
@@ -1756,9 +1785,30 @@
     renderDebloatView();
   }
 
+  let bgSearchTimer = null;
+  function onBgSearchInput() {
+    const val = document.getElementById("bgSearch").value;
+    document.getElementById("btnClearBgSearch").classList.toggle("show", val.length > 0);
+    clearTimeout(bgSearchTimer);
+    bgSearchTimer = setTimeout(renderBgView, 110);
+  }
+  function clearBgSearchInput() {
+    const inp = document.getElementById("bgSearch");
+    inp.value = "";
+    document.getElementById("btnClearBgSearch").classList.remove("show");
+    renderBgView();
+  }
+
+  function switchBgFilter(filter, btn) {
+    state.bgFilter = filter;
+    document.querySelectorAll("#bgFilterTabs .sub-chip").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderBgView();
+  }
+
   function switchSubtab(sub, btn) {
     state.activeSubtab = sub;
-    document.querySelectorAll(".sub-chip").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#debloatSubtabs .sub-chip").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     renderDebloatView();
   }
@@ -1950,61 +2000,64 @@
     return `<span class="badge opt">По выбору</span>`;
   }
 
+  function renderBgView() {
+    const q = (document.getElementById("bgSearch").value || "").trim().toLowerCase();
+    const bgItems = state.dataAppList
+      .filter(x => {
+        if (state.bgFilter === "running" && !state.runningProcs.has(x.pkg)) return false;
+        if (state.bgFilter === "restricted" && !state.bgRestrictedPkgs.has(x.pkg)) return false;
+        if (q && !x.pkg.toLowerCase().includes(q) && !x.path.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .slice()
+      .sort((a, b) => {
+        const aRun = state.runningProcs.has(a.pkg) ? 0 : 1;
+        const bRun = state.runningProcs.has(b.pkg) ? 0 : 1;
+        if (aRun !== bRun) return aRun - bRun;
+        const aRes = state.bgRestrictedPkgs.has(a.pkg) ? 0 : 1;
+        const bRes = state.bgRestrictedPkgs.has(b.pkg) ? 0 : 1;
+        if (aRes !== bRes) return aRes - bRes;
+        return a.pkg.localeCompare(b.pkg);
+      });
+    document.getElementById("lblBgApps").textContent = `Приложения пользователя (${bgItems.length})`;
+    const bgEl = document.getElementById("listBgApps");
+    if (bgItems.length === 0) {
+      bgEl.innerHTML = `<div class="card-pad pref-desc">Приложения не найдены.</div>`;
+      return;
+    }
+    bgEl.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    bgItems.forEach(item => {
+      const prot = PROTECTED_PKGS.has(item.pkg);
+      const restricted = state.bgRestrictedPkgs.has(item.pkg);
+      const running = state.runningProcs.has(item.pkg);
+      const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+      const row = document.createElement("div");
+      row.className = "pref-row";
+      row.innerHTML = `
+        <div class="pref-text">
+          <div class="pref-title">
+            ${known ? known.name : item.pkg}
+            ${running ? `<span class="badge opt">В фоне сейчас</span>` : ""}
+            ${restricted ? `<span class="badge care">Ограничен</span>` : ""}
+          </div>
+          <div class="pkg-id">${item.pkg}</div>
+        </div>
+        ${prot
+          ? `<button class="pkg-action locked" disabled>Защищён</button>`
+          : `<button class="pkg-action ${restricted ? "removed" : ""}" onclick="toggleBgRestrict('${item.pkg}', ${restricted ? "false" : "true"})">${restricted ? "Разрешить" : "Запретить фон"}</button>`}
+      `;
+      frag.appendChild(row);
+    });
+    bgEl.appendChild(frag);
+  }
+
   function renderDebloatView() {
     const q = (document.getElementById("debloatSearch").value || "").trim().toLowerCase();
     const isScan = state.activeSubtab === "scan";
-    const isBg = state.activeSubtab === "bg";
 
-    document.getElementById("debloatCatalogWrap").style.display = (!isScan && !isBg) ? "block" : "none";
+    document.getElementById("debloatCatalogWrap").style.display = !isScan ? "block" : "none";
     document.getElementById("scannerContainer").style.display = isScan ? "block" : "none";
-    document.getElementById("bgControlContainer").style.display = isBg ? "block" : "none";
-
-    if (isBg) {
-      const bgItems = state.dataAppList
-        .filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q))
-        .slice()
-        .sort((a, b) => {
-          const aRun = state.runningProcs.has(a.pkg) ? 0 : 1;
-          const bRun = state.runningProcs.has(b.pkg) ? 0 : 1;
-          if (aRun !== bRun) return aRun - bRun;
-          const aRes = state.bgRestrictedPkgs.has(a.pkg) ? 0 : 1;
-          const bRes = state.bgRestrictedPkgs.has(b.pkg) ? 0 : 1;
-          if (aRes !== bRes) return aRes - bRes;
-          return a.pkg.localeCompare(b.pkg);
-        });
-      document.getElementById("lblBgApps").textContent = `Приложения пользователя (${bgItems.length})`;
-      const bgEl = document.getElementById("listBgApps");
-      if (bgItems.length === 0) {
-        bgEl.innerHTML = `<div class="card-pad pref-desc">Сторонние приложения не найдены.</div>`;
-        return;
-      }
-      bgEl.innerHTML = "";
-      const frag = document.createDocumentFragment();
-      bgItems.forEach(item => {
-        const prot = PROTECTED_PKGS.has(item.pkg);
-        const restricted = state.bgRestrictedPkgs.has(item.pkg);
-        const running = state.runningProcs.has(item.pkg);
-        const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
-        const row = document.createElement("div");
-        row.className = "pref-row";
-        row.innerHTML = `
-          <div class="pref-text">
-            <div class="pref-title">
-              ${known ? known.name : item.pkg}
-              ${running ? `<span class="badge opt">В фоне сейчас</span>` : ""}
-              ${restricted ? `<span class="badge care">Ограничен</span>` : ""}
-            </div>
-            <div class="pkg-id">${item.pkg}</div>
-          </div>
-          ${prot
-            ? `<button class="pkg-action locked" disabled>Защищён</button>`
-            : `<button class="pkg-action ${restricted ? "removed" : ""}" onclick="toggleBgRestrict('${item.pkg}', ${restricted ? "false" : "true"})">${restricted ? "Разрешить" : "Запретить фон"}</button>`}
-        `;
-        frag.appendChild(row);
-      });
-      bgEl.appendChild(frag);
-      return;
-    }
 
     if (!isScan) {
       const titles = {
@@ -2164,6 +2217,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       ? `Найдено объектов в промо-папках /data/miui/app: ${promoCount}. Можно безопасно очистить.`
       : `Промо-папки /data/miui/app уже пусты.`;
     renderDebloatView();
+    renderBgView();
   }
 
   async function toggleBgRestrict(pkg, restrictNow) {
@@ -2175,7 +2229,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     } else {
       state.bgRestrictedPkgs.delete(pkg);
     }
-    renderDebloatView();
+    renderBgView();
     const script = restrictNow
       ? `mkdir -p /data/adb/poco_x6_smooth_state
          cmd appops set "${pkg}" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
@@ -2199,7 +2253,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
   async function restoreAllBgRestricted() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     state.bgRestrictedPkgs.clear();
-    renderDebloatView();
+    renderBgView();
     const res = await runRoot(`
 if [ -f "${BG_RESTRICTED_FILE}" ]; then
   while IFS= read -r p; do
@@ -2471,7 +2525,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       document.getElementById("logBox").textContent = logOut;
     }
     const activeTab = document.querySelector(".tab-pane.active");
-    if (packagesLoaded || (activeTab && activeTab.id === "tab-debloat")) {
+    if (packagesLoaded || (activeTab && (activeTab.id === "tab-debloat" || activeTab.id === "tab-bg"))) {
       refreshPackages();
     }
   }
