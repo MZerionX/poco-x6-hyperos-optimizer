@@ -23,7 +23,6 @@ if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
   $RP debug.sf.enable_gl_backpressure 0 2>/dev/null
   $RP debug.sf.enable_adpf_cpu_hint true 2>/dev/null
   $RP debug.sf.frame_rate_multiple_threshold 120 2>/dev/null
-  $RP debug.sf.set_idle_timer_ms 1500 2>/dev/null
   $RP debug.sf.hw 1 2>/dev/null
   $RP debug.egl.hw 1 2>/dev/null
   $RP debug.renderengine.backend threaded 2>/dev/null

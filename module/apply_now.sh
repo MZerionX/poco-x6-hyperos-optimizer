@@ -211,13 +211,26 @@ if [ -d "$gpu_dir" ]; then
 fi
 
 # 1d. Опциональный обход ограничения 60 Гц от PowerKeeper (без удаления пакета)
+backup_setting secure miui_refresh_rate
+backup_setting secure user_refresh_rate
+backup_setting system thermal_limit_refresh_rate
 if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
+  settings put system is_smart_fps 0 2>/dev/null
+  settings put system peak_refresh_rate 120 2>/dev/null
+  settings put system min_refresh_rate 120 2>/dev/null
+  settings put system thermal_limit_refresh_rate 120 2>/dev/null
+  settings put secure miui_refresh_rate 120 2>/dev/null
+  settings put secure user_refresh_rate 120 2>/dev/null
   pm disable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS ignore >/dev/null 2>&1
-  log_msg "Включён обход 60 Гц лимита PowerKeeper (PowerStateMachineService отключён)"
+  am force-stop com.miui.powerkeeper >/dev/null 2>&1
+  log_msg "Обход 60 Гц PowerKeeper включён (miui_refresh_rate=120, min_refresh_rate=120)"
 else
   pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
+  restore_one_setting secure miui_refresh_rate
+  restore_one_setting secure user_refresh_rate
+  restore_one_setting system thermal_limit_refresh_rate
 fi
 
 # 2. Размытие окон
@@ -268,18 +281,20 @@ if [ "$ENABLE_120HZ_TWEAK" = "1" ]; then
   settings put system peak_refresh_rate 120 2>/dev/null
   settings put system user_refresh_rate 120 2>/dev/null
   log_msg "Включены стабильные 120 Гц (is_smart_fps=0)"
-  if [ "$FORCE_MIN_120HZ" = "1" ]; then
+  if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
     settings put system min_refresh_rate 120 2>/dev/null
     log_msg "Установлена минимальная частота 120 Гц"
   else
     restore_one_setting system min_refresh_rate
   fi
 else
-  restore_one_setting system is_smart_fps
-  restore_one_setting system peak_refresh_rate
-  restore_one_setting system user_refresh_rate
-  restore_one_setting system min_refresh_rate
-  log_msg "Настройки частоты экрана возвращены к стоку"
+  if [ "$BYPASS_POWERKEEPER_60HZ" != "1" ]; then
+    restore_one_setting system is_smart_fps
+    restore_one_setting system peak_refresh_rate
+    restore_one_setting system user_refresh_rate
+    restore_one_setting system min_refresh_rate
+    log_msg "Настройки частоты экрана возвращены к стоку"
+  fi
 fi
 
 # 6. Масштаб системных анимаций
