@@ -27,9 +27,10 @@
 ## Возможности
 
 ### 1. Плавный скроллинг, анимации и интерфейс (`post-fs-data.sh` + `apply_now.sh`)
-- **SurfaceFlinger и Touch:** `debug.sf.latch_unsignaled=1`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки (`ro.min.fling_velocity`, `ro.max.fling_velocity`) и повышенный отклик сенсора (`windowsmgr.max_events_per_sec=150`, `persist.sys.enable_low_latency_touch=1`).
-- **Графический движок HWUI:** переключение между `SkiaGL` (`debug.hwui.renderer=skiagl`) для стабильной отрисовки на Adreno 710 и стоком.
-- **Приоритет активного окна (`UI_THREAD_BOOST`):** мягкий `uclamp.min` / `schedtune.boost` для `top-app`.
+- **SurfaceFlinger, ADPF и Touch:** `debug.sf.latch_unsignaled=1`, `debug.sf.disable_backpressure=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки (`ro.min.fling_velocity=8000`, `ro.max.fling_velocity=14000`) и повышенный отклик сенсора (`windowsmgr.max_events_per_sec=240`, `persist.sys.enable_low_latency_touch=1`).
+- **Графический движок HWUI:** переключение между `SkiaGL` (`debug.hwui.renderer=skiagl`), `SkiaVK` (`skiavk` — Vulkan) и стоком + `debug.hwui.use_hint_manager=true`.
+- **Приоритет отрисовки и отклик тача (`UI_THREAD_BOOST`):** `uclamp.min=15`, `uclamp.latency_sensitive=1`, `schedtune.boost=8` для `top-app` и ускоренный опрос тач-драйвера.
+- **Мгновенный отклик CPU (`FAST_CPU_RESPONSE`):** настройка `up_rate_limit_us=0` и `down_rate_limit_us=10000` для `walt`/`schedutil` (с бэкапом и откатом).
 - **Анимации HyperOS:** управление `miui_home_animation_rate` (*Плавно / Баланс / Быстро*), уровнями эффектов оболочки `deviceLevelList` (*Лёгкий / Баланс / Флагман / Сток*) и масштабом анимаций (`0.5x / 0.75x / 0.85x / 1.0x`).
 
 ### 2. Экран 120 Гц и процессор
