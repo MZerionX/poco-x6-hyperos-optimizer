@@ -1159,7 +1159,7 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Заморозка фона (Freezer) <span class="badge opt">По желанию</span></div>
-            <div class="pref-desc">Замораживает свёрнутые процессы через cgroup v2 спустя 10 сек; возможна задержка пушей у редких программ</div>
+            <div class="pref-desc">Через ~10 секунд после ухода в кэш процесс «замораживается» на уровне ядра (cgroup v2): не ест CPU и батарею, но мгновенно размораживается, когда вы открываете приложение. У редких программ возможна задержка пушей</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="CACHED_APPS_FREEZER" /><span class="miuix-track"></span></label>
         </div>
