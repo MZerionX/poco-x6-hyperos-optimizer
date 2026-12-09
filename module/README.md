@@ -1,27 +1,20 @@
-# Poco X6 HyperOS 3/4 Smoothness Optimizer v1.0 (Magisk / KernelSU / APatch)
+# Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0 (Magisk / KernelSU / APatch)
 
-Комплексный модуль для повышения плавности интерфейса, анимаций и скроллинга в **HyperOS 3/4 (Android 16/17)** на **Poco X6 5G (garnet)** и других смартфонах Xiaomi/POCO со встроенным приложением **Poco X6 Optimizer v1.0** в стиле **Miuix HyperOS**.
+Полностью обратимый модуль и нативное приложение **Poco X6 Optimizer v2.0** на **Miuix Compose** для повышения плавности интерфейса, анимаций, скроллинга и безопасной очистки в **HyperOS 3/4 (Android 16/17)** на **Poco X6 5G (garnet)** и других смартфонах Xiaomi/POCO.
 
-## Что входит в архив v1.0
-- **Magisk-модуль** (`post-fs-data.sh` + `service.sh` + `apply_now.sh` + `uninstall.sh`).
-- **Встроенное приложение `Poco X6 Optimizer v1.0`** (`app/PocoX6Optimizer.apk`) с адаптивной иконкой HyperOS, фирменным логотипом и интерфейсом в стиле **Miuix**:
-  - 4 вкладки в парящей нижней капсуле: **Твики**, **Очистка**, **Система**, **О модуле**.
-  - Светлая и тёмная темы Miuix (автоподстройка под систему + ручной переключатель).
-  - Карточки настроек и модальные диалоги выбора параметров.
+## Что входит в архив v2.0
 
-## Основные возможности
-1. **Плавный скроллинг, анимации и интерфейс:**
-   - **SurfaceFlinger и Touch (`post-fs-data.sh`):** `debug.sf.latch_unsignaled=1`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки (`fling_velocity`) и отклик сенсора (`windowsmgr.max_events_per_sec=150`, `low_latency_touch=1`).
-   - **Графический движок HWUI:** `debug.hwui.renderer=skiagl` для стабильной отрисовки на Adreno 710.
-   - **Приоритет активного окна (`UI_THREAD_BOOST`):** мягкий `uclamp.min` / `schedtune.boost` для `top-app`.
-   - **Стиль анимаций HyperOS (`miui_home_animation_rate`)**, уровни эффектов оболочки (`Лёгкий`, `Баланс`, `Флагман`, `Сток`) и масштабы анимаций `0.5x / 0.75x / 0.85x / 1.0x`.
-2. **Стабильные 120 Гц и CPU Governor:** отключение программного сброса частоты (`is_smart_fps=0`), переключение доступных говерноров CPU.
-3. **Память, MGLRU и UFS 2.2:** тюнинг ZRAM (`swappiness=60`, `page-cluster=0`, `dirty_ratio`, `MGLRU`), очереди UFS (`read_ahead_kb=128`), лимит фантомных процессов (`128`), плановый `fstrim`.
-4. **Расширенная очистка хлама прошивки (вкладка «Очистка»):**
-   - Реклама и телеметрия, предустановленные игры и промо, приложения Google, службы Xiaomi, а также живой сканер разделов `/pangu` и `/data/app` + очистка `/data/miui/app/recommended`.
-5. **Авто-компиляция UI (ART speed):** проверка и компиляция `SystemUI` и `POCO Launcher`.
+- **Нативное приложение `Poco X6 Optimizer v2.0`** (`app/PocoX6Optimizer.apk`) на Kotlin + Jetpack Compose + Miuix 0.9.4:
+  - **Твики:** переключение `CPU Governor` с бэкапом и откатом, `HWUI Engine` (`SkiaGL` / `SkiaVK` / сток), `ADPF CPU Hint`, `Threaded RenderEngine`, плавный скроллинг и отклик 240 Гц, `WALT hispeed_freq ~70%`, нижний порог GPU Adreno 710, стабильные 120 Гц, опциональный обход 60 Гц PowerKeeper (*По желанию*), стиль анимаций HyperOS, масштаб анимаций (`0.25x – 1.0x`), MGLRU/VM/UFS 2.2 и плановый `fstrim`.
+  - **Лаунчер:** оптимизация **POCO Launcher** (`sched_threads=3`, закрепление в ОЗУ, исключение из Doze, стиль меню «Недавние» и кнопка мгновенного применения с перезапуском лаунчера).
+  - **Очистка (Debloater):** пакеты по категориям (*Телеметрия*, *Игры/Промо*, *Google*, *Xiaomi*), живой сканер `/pangu` и `/data/app`, жёсткая защита критических компонентов и предупреждение на `com.miui.daemon`.
+  - **Система:** live-статус CPU/GPU/UFS/дисплея/RAM, переключение светлой/тёмной/авто темы, экспорт/импорт конфигурации, авто-компиляция `ART (speed)` и быстрый откат.
+  - **О модуле:** подробное описание возможностей и ссылки на Telegram-обсуждение (`https://t.me/mzerionx_project`) и GitHub.
+- **KsuWebUI (`webroot/index.html`):** встроенный веб-интерфейс на случай запуска прямо из KernelSU / APatch Manager.
 
-## Установка
-1. Прошейте **`poco-x6-hyperos3-smooth-v1.0.zip`** в **Magisk → Модули → Установить из хранилища**.
-2. Встроенное приложение **Poco X6 Optimizer v1.0** установится автоматически.
-3. Перезагрузите смартфон и выдайте приложению Root-права в Magisk.
+## Установка и откат
+
+1. Прошейте **`poco-x6-hyperos3-smooth-v2.0.zip`** в **Magisk / KernelSU / APatch → Модули → Установить из хранилища**.
+2. Нативное приложение **Poco X6 Optimizer v2.0** установится автоматически (при перезагрузке — доустановится через `service.sh`).
+3. Выдайте приложению Root-права при первом открытии.
+4. Для полного возврата к стоковым настройкам просто удалите модуль в Magisk/KernelSU/APatch — скрипт `uninstall.sh` автоматически восстановит все системные параметры и удалённые пакеты.

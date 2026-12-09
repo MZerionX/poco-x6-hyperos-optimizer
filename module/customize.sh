@@ -40,7 +40,7 @@ set_perm "$MODPATH/action.sh" 0 0 0755
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 APK_PATH="$MODPATH/app/PocoX6Optimizer.apk"
 if [ "$BOOTMODE" = "true" ] && [ -f "$APK_PATH" ]; then
-  ui_print "- Установка приложения Poco X6 Optimizer v1.0..."
+  ui_print "- Установка приложения Poco X6 Optimizer v2.0..."
   APK_SIZE=$(wc -c < "$APK_PATH" 2>/dev/null)
   if [ -n "$APK_SIZE" ]; then
     if pm install -r -d -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
