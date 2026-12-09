@@ -2,7 +2,7 @@
 MODDIR=${0%/*}
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 LOG_FILE="$MODDIR/module.log"
-BUNDLED_APP_VER="112"
+BUNDLED_APP_VER="113"
 
 mkdir -p "$STATE_DIR"
 

@@ -579,8 +579,8 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow-float);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
     }
     .nav-item {
       border: none;
@@ -592,8 +592,10 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
+      padding: 0 2px;
+      white-space: nowrap;
       cursor: pointer;
       transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
     }
@@ -920,30 +922,6 @@
           <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span> ›</div>
         </div>
 
-        <div class="pref-row clickable" onclick="openPicker('HOME_ANIM_RATE')">
-          <div class="pref-text">
-            <div class="pref-title">Анимации рабочего стола HyperOS</div>
-            <div class="pref-desc">Кривая скорости открытия и сворачивания папок/приложений</div>
-          </div>
-          <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span> ›</div>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Оптимизация POCO Launcher</div>
-            <div class="pref-desc">Закрепление в ОЗУ, обход Doze, 3 потока аниматора и AOT speed для UI/обоев</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="OPTIMIZE_POCO_LAUNCHER" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row clickable" onclick="openPicker('RECENTS_STYLE')">
-          <div class="pref-text">
-            <div class="pref-title">Стиль меню «Недавние»</div>
-            <div class="pref-desc">Горизонтальная лента обычно отзывчивее вертикальной сетки</div>
-          </div>
-          <div class="pref-value"><span id="val_RECENTS_STYLE">Не менять</span> ›</div>
-        </div>
-
         <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
           <div class="pref-text">
             <div class="pref-title">Масштаб системных анимаций</div>
@@ -1045,6 +1023,44 @@
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
         </div>
+      </div>
+    </div>
+
+    <!-- TAB 1B: ЛАУНЧЕР -->
+    <div class="tab-pane" id="tab-launcher">
+      <div class="small-title">POCO Launcher и «Недавние»</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Оптимизация POCO Launcher</div>
+            <div class="pref-desc">Закрепление в ОЗУ, обход Doze, 3 потока аниматора и AOT speed для UI/обоев</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="OPTIMIZE_POCO_LAUNCHER" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('HOME_ANIM_RATE')">
+          <div class="pref-text">
+            <div class="pref-title">Анимации рабочего стола HyperOS</div>
+            <div class="pref-desc">Кривая скорости открытия и сворачивания папок/приложений</div>
+          </div>
+          <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span> ›</div>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('RECENTS_STYLE')">
+          <div class="pref-text">
+            <div class="pref-title">Стиль меню «Недавние»</div>
+            <div class="pref-desc">Горизонтальная лента обычно отзывчивее вертикальной сетки</div>
+          </div>
+          <div class="pref-value"><span id="val_RECENTS_STYLE">Не менять</span> ›</div>
+        </div>
+      </div>
+
+      <div class="small-title">Обслуживание рабочего стола</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-desc" style="margin-bottom:12px;">
+          Очищает кэш иконок/шейдеров POCO Launcher, компилирует рабочий стол, плагин SystemUI и живые обои в ART speed, затем перезапускает рабочий стол.
+        </div>
+        <button class="miuix-btn primary" id="btnOptimizeLauncher" onclick="runLauncherOptimize()">Ускорить и перезапустить лаунчер</button>
       </div>
     </div>
 
@@ -1224,6 +1240,12 @@
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
         </svg>
         <span>Твики</span>
+      </button>
+      <button class="nav-item" id="nav-launcher" onclick="switchTab('launcher', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span>Лаунчер</span>
       </button>
       <button class="nav-item" id="nav-debloat" onclick="switchTab('debloat', this)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1562,7 +1584,7 @@
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
     if (btn) btn.classList.add("active");
     document.getElementById("tab-" + tabName).classList.add("active");
-    document.getElementById("fabApply").style.display = tabName === "opt" ? "inline-flex" : "none";
+    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "launcher") ? "inline-flex" : "none";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -2188,6 +2210,32 @@ echo "Настройки применены напрямую."`;
       showToast("Ошибка применения");
       document.getElementById("logBox").textContent = res.err || res.out;
     }
+  }
+
+  async function runLauncherOptimize() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const btn = document.getElementById("btnOptimizeLauncher");
+    btn.disabled = true;
+    btn.textContent = "Оптимизация лаунчера...";
+    const res = await runRoot(`
+rm -rf /data/user/0/com.mi.android.globallauncher/cache/* 2>/dev/null
+rm -rf /data/user/0/com.mi.android.globallauncher/code_cache/* 2>/dev/null
+for pkg in com.mi.android.globallauncher com.miui.systemui.plugin com.miui.miwallpaper; do
+  if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
+    cmd package compile -m speed -f "$pkg" 2>&1
+    dumpsys deviceidle whitelist +"$pkg" >/dev/null 2>&1
+    cmd appops set "$pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+  fi
+done
+am force-stop com.mi.android.globallauncher 2>/dev/null || true
+am force-stop com.miui.home 2>/dev/null || true
+echo "POCO Launcher оптимизирован и перезапущен!"
+`);
+    btn.disabled = false;
+    btn.textContent = "Ускорить и перезапустить лаунчер";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast(res.ok ? "Лаунчер оптимизирован!" : "Ошибка");
   }
 
   async function runQuickAction() {
