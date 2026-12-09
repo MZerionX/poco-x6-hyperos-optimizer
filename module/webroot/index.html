@@ -883,23 +883,31 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Плавный скроллинг и SurfaceFlinger</div>
-            <div class="pref-desc">latch_unsignaled, scrollingcache, fling 120 Гц и низкая задержка тача</div>
+            <div class="pref-desc">ADPF, disable_backpressure, Threaded RenderEngine и тач 240 Гц</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="SMOOTH_SCROLL_RENDER" /><span class="miuix-track"></span></label>
         </div>
 
         <div class="pref-row">
           <div class="pref-text">
-            <div class="pref-title">Приоритет отрисовки активного окна</div>
-            <div class="pref-desc">Мягкий boost (uclamp) для top-app, чтобы свайпы не теряли кадры</div>
+            <div class="pref-title">Приоритет отрисовки и отклик тача</div>
+            <div class="pref-desc">uclamp.min=15, latency_sensitive и ускоренный опрос сенсора</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
+            <div class="pref-desc">Убирает задержку подъёма частот (up_rate_limit_us=0) при касании</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" /><span class="miuix-track"></span></label>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
           <div class="pref-text">
             <div class="pref-title">Графический движок HWUI</div>
-            <div class="pref-desc">SkiaGL убирает фризы компиляции шейдеров на Adreno 710</div>
+            <div class="pref-desc">SkiaGL (стабильно) или SkiaVK (Vulkan, макс. отклик на Adreno 710)</div>
           </div>
           <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span> ›</div>
         </div>
@@ -1250,7 +1258,8 @@
       title: "Графический движок HWUI",
       sub: "Применяется через post-fs-data.sh после перезагрузки",
       options: [
-        { val: "skiagl", label: "SkiaGL (плавно)", desc: "Меньше микрофризов при отрисовке списков на Adreno 710" },
+        { val: "skiagl", label: "SkiaGL (плавно)", desc: "Стабильный OpenGL-рендер без фризов шейдеров на Adreno 710" },
+        { val: "skiavk", label: "SkiaVK (Vulkan, быстрый отклик)", desc: "Аппаратный Vulkan-конвейер UI (максимальная отзывчивость на Android 16/17)" },
         { val: "stock", label: "Сток (по умолчанию)", desc: "Стандартный рендерер прошивки" }
       ]
     },
@@ -1604,6 +1613,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", true);
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
+      setCheck("FAST_CPU_RESPONSE", true);
       state.HOME_ANIM_RATE = "1";
       state.ANIMATION_SCALE = "0.5";
       setCheck("DISABLE_WINDOW_BLURS", true);
@@ -1621,6 +1631,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", true);
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
+      setCheck("FAST_CPU_RESPONSE", true);
       state.HOME_ANIM_RATE = "0";
       state.ANIMATION_SCALE = "0.85";
       setCheck("DISABLE_WINDOW_BLURS", false);
@@ -1638,6 +1649,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", false);
       state.HWUI_RENDERER = "stock";
       setCheck("UI_THREAD_BOOST", false);
+      setCheck("FAST_CPU_RESPONSE", false);
       state.HOME_ANIM_RATE = "keep";
       state.ANIMATION_SCALE = "1.0";
       setCheck("DISABLE_WINDOW_BLURS", false);
@@ -1957,6 +1969,7 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("SMOOTH_SCROLL_RENDER", (map["SMOOTH_SCROLL_RENDER"] ?? "1") === "1");
     state.HWUI_RENDERER = map["HWUI_RENDERER"] || "skiagl";
     setCheck("UI_THREAD_BOOST", (map["UI_THREAD_BOOST"] ?? "1") === "1");
+    setCheck("FAST_CPU_RESPONSE", (map["FAST_CPU_RESPONSE"] ?? "1") === "1");
     state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
     setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
@@ -2050,6 +2063,7 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
       "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
       "HWUI_RENDERER=" + state.HWUI_RENDERER,
       "UI_THREAD_BOOST=" + getCheck("UI_THREAD_BOOST"),
+      "FAST_CPU_RESPONSE=" + getCheck("FAST_CPU_RESPONSE"),
       "HOME_ANIM_RATE=" + state.HOME_ANIM_RATE,
       "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
       "DISABLE_WINDOW_BLURS=" + getCheck("DISABLE_WINDOW_BLURS"),

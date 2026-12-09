@@ -50,6 +50,7 @@ CPU_GOVERNOR=stock
 SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 UI_THREAD_BOOST=1
+FAST_CPU_RESPONSE=1
 HOME_ANIM_RATE=1
 ANIMATION_SCALE=0.75
 DISABLE_WINDOW_BLURS=1
@@ -101,16 +102,63 @@ else
   log_msg "CPU Governor: сток (авто)"
 fi
 
-# 1. Приоритет отрисовки активного окна (мягкий boost для top-app)
+# 1. Приоритет отрисовки активного окна и отклик тача (top-app + latency_sensitive + touch rate)
 if [ "$UI_THREAD_BOOST" = "1" ]; then
-  write_val /dev/cpuctl/top-app/cpu.uclamp.min 10
-  write_val /dev/stune/top-app/schedtune.boost 5
+  write_val /dev/cpuctl/top-app/cpu.uclamp.min 15
+  write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+  write_val /dev/stune/top-app/schedtune.boost 8
   write_val /dev/stune/top-app/schedtune.prefer_idle 1
-  log_msg "Приоритет отрисовки top-app включён"
+  for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
+            /sys/class/touch/touch_dev/bump_sample_rate \
+            /sys/devices/platform/goodix_ts.0/switch_report_rate; do
+    write_val "$tp" 1
+  done
+  log_msg "Приоритет отрисовки top-app и отклик тача включены"
 else
   write_val /dev/cpuctl/top-app/cpu.uclamp.min 0
+  write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 0
   write_val /dev/stune/top-app/schedtune.boost 0
+  for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
+            /sys/class/touch/touch_dev/bump_sample_rate \
+            /sys/devices/platform/goodix_ts.0/switch_report_rate; do
+    write_val "$tp" 0
+  done
   log_msg "Приоритет отрисовки top-app в стоке"
+fi
+
+# 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits)
+rate_backup="$STATE_DIR/backup_cpu_rates.txt"
+for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+  [ -d "$pol" ] || continue
+  for sub in walt schedutil; do
+    [ -d "$pol/$sub" ] || continue
+    for node in up_rate_limit_us down_rate_limit_us; do
+      f="$pol/$sub/$node"
+      [ -r "$f" ] || continue
+      if ! grep -q "^${f}=" "$rate_backup" 2>/dev/null; then
+        orig=$(cat "$f" 2>/dev/null)
+        [ -n "$orig" ] && printf '%s=%s\n' "$f" "$orig" >> "$rate_backup"
+      fi
+    done
+  done
+done
+
+if [ "$FAST_CPU_RESPONSE" = "1" ]; then
+  for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    for sub in walt schedutil; do
+      [ -d "$pol/$sub" ] || continue
+      write_val "$pol/$sub/up_rate_limit_us" 0
+      write_val "$pol/$sub/down_rate_limit_us" 10000
+    done
+  done
+  log_msg "Мгновенный отклик планировщика CPU включён (up=0, down=10000)"
+else
+  if [ -f "$rate_backup" ]; then
+    while IFS='=' read -r f orig; do
+      [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+    done < "$rate_backup"
+  fi
+  log_msg "Задержки отклика CPU возвращены к стоку"
 fi
 
 # 2. Размытие окон
