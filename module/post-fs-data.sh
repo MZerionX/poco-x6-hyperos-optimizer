@@ -5,6 +5,7 @@ MODDIR=${0%/*}
 SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 OPTIMIZE_POCO_LAUNCHER=1
+DISABLE_APP_PRELOAD=1
 
 [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
 
@@ -50,4 +51,15 @@ esac
 
 if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
   $RP persist.sys.miui_animator_sched.sched_threads 3 2>/dev/null
+fi
+
+if [ "$DISABLE_APP_PRELOAD" = "1" ]; then
+  # Отключение фоновой предзагрузки HyperOS (Preload / Precache / Prestart)
+  $RP persist.sys.preload.enable false 2>/dev/null
+  $RP persist.sys.precache.enable false 2>/dev/null
+  $RP persist.sys.prestart.proc false 2>/dev/null
+  $RP persist.sys.prestart.feedback.enable false 2>/dev/null
+  $RP persist.sys.performance.appLaunchPreload.enable false 2>/dev/null
+  $RP persist.sys.spc.proc_restart_enable false 2>/dev/null
+  $RP persist.sys.app_dexfile_preload.enable false 2>/dev/null
 fi

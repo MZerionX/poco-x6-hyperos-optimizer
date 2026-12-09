@@ -1069,9 +1069,25 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Авто-отключение базовой рекламы</div>
-            <div class="pref-desc">analytics, msa, glgm (daemon и PowerKeeper не затрагивает)</div>
+            <div class="pref-desc">analytics, msa, glgm (daemon, Joyose и PowerKeeper не затрагивает)</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Отключить предзагрузку приложений</div>
+            <div class="pref-desc">Блокирует HyperOS Preload/Precache — не запущенные программы не лезут сами в фон (нужна перезагрузка)</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="DISABLE_APP_PRELOAD" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Заморозка фона (Freezer) <span class="badge opt">По желанию</span></div>
+            <div class="pref-desc">Замораживает свёрнутые процессы через cgroup v2 спустя 10 сек; возможна задержка пушей у редких программ</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="CACHED_APPS_FREEZER" /><span class="miuix-track"></span></label>
         </div>
       </div>
     </div>
@@ -1137,6 +1153,7 @@
         <button class="sub-chip" onclick="switchSubtab('google', this)">Google</button>
         <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi</button>
         <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data</button>
+        <button class="sub-chip" onclick="switchSubtab('bg', this)">Стоп-фон</button>
       </div>
 
       <div class="miuix-search-wrap">
@@ -1149,6 +1166,18 @@
       <div id="debloatCatalogWrap">
         <div class="small-title" id="debloatCardTitle">Список пакетов</div>
         <div class="miuix-card" id="debloatList"><div class="card-pad pref-desc">Загрузка списка пакетов...</div></div>
+      </div>
+
+      <div id="bgControlContainer" style="display:none;">
+        <div class="small-title">Точечный запрет фоновой активности</div>
+        <div class="miuix-card card-pad">
+          <div class="pref-desc" style="margin-bottom:12px;">
+            Останавливает и переводит выбранные программы в режим <b>Restricted + ignore background</b>, чтобы они не запускались сами без вашего открытия. Не блокируйте мессенджеры, будильники и VPN.
+          </div>
+          <button class="miuix-btn tertiary" onclick="restoreAllBgRestricted()">Разрешить фон всем ограниченным приложениям</button>
+        </div>
+        <div class="small-title" id="lblBgApps">Приложения пользователя (0)</div>
+        <div class="miuix-card" id="listBgApps"><div class="card-pad pref-desc">Загрузка списка...</div></div>
       </div>
 
       <div id="scannerContainer" style="display:none;">
@@ -1366,6 +1395,7 @@
   const MOD_DIR = "/data/adb/modules/poco_x6_hyperos3_smooth";
   const CFG_PATH = MOD_DIR + "/config.conf";
   const REMOVED_FILE = "/data/adb/poco_x6_smooth_state/removed_pkgs.txt";
+  const BG_RESTRICTED_FILE = "/data/adb/poco_x6_smooth_state/bg_restricted_pkgs.txt";
 
   const PROTECTED_PKGS = new Set([
     "android", "com.android.systemui", "com.android.settings", "com.android.phone",
@@ -1554,6 +1584,8 @@
     allUserPkgs: new Set(),
     panguList: [],
     dataAppList: [],
+    bgRestrictedPkgs: new Set(),
+    runningProcs: new Set(),
     themeMode: localStorage.getItem("miuix_theme") || "auto",
     pickerKey: null,
     confirmCb: null
@@ -1805,6 +1837,8 @@
       setCheck("AUTO_ART_COMPILE", true);
       setCheck("AUTO_FSTRIM", true);
       setCheck("DEBLOAT_TELEMETRY", true);
+      setCheck("DISABLE_APP_PRELOAD", true);
+      setCheck("CACHED_APPS_FREEZER", false);
       showToast("Пресет «Макс. FPS» выбран. Нажмите галочку.");
     } else if (name === "balanced") {
       state.CPU_GOVERNOR = "stock";
@@ -1826,6 +1860,8 @@
       setCheck("AUTO_ART_COMPILE", true);
       setCheck("AUTO_FSTRIM", true);
       setCheck("DEBLOAT_TELEMETRY", true);
+      setCheck("DISABLE_APP_PRELOAD", true);
+      setCheck("CACHED_APPS_FREEZER", false);
       showToast("Пресет «Плавность» выбран. Нажмите галочку.");
     } else if (name === "stock") {
       state.CPU_GOVERNOR = "stock";
@@ -1848,6 +1884,8 @@
       setCheck("AUTO_ART_COMPILE", false);
       setCheck("AUTO_FSTRIM", false);
       setCheck("DEBLOAT_TELEMETRY", false);
+      setCheck("DISABLE_APP_PRELOAD", false);
+      setCheck("CACHED_APPS_FREEZER", false);
       showToast("Пресет «Сток» выбран. Нажмите галочку.");
     }
     updateValueLabels();
@@ -1864,9 +1902,56 @@
   function renderDebloatView() {
     const q = (document.getElementById("debloatSearch").value || "").trim().toLowerCase();
     const isScan = state.activeSubtab === "scan";
+    const isBg = state.activeSubtab === "bg";
 
-    document.getElementById("debloatCatalogWrap").style.display = isScan ? "none" : "block";
+    document.getElementById("debloatCatalogWrap").style.display = (!isScan && !isBg) ? "block" : "none";
     document.getElementById("scannerContainer").style.display = isScan ? "block" : "none";
+    document.getElementById("bgControlContainer").style.display = isBg ? "block" : "none";
+
+    if (isBg) {
+      const bgItems = state.dataAppList
+        .filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => {
+          const aRun = state.runningProcs.has(a.pkg) ? 0 : 1;
+          const bRun = state.runningProcs.has(b.pkg) ? 0 : 1;
+          if (aRun !== bRun) return aRun - bRun;
+          const aRes = state.bgRestrictedPkgs.has(a.pkg) ? 0 : 1;
+          const bRes = state.bgRestrictedPkgs.has(b.pkg) ? 0 : 1;
+          if (aRes !== bRes) return aRes - bRes;
+          return a.pkg.localeCompare(b.pkg);
+        });
+      document.getElementById("lblBgApps").textContent = `Приложения пользователя (${bgItems.length})`;
+      const bgEl = document.getElementById("listBgApps");
+      if (bgItems.length === 0) {
+        bgEl.innerHTML = `<div class="card-pad pref-desc">Сторонние приложения не найдены.</div>`;
+        return;
+      }
+      bgEl.innerHTML = "";
+      bgItems.forEach(item => {
+        const prot = PROTECTED_PKGS.has(item.pkg);
+        const restricted = state.bgRestrictedPkgs.has(item.pkg);
+        const running = state.runningProcs.has(item.pkg);
+        const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const row = document.createElement("div");
+        row.className = "pref-row";
+        row.innerHTML = `
+          <div class="pref-text">
+            <div class="pref-title">
+              ${known ? known.name : item.pkg}
+              ${running ? `<span class="badge opt">В фоне сейчас</span>` : ""}
+              ${restricted ? `<span class="badge care">Ограничен</span>` : ""}
+            </div>
+            <div class="pkg-id">${item.pkg}</div>
+          </div>
+          ${prot
+            ? `<button class="pkg-action locked" disabled>Защищён</button>`
+            : `<button class="pkg-action ${restricted ? "removed" : ""}" onclick="toggleBgRestrict('${item.pkg}', ${restricted ? "false" : "true"})">${restricted ? "Разрешить" : "Запретить фон"}</button>`}
+        `;
+        bgEl.appendChild(row);
+      });
+      return;
+    }
 
     if (!isScan) {
       const titles = {
@@ -1972,6 +2057,10 @@ echo "===ALL==="
 pm list packages -u 2>/dev/null | sed 's/^package://'
 echo "===PATHS==="
 pm list packages -f -u 2>/dev/null | grep -E "(/pangu/|/data/app/)"
+echo "===BG_RESTRICTED==="
+[ -f "${BG_RESTRICTED_FILE}" ] && cat "${BG_RESTRICTED_FILE}" 2>/dev/null
+echo "===RUNNING==="
+ps -A -o NAME 2>/dev/null | grep '\.' | cut -d: -f1 | sort -u
 echo "===PROMO==="
 ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
 `);
@@ -1980,6 +2069,8 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     state.allUserPkgs.clear();
     state.panguList = [];
     state.dataAppList = [];
+    state.bgRestrictedPkgs.clear();
+    state.runningProcs.clear();
     let mode = "";
     let promoCount = 0;
 
@@ -1988,11 +2079,15 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       if (t === "===ACTIVE===") { mode = "active"; return; }
       if (t === "===ALL===") { mode = "all"; return; }
       if (t === "===PATHS===") { mode = "paths"; return; }
+      if (t === "===BG_RESTRICTED===") { mode = "bg"; return; }
+      if (t === "===RUNNING===") { mode = "run"; return; }
       if (t === "===PROMO===") { mode = "promo"; return; }
       if (!t) return;
 
       if (mode === "active") state.activePkgs.add(t);
       else if (mode === "all") state.allUserPkgs.add(t);
+      else if (mode === "bg") state.bgRestrictedPkgs.add(t);
+      else if (mode === "run") state.runningProcs.add(t);
       else if (mode === "paths") {
         const raw = t.startsWith("package:") ? t.slice(8) : t;
         const eqIdx = raw.lastIndexOf("=");
@@ -2013,6 +2108,49 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       ? `Найдено объектов в промо-папках /data/miui/app: ${promoCount}. Можно безопасно очистить.`
       : `Промо-папки /data/miui/app уже пусты.`;
     renderDebloatView();
+  }
+
+  async function toggleBgRestrict(pkg, restrictNow) {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (PROTECTED_PKGS.has(pkg)) { showToast("Этот пакет защищён"); return; }
+    const script = restrictNow
+      ? `mkdir -p /data/adb/poco_x6_smooth_state
+         cmd appops set "${pkg}" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
+         cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+         am set-standby-bucket "${pkg}" restricted >/dev/null 2>&1
+         am force-stop "${pkg}" >/dev/null 2>&1
+         grep -qx "${pkg}" "${BG_RESTRICTED_FILE}" 2>/dev/null || echo "${pkg}" >> "${BG_RESTRICTED_FILE}"`
+      : `cmd appops set "${pkg}" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+         cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+         am set-standby-bucket "${pkg}" active >/dev/null 2>&1
+         [ -f "${BG_RESTRICTED_FILE}" ] && grep -vx "${pkg}" "${BG_RESTRICTED_FILE}" > "${BG_RESTRICTED_FILE}.tmp" 2>/dev/null && mv "${BG_RESTRICTED_FILE}.tmp" "${BG_RESTRICTED_FILE}"`;
+    const res = await runRoot(script);
+    if (res.ok) {
+      showToast(restrictNow ? "Фон запрещён и процесс остановлен" : "Фоновая работа разрешена");
+      await refreshPackages();
+    } else {
+      showToast("Ошибка операции");
+    }
+  }
+
+  async function restoreAllBgRestricted() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const res = await runRoot(`
+if [ -f "${BG_RESTRICTED_FILE}" ]; then
+  while IFS= read -r p; do
+    [ -z "$p" ] && continue
+    cmd appops set "$p" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+    cmd appops set "$p" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+    am set-standby-bucket "$p" active >/dev/null 2>&1
+  done < "${BG_RESTRICTED_FILE}"
+  : > "${BG_RESTRICTED_FILE}"
+fi
+echo "Фоновые ограничения сброшены"
+`);
+    if (res.ok) {
+      showToast("Все ограничения фона сняты");
+      await refreshPackages();
+    }
   }
 
   async function toggleSystemPkg(pkg, removeNow) {
@@ -2190,6 +2328,8 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("AUTO_ART_COMPILE", (map["AUTO_ART_COMPILE"] ?? "1") === "1");
     setCheck("AUTO_FSTRIM", (map["AUTO_FSTRIM"] ?? "1") === "1");
     setCheck("DEBLOAT_TELEMETRY", (map["DEBLOAT_TELEMETRY"] ?? "1") === "1");
+    setCheck("DISABLE_APP_PRELOAD", (map["DISABLE_APP_PRELOAD"] ?? "1") === "1");
+    setCheck("CACHED_APPS_FREEZER", map["CACHED_APPS_FREEZER"] === "1");
 
     updateValueLabels();
   }
@@ -2278,7 +2418,9 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
       "TUNE_VM_AND_IO=" + getCheck("TUNE_VM_AND_IO"),
       "AUTO_ART_COMPILE=" + getCheck("AUTO_ART_COMPILE"),
       "AUTO_FSTRIM=" + getCheck("AUTO_FSTRIM"),
-      "DEBLOAT_TELEMETRY=" + getCheck("DEBLOAT_TELEMETRY")
+      "DEBLOAT_TELEMETRY=" + getCheck("DEBLOAT_TELEMETRY"),
+      "DISABLE_APP_PRELOAD=" + getCheck("DISABLE_APP_PRELOAD"),
+      "CACHED_APPS_FREEZER=" + getCheck("CACHED_APPS_FREEZER")
     ].join("\n");
   }
 

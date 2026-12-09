@@ -66,6 +66,8 @@ TUNE_VM_AND_IO=1
 AUTO_ART_COMPILE=1
 AUTO_FSTRIM=1
 DEBLOAT_TELEMETRY=1
+DISABLE_APP_PRELOAD=1
+CACHED_APPS_FREEZER=0
 
 if [ -f "$MODDIR/config.conf" ]; then
   . "$MODDIR/config.conf"
@@ -409,4 +411,28 @@ else
     done < "$removed_file"
     : > "$removed_file"
   fi
+fi
+
+# 10. Заморозка кэшированных приложений (cgroup v2 Freezer) и точечный стоп-фон
+backup_setting global cached_apps_freezer
+if [ "$CACHED_APPS_FREEZER" = "1" ]; then
+  settings put global cached_apps_freezer enabled 2>/dev/null
+  device_config put activity_manager_native_boot use_freezer true 2>/dev/null
+  log_msg "Заморозка кэшированных приложений (Freezer) включена"
+else
+  restore_one_setting global cached_apps_freezer
+  device_config delete activity_manager_native_boot use_freezer 2>/dev/null
+fi
+
+bg_restricted_file="$STATE_DIR/bg_restricted_pkgs.txt"
+if [ -f "$bg_restricted_file" ]; then
+  while IFS= read -r bg_pkg; do
+    [ -z "$bg_pkg" ] && continue
+    if pm list packages 2>/dev/null | grep -qx "package:$bg_pkg"; then
+      cmd appops set "$bg_pkg" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
+      cmd appops set "$bg_pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+      am set-standby-bucket "$bg_pkg" restricted >/dev/null 2>&1
+    fi
+  done < "$bg_restricted_file"
+  log_msg "Применены ограничения фона для выбранных приложений"
 fi

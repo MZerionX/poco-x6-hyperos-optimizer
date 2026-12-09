@@ -49,8 +49,19 @@ if [ -f "$STATE_DIR/backup_settings.txt" ]; then
   done < "$STATE_DIR/backup_settings.txt"
 fi
 
-# Сброс лимита фантомных процессов
+# Сброс лимита фантомных процессов и Freezer
 device_config delete activity_manager max_phantom_processes 2>/dev/null
+device_config delete activity_manager_native_boot use_freezer 2>/dev/null
+
+# Восстановление ограниченных в фоне пользовательских приложений
+if [ -f "$STATE_DIR/bg_restricted_pkgs.txt" ]; then
+  while IFS= read -r pkg; do
+    [ -z "$pkg" ] && continue
+    cmd appops set "$pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+    am set-standby-bucket "$pkg" active >/dev/null 2>&1
+  done < "$STATE_DIR/bg_restricted_pkgs.txt"
+fi
 
 # Восстановление удалённых пакетов телеметрии
 if [ -f "$STATE_DIR/removed_pkgs.txt" ]; then
