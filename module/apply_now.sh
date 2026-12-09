@@ -379,14 +379,16 @@ fi
 
 # 9. Безопасная очистка базовой телеметрии и системной рекламы (без com.miui.daemon!)
 removed_file="$STATE_DIR/removed_pkgs.txt"
-# Если com.miui.daemon ранее был отключён старой версией модуля — возвращаем его обратно,
-# так как он содержит MiuiPerfService/SysoptService (без него возникает нагрев и лаги)
-if [ -f "$removed_file" ] && grep -qx "com.miui.daemon" "$removed_file" 2>/dev/null; then
-  cmd package install-existing com.miui.daemon >/dev/null 2>&1
-  pm enable com.miui.daemon >/dev/null 2>&1
-  grep -vx "com.miui.daemon" "$removed_file" > "${removed_file}.tmp" 2>/dev/null && mv "${removed_file}.tmp" "$removed_file"
-  log_msg "Автовосстановлен com.miui.daemon (для предотвращения нагрева и лагов)"
-fi
+# Если com.miui.daemon или com.xiaomi.joyose ранее были отключены — возвращаем их обратно,
+# так как без них падает FPS в играх и возникают перегрев/лаги
+for critical_pkg in com.miui.daemon com.xiaomi.joyose; do
+  if [ -f "$removed_file" ] && grep -qx "$critical_pkg" "$removed_file" 2>/dev/null; then
+    cmd package install-existing "$critical_pkg" >/dev/null 2>&1
+    pm enable "$critical_pkg" >/dev/null 2>&1
+    grep -vx "$critical_pkg" "$removed_file" > "${removed_file}.tmp" 2>/dev/null && mv "${removed_file}.tmp" "$removed_file"
+    log_msg "Автовосстановлен $critical_pkg (для стабильного FPS и предотвращения лагов)"
+  fi
+done
 
 if [ "$DEBLOAT_TELEMETRY" = "1" ]; then
   for pkg in com.miui.analytics com.miui.msa.global com.xiaomi.glgm; do
