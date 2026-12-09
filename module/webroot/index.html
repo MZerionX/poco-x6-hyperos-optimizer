@@ -7,54 +7,64 @@
   <style>
     :root, [data-theme="dark"] {
       --bg: #000000;
-      --surface: #161618;
-      --surface-elevated: #1f1f22;
-      --surface-pressed: #2a2a2e;
-      --glass-bar: rgba(24, 24, 27, 0.82);
-      --glass-nav: rgba(28, 28, 32, 0.88);
-      --border: rgba(255, 255, 255, 0.08);
-      --divider: rgba(255, 255, 255, 0.07);
-      --text: #ffffff;
-      --text-sub: #8e8e93;
-      --text-muted: #636366;
-      --primary: #3482ff;
-      --primary-soft: rgba(52, 130, 255, 0.16);
-      --primary-text: #ffffff;
-      --ok: #30d158;
-      --ok-soft: rgba(48, 209, 88, 0.16);
-      --warn: #ff9f0a;
-      --warn-soft: rgba(255, 159, 10, 0.16);
-      --danger: #ff453a;
-      --danger-soft: rgba(255, 69, 58, 0.16);
-      --switch-off: #39393d;
-      --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
-      --dialog-backdrop: rgba(0, 0, 0, 0.65);
+      --surface: #242424;
+      --surface-high: #2D2D2D;
+      --surface-pressed: #333333;
+      --secondary-btn: #434343;
+      --secondary-btn-text: #D9D9D9;
+      --primary: #277AF7;
+      --on-primary: #FFFFFF;
+      --tertiary: #2B3B54;
+      --on-tertiary: #4788FF;
+      --text: #F2F2F2;
+      --text-secondary: rgba(255, 255, 255, 0.80);
+      --text-sub: rgba(255, 255, 255, 0.50);
+      --text-muted: rgba(255, 255, 255, 0.40);
+      --divider: #393939;
+      --outline: #404040;
+      --switch-off: #505050;
+      --ok: #30D158;
+      --ok-bg: rgba(48, 209, 88, 0.16);
+      --warn: #FF9F0A;
+      --warn-bg: rgba(255, 159, 10, 0.16);
+      --error: #F12522;
+      --error-bg: #2E0603;
+      --error-text: #FFDAD6;
+      --nav-bg: rgba(36, 36, 36, 0.94);
+      --nav-border: rgba(255, 255, 255, 0.08);
+      --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.55);
+      --dimming: rgba(0, 0, 0, 0.60);
     }
 
     [data-theme="light"] {
-      --bg: #f7f7f7;
-      --surface: #ffffff;
-      --surface-elevated: #f0f1f4;
-      --surface-pressed: #e5e6eb;
-      --glass-bar: rgba(247, 247, 247, 0.86);
-      --glass-nav: rgba(255, 255, 255, 0.90);
-      --border: rgba(0, 0, 0, 0.07);
-      --divider: rgba(0, 0, 0, 0.06);
-      --text: #111113;
-      --text-sub: #6c6c70;
-      --text-muted: #8e8e93;
-      --primary: #3482ff;
-      --primary-soft: rgba(52, 130, 255, 0.12);
-      --primary-text: #ffffff;
-      --ok: #248a3d;
-      --ok-soft: rgba(52, 199, 89, 0.15);
-      --warn: #c96a00;
-      --warn-soft: rgba(255, 159, 10, 0.16);
-      --danger: #d70015;
-      --danger-soft: rgba(255, 59, 48, 0.13);
-      --switch-off: #d1d1d6;
-      --shadow-float: 0 10px 28px rgba(17, 24, 39, 0.12);
-      --dialog-backdrop: rgba(0, 0, 0, 0.36);
+      --bg: #F7F7F7;
+      --surface: #FFFFFF;
+      --surface-high: #E8E8E8;
+      --surface-pressed: #EDEDED;
+      --secondary-btn: #F0F0F0;
+      --secondary-btn-text: #303030;
+      --primary: #3482FF;
+      --on-primary: #FFFFFF;
+      --tertiary: #EAF2FF;
+      --on-tertiary: #3482FF;
+      --text: #000000;
+      --text-secondary: rgba(0, 0, 0, 0.80);
+      --text-sub: rgba(0, 0, 0, 0.60);
+      --text-muted: rgba(0, 0, 0, 0.40);
+      --divider: #E0E0E0;
+      --outline: #D9D9D9;
+      --switch-off: #E6E6E6;
+      --ok: #248A3D;
+      --ok-bg: rgba(52, 199, 89, 0.15);
+      --warn: #C96A00;
+      --warn-bg: rgba(255, 159, 10, 0.16);
+      --error: #E94634;
+      --error-bg: #FDF6F4;
+      --error-text: #410002;
+      --nav-bg: rgba(255, 255, 255, 0.95);
+      --nav-border: rgba(0, 0, 0, 0.05);
+      --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.10);
+      --dimming: rgba(0, 0, 0, 0.30);
     }
 
     * {
@@ -71,26 +81,26 @@
       font-size: 14px;
       line-height: 1.42;
       overflow-x: hidden;
-      transition: background-color 0.22s ease, color 0.22s ease;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     body {
-      padding-bottom: 132px;
+      padding-bottom: 136px;
     }
 
-    /* Miuix Sticky SmallTopAppBar */
+    /* Miuix TopAppBar (Small sticky bar matching surface background) */
     .miuix-topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      height: 54px;
-      padding: 0 16px;
+      height: 56px;
+      padding: 0 12px 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       background: var(--bg);
-      border-bottom: 1px solid transparent;
-      transition: background-color 0.22s ease, border-color 0.2s ease;
+      border-bottom: 0.5px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
     .miuix-topbar.scrolled {
       border-bottom-color: var(--divider);
@@ -101,63 +111,65 @@
       gap: 10px;
       opacity: 0;
       transform: translateY(4px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.18s ease, transform 0.18s ease;
     }
     .miuix-topbar.scrolled .topbar-left {
       opacity: 1;
       transform: translateY(0);
     }
     .topbar-title {
-      font-size: 17px;
-      font-weight: 650;
+      font-size: 18px;
+      font-weight: 550;
       letter-spacing: -0.2px;
+      color: var(--text);
     }
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 4px;
     }
     .miuix-icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.14s ease, background-color 0.14s ease;
+      transition: background-color 0.14s ease, transform 0.14s ease;
     }
     .miuix-icon-btn:active {
+      background: var(--surface-high);
       transform: scale(0.92);
-      background: var(--surface-pressed);
     }
 
     /* Miuix Large Title Header */
     .large-header {
-      padding: 4px 18px 14px;
+      padding: 2px 18px 14px;
     }
     .brand-hero {
       display: flex;
       align-items: center;
       gap: 14px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .hero-logo-wrap {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
       flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.34);
       overflow: hidden;
+      box-shadow: 0 6px 18px rgba(39, 122, 247, 0.28);
     }
     .large-title {
-      font-size: 27px;
-      font-weight: 700;
-      letter-spacing: -0.45px;
+      font-size: 29px;
+      font-weight: 560;
+      letter-spacing: -0.5px;
       line-height: 1.15;
+      color: var(--text);
     }
     .large-sub {
       font-size: 12.5px;
@@ -166,22 +178,21 @@
     }
     .status-chips {
       display: flex;
-      flex-wrap: nowrap;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      flex-wrap: nowrap;
     }
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 7px;
+      padding: 6px 14px;
       border-radius: 999px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 560;
-      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 520;
+      color: var(--text-secondary);
       white-space: nowrap;
     }
     .dot {
@@ -192,41 +203,40 @@
     }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
-    .dot.err { background: var(--danger); }
+    .dot.err { background: var(--error); }
 
-    /* Content container */
+    /* Miuix Page Container */
     .page-wrap {
-      padding: 0 14px;
+      padding: 0 12px;
     }
 
     /* Miuix SmallTitle */
     .small-title {
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 520;
       color: var(--text-sub);
-      padding: 14px 10px 7px;
-      letter-spacing: 0.1px;
+      padding: 16px 12px 7px;
+      letter-spacing: 0.05px;
     }
 
-    /* Miuix Squircle Card */
+    /* Miuix Card (16dp radius, clean surface contrast, zero outer border) */
     .miuix-card {
       background: var(--surface);
-      border-radius: 20px;
-      border: 1px solid var(--border);
+      border-radius: 16px;
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .card-pad {
       padding: 14px 16px;
     }
 
-    /* Miuix Preference Row */
+    /* Miuix Preference Row (BasicComponent / SwitchPreference / ArrowPreference) */
     .pref-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
+      gap: 14px;
+      padding: 15px 16px;
       position: relative;
       transition: background-color 0.14s ease;
     }
@@ -242,36 +252,39 @@
       top: 0;
       left: 16px;
       right: 16px;
-      height: 1px;
+      height: 0.5px;
       background: var(--divider);
+      opacity: 0.55;
     }
     .pref-text {
       flex: 1;
       min-width: 0;
     }
     .pref-title {
-      font-size: 15px;
-      font-weight: 560;
+      font-size: 15.5px;
+      font-weight: 520;
       color: var(--text);
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
+      line-height: 1.28;
     }
     .pref-desc {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--text-sub);
-      margin-top: 2px;
+      margin-top: 3px;
+      line-height: 1.35;
     }
     .pref-value {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 13px;
-      font-weight: 550;
+      gap: 4px;
+      font-size: 13.5px;
+      font-weight: 480;
       color: var(--text-sub);
       flex-shrink: 0;
-      max-width: 135px;
+      max-width: 140px;
       text-align: right;
     }
     .pref-value span {
@@ -279,11 +292,15 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .chevron {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
 
-    /* Miuix Switch */
+    /* Authentic Miuix Switch (50x28dp, flat crisp white 20dp thumb) */
     .miuix-switch {
       position: relative;
-      width: 48px;
+      width: 50px;
       height: 28px;
       flex-shrink: 0;
       display: inline-block;
@@ -298,84 +315,81 @@
       inset: 0;
       background: var(--switch-off);
       border-radius: 999px;
-      transition: background-color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
       cursor: pointer;
     }
     .miuix-track::before {
       content: "";
       position: absolute;
-      width: 22px;
-      height: 22px;
-      left: 3px;
-      top: 3px;
+      width: 20px;
+      height: 20px;
+      left: 4px;
+      top: 4px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
-      transition: transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+      background: #FFFFFF;
+      transition: transform 0.22s cubic-bezier(0.34, 1.45, 0.64, 1);
     }
     .miuix-switch input:checked + .miuix-track {
       background: var(--primary);
     }
     .miuix-switch input:checked + .miuix-track::before {
-      transform: translateX(20px);
+      transform: translateX(22px);
     }
 
-    /* Presets & Segmented Pills */
+    /* Miuix Segmented Presets / Buttons */
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
     .preset-pill {
-      padding: 11px 8px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface-elevated);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: none;
+      background: var(--secondary-btn);
+      color: var(--secondary-btn-text);
+      font-size: 13px;
+      font-weight: 560;
       text-align: center;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
     .preset-pill:active { transform: scale(0.96); }
     .preset-pill.active {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-      color: var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
     }
 
     /* Banners */
     .miuix-banner {
       display: none;
       margin-bottom: 10px;
-      padding: 13px 15px;
-      border-radius: 18px;
+      padding: 13px 16px;
+      border-radius: 16px;
       font-size: 13px;
-      border: 1px solid transparent;
+      line-height: 1.4;
     }
     .miuix-banner.show { display: block; }
     .miuix-banner.err {
-      background: var(--danger-soft);
-      border-color: rgba(255, 69, 58, 0.35);
-      color: var(--danger);
+      background: var(--error-bg);
+      color: var(--error-text);
     }
     .miuix-banner.warn {
-      background: var(--warn-soft);
-      border-color: rgba(255, 159, 10, 0.35);
+      background: var(--warn-bg);
       color: var(--warn);
     }
 
-    /* Stats Grid */
+    /* Telemetry Grid */
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
     .stat-tile {
-      background: var(--surface-elevated);
-      border-radius: 15px;
-      padding: 11px 13px;
+      background: var(--surface-high);
+      border-radius: 12px;
+      padding: 10px 12px;
     }
     .stat-lbl {
       font-size: 11.5px;
@@ -383,7 +397,7 @@
     }
     .stat-val {
       font-size: 14.5px;
-      font-weight: 650;
+      font-weight: 600;
       margin-top: 2px;
       color: var(--text);
       white-space: nowrap;
@@ -391,36 +405,37 @@
       text-overflow: ellipsis;
     }
 
-    /* Buttons */
+    /* Miuix Pill Buttons (ButtonDefaults.textButtonColorsPrimary / textButtonColors) */
     .miuix-btn {
       width: 100%;
+      height: 46px;
       border: none;
-      border-radius: 15px;
-      padding: 13px 16px;
-      font-size: 14px;
-      font-weight: 620;
+      border-radius: 999px;
+      padding: 0 18px;
+      font-size: 14.5px;
+      font-weight: 560;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: var(--surface-elevated);
-      color: var(--text);
+      background: var(--secondary-btn);
+      color: var(--secondary-btn-text);
       transition: transform 0.14s ease, opacity 0.14s ease;
     }
     .miuix-btn:active { transform: scale(0.97); }
-    .miuix-btn:disabled { opacity: 0.55; }
+    .miuix-btn:disabled { opacity: 0.52; }
     .miuix-btn.primary {
       background: var(--primary);
-      color: var(--primary-text);
+      color: var(--on-primary);
     }
-    .miuix-btn.success {
-      background: var(--ok-soft);
-      color: var(--ok);
+    .miuix-btn.tertiary {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
     }
     .miuix-btn.danger {
-      background: var(--danger-soft);
-      color: var(--danger);
+      background: var(--error-bg);
+      color: var(--error);
     }
     .btn-stack {
       display: flex;
@@ -428,56 +443,77 @@
       gap: 8px;
     }
 
-    /* Subtabs & Search for Debloater */
-    .subtabs-scroll {
+    /* Miuix TabRow & Search TextField */
+    .miuix-tabrow {
       display: flex;
-      gap: 7px;
+      gap: 4px;
       overflow-x: auto;
-      padding: 2px 0 10px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--surface);
+      margin: 6px 0 10px;
       scrollbar-width: none;
     }
-    .subtabs-scroll::-webkit-scrollbar { display: none; }
+    .miuix-tabrow::-webkit-scrollbar { display: none; }
     .sub-chip {
       flex-shrink: 0;
-      padding: 8px 13px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
       color: var(--text-sub);
       font-size: 12.5px;
-      font-weight: 600;
+      font-weight: 560;
       cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease;
     }
     .sub-chip.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
+      background: var(--surface-high);
+      color: var(--text);
+    }
+    .miuix-search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .miuix-search-ico {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
     }
     .miuix-search {
       width: 100%;
-      padding: 12px 15px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
+      height: 46px;
+      padding: 0 15px 0 40px;
+      border-radius: 14px;
+      border: 1.5px solid transparent;
       background: var(--surface);
       color: var(--text);
       font-size: 14px;
       outline: none;
-      margin-bottom: 10px;
+      transition: border-color 0.16s ease;
+    }
+    .miuix-search:focus {
+      border-color: var(--primary);
     }
     .miuix-search::placeholder { color: var(--text-muted); }
 
+    /* Badges & Package Items */
     .badge {
       display: inline-block;
       padding: 2px 7px;
-      border-radius: 7px;
+      border-radius: 6px;
       font-size: 10.5px;
-      font-weight: 650;
+      font-weight: 600;
     }
-    .badge.safe { background: var(--ok-soft); color: var(--ok); }
-    .badge.game { background: rgba(175, 82, 222, 0.16); color: #bf5af2; }
-    .badge.google { background: var(--primary-soft); color: var(--primary); }
-    .badge.care { background: var(--danger-soft); color: var(--danger); }
-    .badge.opt { background: var(--warn-soft); color: var(--warn); }
+    .badge.safe { background: var(--ok-bg); color: var(--ok); }
+    .badge.game { background: rgba(175, 82, 222, 0.16); color: #BF5AF2; }
+    .badge.google { background: var(--tertiary); color: var(--on-tertiary); }
+    .badge.care { background: var(--error-bg); color: var(--error); }
+    .badge.opt { background: var(--warn-bg); color: var(--warn); }
 
     .pkg-id {
       font-family: ui-monospace, SFMono-Regular, monospace;
@@ -488,31 +524,31 @@
     }
     .pkg-action {
       border: none;
-      border-radius: 11px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 650;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 560;
       cursor: pointer;
       flex-shrink: 0;
-      background: var(--danger-soft);
-      color: var(--danger);
+      background: var(--error-bg);
+      color: var(--error);
     }
     .pkg-action.removed {
-      background: var(--ok-soft);
+      background: var(--ok-bg);
       color: var(--ok);
     }
     .pkg-action.locked {
-      background: var(--surface-elevated);
+      background: var(--surface-high);
       color: var(--text-muted);
     }
 
     /* Log console */
     .log-box {
       margin: 0;
-      padding: 13px;
-      border-radius: 14px;
-      background: var(--surface-elevated);
-      color: var(--text-sub);
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-high);
+      color: var(--text-secondary);
       font-family: ui-monospace, SFMono-Regular, monospace;
       font-size: 11.5px;
       line-height: 1.45;
@@ -523,43 +559,41 @@
     }
 
     /* Tab Panes */
-    .tab-pane { display: none; animation: fadeSlide 0.18s ease; }
+    .tab-pane { display: none; animation: fadeSlide 0.16s ease; }
     .tab-pane.active { display: block; }
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Floating Apply FAB above Bottom Bar */
+    /* Miuix Circular FloatingActionButton */
     .fab-apply {
       position: fixed;
-      right: 16px;
-      bottom: 84px;
+      right: 18px;
+      bottom: 90px;
       z-index: 45;
-      height: 46px;
-      padding: 0 18px;
-      border-radius: 999px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
       border: none;
       background: var(--primary);
-      color: #ffffff;
-      font-size: 13.5px;
-      font-weight: 650;
+      color: var(--on-primary);
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      box-shadow: 0 8px 24px rgba(52, 130, 255, 0.42);
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(39, 122, 247, 0.38);
       cursor: pointer;
       transition: transform 0.15s ease, opacity 0.15s ease;
     }
-    .fab-apply:active { transform: scale(0.94); }
-    .fab-apply:disabled { opacity: 0.65; }
+    .fab-apply:active { transform: scale(0.92); }
+    .fab-apply:disabled { opacity: 0.6; }
 
-    /* Miuix FloatingNavigationBar (Capsule Bottom Bar) */
+    /* Miuix FloatingNavigationBar */
     .floating-nav-wrap {
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 14px;
+      bottom: 16px;
       z-index: 60;
       display: flex;
       justify-content: center;
@@ -571,12 +605,12 @@
       width: 100%;
       max-width: 440px;
       height: 60px;
-      padding: 5px;
+      padding: 5px 6px;
       border-radius: 999px;
-      background: var(--glass-nav);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 0.75px solid var(--nav-border);
       box-shadow: var(--shadow-float);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -593,24 +627,24 @@
       justify-content: center;
       gap: 2px;
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 550;
       padding: 0 2px;
       white-space: nowrap;
       cursor: pointer;
-      transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
-    .nav-item:active { transform: scale(0.94); }
+    .nav-item:active { transform: scale(0.93); }
     .nav-item.active {
-      background: var(--primary-soft);
-      color: var(--primary);
+      background: var(--tertiary);
+      color: var(--on-tertiary);
     }
 
-    /* Miuix OverlayDialog */
+    /* Miuix WindowDialog */
     .dialog-backdrop {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: var(--dialog-backdrop);
+      background: var(--dimming);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -622,35 +656,36 @@
 
     .miuix-dialog {
       width: 100%;
-      max-width: 440px;
+      max-width: 430px;
       background: var(--surface);
-      border-radius: 26px;
-      border: 1px solid var(--border);
-      padding: 20px 18px 18px;
+      border-radius: 28px;
+      padding: 22px 18px 18px;
       box-shadow: var(--shadow-float);
       animation: popUp 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
       max-height: 82vh;
       overflow-y: auto;
     }
     @keyframes popUp {
-      from { opacity: 0; transform: translateY(20px) scale(0.96); }
+      from { opacity: 0; transform: translateY(18px) scale(0.96); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .dialog-title {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 620;
       text-align: center;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+      color: var(--text);
     }
     .dialog-sub {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--text-sub);
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      line-height: 1.4;
     }
     .dialog-list {
       border-radius: 16px;
-      background: var(--surface-elevated);
+      background: var(--surface-high);
       overflow: hidden;
       margin-bottom: 14px;
     }
@@ -659,7 +694,7 @@
       border: none;
       background: transparent;
       color: var(--text);
-      padding: 13px 15px;
+      padding: 13px 16px;
       text-align: left;
       display: flex;
       align-items: center;
@@ -672,26 +707,32 @@
       content: "";
       position: absolute;
       top: 0;
-      left: 15px;
-      right: 15px;
-      height: 1px;
+      left: 16px;
+      right: 16px;
+      height: 0.5px;
       background: var(--divider);
+      opacity: 0.6;
     }
     .dialog-opt.selected {
-      background: var(--primary-soft);
-      color: var(--primary);
+      background: var(--tertiary);
+      color: var(--on-tertiary);
     }
     .dialog-opt-title {
       font-size: 14.5px;
-      font-weight: 600;
+      font-weight: 560;
     }
     .dialog-opt-desc {
       font-size: 12px;
       color: var(--text-sub);
       margin-top: 2px;
     }
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
 
-    /* About / Description Showcase */
+    /* About Showcase */
     .about-hero {
       padding: 24px 16px 20px;
       text-align: center;
@@ -700,29 +741,28 @@
       align-items: center;
     }
     .about-logo-big {
-      width: 82px;
-      height: 82px;
-      border-radius: 24px;
-      box-shadow: 0 14px 32px rgba(52, 130, 255, 0.35);
+      width: 80px;
+      height: 80px;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(39, 122, 247, 0.30);
       margin-bottom: 14px;
       overflow: hidden;
     }
     .about-name {
       font-size: 21px;
-      font-weight: 720;
+      font-weight: 650;
       letter-spacing: -0.3px;
     }
     .about-ver {
       margin-top: 6px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       padding: 4px 12px;
       border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--primary);
+      background: var(--tertiary);
+      color: var(--on-tertiary);
       font-size: 12px;
-      font-weight: 650;
+      font-weight: 600;
     }
     .about-tagline {
       margin-top: 10px;
@@ -733,47 +773,47 @@
     .feat-list {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 12px;
     }
     .feat-item {
       display: flex;
-      gap: 11px;
+      gap: 12px;
       align-items: flex-start;
     }
     .feat-ico {
       width: 32px;
       height: 32px;
       border-radius: 10px;
-      background: var(--primary-soft);
-      color: var(--primary);
+      background: var(--tertiary);
+      color: var(--on-tertiary);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .feat-title {
-      font-size: 13.5px;
-      font-weight: 620;
+      font-size: 14px;
+      font-weight: 580;
+      color: var(--text);
     }
     .feat-desc {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-sub);
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
-    /* Toast */
+    /* Miuix Snackbar / Toast */
     .miuix-toast {
       position: fixed;
       left: 50%;
       bottom: 88px;
-      transform: translateX(-50%) translateY(16px);
-      background: var(--surface-elevated);
+      transform: translateX(-50%) translateY(14px);
+      background: var(--surface-high);
       color: var(--text);
-      border: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 10px 18px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 560;
+      font-weight: 520;
       box-shadow: var(--shadow-float);
       opacity: 0;
       pointer-events: none;
@@ -790,7 +830,7 @@
 </head>
 <body data-theme="dark">
 
-  <!-- Miuix Sticky SmallTopAppBar -->
+  <!-- Miuix TopAppBar -->
   <header class="miuix-topbar" id="topBar">
     <div class="topbar-left">
       <svg width="24" height="24" viewBox="0 0 108 108" style="border-radius:7px;">
@@ -804,27 +844,27 @@
         <rect width="108" height="108" rx="28" fill="url(#miniGrad)"/>
         <path d="M57 26 L35 58 L52 58 L48 82 L73 48 L56 48 Z" fill="#FFFFFF"/>
       </svg>
-      <span class="topbar-title" id="miniTitle">Poco X6 Optimizer</span>
+      <span class="topbar-title">Poco X6 Optimizer</span>
     </div>
     <div class="topbar-actions">
       <button class="miuix-icon-btn" onclick="cycleTheme()" title="Сменить тему">
-        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
       </button>
       <button class="miuix-icon-btn" onclick="refreshAll()" title="Обновить">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- Miuix Large Collapsing Header -->
+  <!-- Large Header -->
   <section class="large-header">
     <div class="brand-hero">
       <div class="hero-logo-wrap">
-        <svg width="54" height="54" viewBox="0 0 108 108">
+        <svg width="52" height="52" viewBox="0 0 108 108">
           <defs>
             <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#0F172A"/>
@@ -855,7 +895,7 @@
       <strong>Требуется Root-доступ:</strong> разрешите права суперпользователя в Magisk / KernelSU / APatch.
     </div>
     <div class="miuix-banner warn" id="bannerNoMod">
-      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v1.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
+      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v2.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
     </div>
 
     <!-- TAB 1: ТВИКИ -->
@@ -877,7 +917,7 @@
           <div class="stat-tile"><div class="stat-lbl">CPU Governor</div><div class="stat-val" id="stGov">—</div></div>
           <div class="stat-tile"><div class="stat-lbl">ART Launcher</div><div class="stat-val" id="stLauncher">—</div></div>
         </div>
-        <div class="pref-desc" id="stUi" style="margin-top:9px;padding-left:2px;">Ожидание телеметрии...</div>
+        <div class="pref-desc" id="stUi" style="margin-top:10px;padding-left:2px;">Ожидание телеметрии...</div>
       </div>
 
       <div class="small-title">Плавность, скроллинг и анимации</div>
@@ -919,7 +959,9 @@
             <div class="pref-title">Графический движок HWUI</div>
             <div class="pref-desc">SkiaGL (стабильно) или SkiaVK (Vulkan, макс. отклик на Adreno 710)</div>
           </div>
-          <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span> ›</div>
+          <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
@@ -927,7 +969,9 @@
             <div class="pref-title">Масштаб системных анимаций</div>
             <div class="pref-desc">0.25x–0.45x для максимальной резкости, 0.75x–0.85x для мягкости</div>
           </div>
-          <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span> ›</div>
+          <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
       </div>
 
@@ -946,7 +990,9 @@
             <div class="pref-title">Уровень эффектов оболочки</div>
             <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
           </div>
-          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span> ›</div>
+          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row">
@@ -967,7 +1013,7 @@
 
         <div class="pref-row">
           <div class="pref-text">
-            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">Тест</span></div>
+            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">По желанию</span></div>
             <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
@@ -981,7 +1027,9 @@
             <div class="pref-title">CPU Governor</div>
             <div class="pref-desc" id="govHint">Загрузка планировщиков ядра...</div>
           </div>
-          <div class="pref-value"><span id="val_CPU_GOVERNOR">Сток</span> ›</div>
+          <div class="pref-value"><span id="val_CPU_GOVERNOR">Сток</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('PHANTOM_PROCESS_LIMIT')">
@@ -989,7 +1037,9 @@
             <div class="pref-title">Лимит фантомных процессов</div>
             <div class="pref-desc">Уменьшает перезагрузку фоновых приложений (сток — 32)</div>
           </div>
-          <div class="pref-value"><span id="val_PHANTOM_PROCESS_LIMIT">128</span> ›</div>
+          <div class="pref-value"><span id="val_PHANTOM_PROCESS_LIMIT">128</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row">
@@ -1043,7 +1093,9 @@
             <div class="pref-title">Анимации рабочего стола HyperOS</div>
             <div class="pref-desc">Кривая скорости открытия и сворачивания папок/приложений</div>
           </div>
-          <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span> ›</div>
+          <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('RECENTS_STYLE')">
@@ -1051,14 +1103,16 @@
             <div class="pref-title">Стиль меню «Недавние»</div>
             <div class="pref-desc">Горизонтальная лента обычно отзывчивее вертикальной сетки</div>
           </div>
-          <div class="pref-value"><span id="val_RECENTS_STYLE">Не менять</span> ›</div>
+          <div class="pref-value"><span id="val_RECENTS_STYLE">Не менять</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
       </div>
 
       <div class="small-title">Обслуживание рабочего стола</div>
       <div class="miuix-card card-pad">
-        <div class="pref-desc" style="margin-bottom:12px;">
-          Очищает кэш иконок/шейдеров POCO Launcher, компилирует рабочий стол, плагин SystemUI и живые обои в ART speed, затем перезапускает рабочий стол.
+        <div class="pref-desc" style="margin-bottom:14px;">
+          Очищает кэш иконок и шейдеров POCO Launcher, компилирует рабочий стол, плагин SystemUI и живые обои в ART speed, затем перезапускает рабочий стол.
         </div>
         <button class="miuix-btn primary" id="btnOptimizeLauncher" onclick="runLauncherOptimize()">Ускорить и перезапустить лаунчер</button>
       </div>
@@ -1068,24 +1122,29 @@
     <div class="tab-pane" id="tab-debloat">
       <div class="small-title">Быстрая очистка HyperOS 3/4</div>
       <div class="miuix-card card-pad">
-        <div class="pref-desc" style="margin-bottom:12px;">
-          Отключает мусор прошивки и предустановленные игры обратимо для пользователя. PowerKeeper, Безопасность, Лаунчер и GMS жёстко защищены от случайного удаления.
+        <div class="pref-desc" style="margin-bottom:14px;">
+          Отключает мусор прошивки и предустановленные игры обратимо для пользователя. PowerKeeper, Безопасность, Лаунчер, GMS и MiuiDaemon защищены.
         </div>
         <div class="btn-stack">
           <button class="miuix-btn primary" id="btnDebloatSafe" onclick="removeAllSafeAndGames()">Удалить безопасный хлам + промо-игры</button>
-          <button class="miuix-btn success" id="btnRestoreAll" onclick="restoreAllDebloated()">Восстановить удалённые системные пакеты</button>
+          <button class="miuix-btn tertiary" id="btnRestoreAll" onclick="restoreAllDebloated()">Восстановить удалённые системные пакеты</button>
         </div>
       </div>
 
-      <div class="subtabs-scroll" id="debloatSubtabs">
-        <button class="sub-chip active" onclick="switchSubtab('safe', this)">Реклама и мусор</button>
-        <button class="sub-chip" onclick="switchSubtab('game', this)">Игры и промо</button>
+      <div class="miuix-tabrow" id="debloatSubtabs">
+        <button class="sub-chip active" onclick="switchSubtab('safe', this)">Реклама</button>
+        <button class="sub-chip" onclick="switchSubtab('game', this)">Игры/Промо</button>
         <button class="sub-chip" onclick="switchSubtab('google', this)">Google</button>
-        <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi / Службы</button>
-        <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data/app</button>
+        <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi</button>
+        <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data</button>
       </div>
 
-      <input class="miuix-search" id="debloatSearch" type="text" placeholder="Поиск пакета, названия или пути..." oninput="renderDebloatView()" />
+      <div class="miuix-search-wrap">
+        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="miuix-search" id="debloatSearch" type="text" placeholder="Поиск пакета, названия или пути..." oninput="renderDebloatView()" />
+      </div>
 
       <div id="debloatCatalogWrap">
         <div class="small-title" id="debloatCardTitle">Список пакетов</div>
@@ -1101,7 +1160,7 @@
 
         <div class="small-title">Рекламные папки (/data/miui/app)</div>
         <div class="miuix-card card-pad">
-          <div class="pref-desc" style="margin-bottom:10px;" id="promoCacheDesc">Проверка папок промо-установок...</div>
+          <div class="pref-desc" style="margin-bottom:12px;" id="promoCacheDesc">Проверка папок промо-установок...</div>
           <button class="miuix-btn" id="btnCleanPromo" onclick="cleanPromoDirs()">Очистить рекламные папки и кэш промо</button>
         </div>
       </div>
@@ -1127,11 +1186,11 @@
       </div>
     </div>
 
-    <!-- TAB 4: О МОДУЛЕ (ЛОГО И ОПИСАНИЕ) -->
+    <!-- TAB 4: О МОДУЛЕ -->
     <div class="tab-pane" id="tab-about">
       <div class="miuix-card about-hero">
         <div class="about-logo-big">
-          <svg width="82" height="82" viewBox="0 0 108 108">
+          <svg width="80" height="80" viewBox="0 0 108 108">
             <defs>
               <linearGradient id="aboutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#0F172A"/>
@@ -1147,9 +1206,9 @@
           </svg>
         </div>
         <div class="about-name">Poco X6 Optimizer</div>
-        <div class="about-ver">Версия v1.0 • HyperOS 3/4 • Android 16/17</div>
+        <div class="about-ver">Версия v2.0 • HyperOS 3/4 • Android 16/17</div>
         <div class="about-tagline">
-          Комплексный центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
+          Полностью обратимый центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
         </div>
       </div>
 
@@ -1157,31 +1216,39 @@
       <div class="miuix-card card-pad">
         <div class="feat-list">
           <div class="feat-item">
-            <div class="feat-ico">⚡</div>
+            <div class="feat-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
             <div>
-              <div class="feat-title">Плавность SurfaceFlinger & HWUI</div>
-              <div class="feat-desc">Ранний resetprop в post-fs-data.sh: latch_unsignaled, SkiaGL, отзывчивый тач и мягкая инерция скроллинга 120 Гц.</div>
+              <div class="feat-title">Плавность SurfaceFlinger, ADPF и HWUI</div>
+              <div class="feat-desc">Ранний resetprop в post-fs-data.sh: latch_unsignaled, ADPF CPU Hint, Threaded RenderEngine, выбор SkiaGL / SkiaVK (Vulkan) и тач 240 Гц.</div>
             </div>
           </div>
           <div class="feat-item">
-            <div class="feat-ico">🌀</div>
+            <div class="feat-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
             <div>
-              <div class="feat-title">Анимации HyperOS 3/4 и 120 Гц</div>
-              <div class="feat-desc">Управление miui_home_animation_rate, deviceLevelList, масштабом анимаций и блокировкой сброса частоты (is_smart_fps=0) на Android 16/17.</div>
+              <div class="feat-title">Оптимизация POCO Launcher и 120 Гц</div>
+              <div class="feat-desc">Вкладка «Лаунчер» (закрепление в ОЗУ, 3 потока аниматора, стиль «Недавних»), масштаб 0.25x–1.0x и обход 60 Гц PowerKeeper по желанию.</div>
             </div>
           </div>
           <div class="feat-item">
-            <div class="feat-ico">🧠</div>
+            <div class="feat-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+            </div>
             <div>
-              <div class="feat-title">CPU Governor, MGLRU и UFS 2.2</div>
-              <div class="feat-desc">Динамический выбор планировщика CPU, тюнинг ZRAM/swappiness, UFS read_ahead, ART speed компиляция и fstrim.</div>
+              <div class="feat-title">CPU Governor, WALT, GPU и UFS 2.2</div>
+              <div class="feat-desc">WALT hispeed_freq ~70%, нижний порог GPU Adreno 710, выбор CPU Governor с бэкапом, тюнинг ZRAM/MGLRU, ART speed и fstrim.</div>
             </div>
           </div>
           <div class="feat-item">
-            <div class="feat-ico">🧹</div>
+            <div class="feat-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </div>
             <div>
-              <div class="feat-title">Безопасный Debloater + сканер /pangu</div>
-              <div class="feat-desc">Обратимое удаление телеметрии, промо-игр, приложений Google, а также очистка разделов /pangu и /data/app.</div>
+              <div class="feat-title">Безопасный Debloater + защита от перегрева</div>
+              <div class="feat-desc">Обратимая очистка рекламы, промо-игр, Google, /pangu и /data/app с жёсткой защитой критических служб и сохранением com.miui.daemon.</div>
             </div>
           </div>
         </div>
@@ -1194,14 +1261,18 @@
             <div class="pref-title">Telegram: обсуждение проектов</div>
             <div class="pref-desc">Отзывы, багрепорты, тестовые сборки и обновления (@mzerionx_project)</div>
           </div>
-          <div class="pref-value"><span>Открыть</span> ›</div>
+          <div class="pref-value"><span>Открыть</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
         <div class="pref-row clickable" onclick="openExternal('https://github.com/MZerionX/poco-x6-hyperos-optimizer')">
           <div class="pref-text">
             <div class="pref-title">GitHub репозиторий</div>
             <div class="pref-desc">Исходный код модуля и приложения (MZerionX)</div>
           </div>
-          <div class="pref-value"><span>GitHub</span> ›</div>
+          <div class="pref-value"><span>GitHub</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
       </div>
 
@@ -1216,7 +1287,7 @@
 
       <div class="small-title">Сброс и откат</div>
       <div class="miuix-card card-pad">
-        <div class="pref-desc" style="margin-bottom:10px;">
+        <div class="pref-desc" style="margin-bottom:12px;">
           При удалении модуля в Magisk автоматически восстанавливаются все системные настройки, CPU Governor и отключённые пакеты.
         </div>
         <button class="miuix-btn danger" onclick="applyPreset('stock'); saveAndApply();">Вернуть все твики в Сток</button>
@@ -1224,12 +1295,11 @@
     </div>
   </main>
 
-  <!-- Floating Apply Button (only on Tweaks tab) -->
-  <button class="fab-apply" id="fabApply" onclick="saveAndApply()">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Miuix Circular FloatingActionButton -->
+  <button class="fab-apply" id="fabApply" onclick="saveAndApply()" title="Сохранить и применить">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="20 6 9 17 4 12"/>
     </svg>
-    <span>Применить</span>
   </button>
 
   <!-- Miuix FloatingNavigationBar -->
@@ -1268,13 +1338,25 @@
     </div>
   </nav>
 
-  <!-- Miuix OverlayDialog Picker -->
+  <!-- Miuix WindowDialog Picker -->
   <div class="dialog-backdrop" id="pickerBackdrop" onclick="if(event.target===this) closePicker()">
     <div class="miuix-dialog">
       <div class="dialog-title" id="pickerTitle">Выбор</div>
       <div class="dialog-sub" id="pickerSub"></div>
       <div class="dialog-list" id="pickerList"></div>
       <button class="miuix-btn" onclick="closePicker()">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Miuix WindowDialog Confirm -->
+  <div class="dialog-backdrop" id="confirmBackdrop" onclick="if(event.target===this) closeConfirm()">
+    <div class="miuix-dialog">
+      <div class="dialog-title" id="confirmTitle">Подтверждение</div>
+      <div class="dialog-sub" id="confirmBody"></div>
+      <div class="dialog-actions">
+        <button class="miuix-btn" onclick="closeConfirm()">Отмена</button>
+        <button class="miuix-btn primary" id="confirmOkBtn" onclick="acceptConfirm()">Продолжить</button>
+      </div>
     </div>
   </div>
 
@@ -1294,7 +1376,7 @@
     "com.xiaomi.finddevice", "com.xiaomi.xmsf", "com.miui.micloudsync",
     "com.android.updater", "com.miui.miwallpaper", "com.google.android.gms",
     "com.google.android.gsf", "com.android.vending", "com.google.android.webview",
-    "com.pocox6.hyperos.optimizer"
+    "com.miui.daemon", "com.pocox6.hyperos.optimizer"
   ]);
 
   const GOV_DESCS = {
@@ -1452,7 +1534,7 @@
     { pkg: "com.miui.notes", name: "Заметки Xiaomi", desc: "Встроенные заметки", cat: "xiaomi" },
     { pkg: "com.miui.cleaner", name: "Очистка MIUI", desc: "Плитка «Очистка» в Безопасности", cat: "xiaomi" },
     { pkg: "com.xiaomi.joyose", name: "Joyose (Игровой лимитер)", desc: "⚠️ Управляет нагревом и троттлингом в играх", cat: "xiaomi", care: true },
-    { pkg: "com.miui.daemon", name: "MIUI Daemon (не удалять)", desc: "⚠️ Содержит MiuiPerfService и SysoptService — удаление вызывает нагрев и лаги", cat: "xiaomi", care: true },
+    { pkg: "com.miui.daemon", name: "MIUI Daemon (защищён)", desc: "⚠️ Содержит MiuiPerfService и SysoptService — отключение вызывает нагрев и лаги", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudservice", name: "Mi Cloud", desc: "⚠️ Облачное хранилище Xiaomi", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudbackup", name: "Облачный бэкап Xiaomi", desc: "⚠️ Резервные копии в Mi Cloud", cat: "xiaomi", care: true }
   ];
@@ -1474,7 +1556,8 @@
     panguList: [],
     dataAppList: [],
     themeMode: localStorage.getItem("miuix_theme") || "auto",
-    pickerKey: null
+    pickerKey: null,
+    confirmCb: null
   };
 
   let cbCounter = 0;
@@ -1489,6 +1572,10 @@
   };
 
   window.handleBack = function() {
+    if (document.getElementById("confirmBackdrop").classList.contains("open")) {
+      closeConfirm();
+      return true;
+    }
     if (document.getElementById("pickerBackdrop").classList.contains("open")) {
       closePicker();
       return true;
@@ -1501,7 +1588,7 @@
     return false;
   };
 
-  /* Theme Engine (Miuix Light / Dark) */
+  /* Theme Engine */
   function resolveTheme(mode) {
     if (mode === "light" || mode === "dark") return mode;
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -1607,7 +1694,7 @@
       GOV_DESCS[state.CPU_GOVERNOR] || ("Активный планировщик: " + state.CPU_GOVERNOR);
   }
 
-  /* Miuix OverlayDialog Picker */
+  /* Miuix WindowDialog Picker */
   function openPicker(key) {
     state.pickerKey = key;
     const listEl = document.getElementById("pickerList");
@@ -1663,6 +1750,28 @@
     state.pickerKey = null;
   }
 
+  /* Miuix WindowDialog Confirm */
+  function openConfirm(title, body, okLabel, danger, cb) {
+    state.confirmCb = cb;
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmBody").textContent = body;
+    const okBtn = document.getElementById("confirmOkBtn");
+    okBtn.textContent = okLabel || "Продолжить";
+    okBtn.className = danger ? "miuix-btn danger" : "miuix-btn primary";
+    document.getElementById("confirmBackdrop").classList.add("open");
+  }
+
+  function closeConfirm() {
+    document.getElementById("confirmBackdrop").classList.remove("open");
+    state.confirmCb = null;
+  }
+
+  function acceptConfirm() {
+    const fn = state.confirmCb;
+    closeConfirm();
+    if (typeof fn === "function") fn();
+  }
+
   function setCheck(id, checked) {
     const el = document.getElementById(id);
     if (el) el.checked = !!checked;
@@ -1697,7 +1806,7 @@
       setCheck("AUTO_ART_COMPILE", true);
       setCheck("AUTO_FSTRIM", true);
       setCheck("DEBLOAT_TELEMETRY", true);
-      showToast("Пресет «Макс. FPS» выбран. Нажмите «Применить».");
+      showToast("Пресет «Макс. FPS» выбран. Нажмите галочку.");
     } else if (name === "balanced") {
       state.CPU_GOVERNOR = "stock";
       setCheck("SMOOTH_SCROLL_RENDER", true);
@@ -1718,7 +1827,7 @@
       setCheck("AUTO_ART_COMPILE", true);
       setCheck("AUTO_FSTRIM", true);
       setCheck("DEBLOAT_TELEMETRY", true);
-      showToast("Пресет «Плавность» выбран. Нажмите «Применить».");
+      showToast("Пресет «Плавность» выбран. Нажмите галочку.");
     } else if (name === "stock") {
       state.CPU_GOVERNOR = "stock";
       setCheck("SMOOTH_SCROLL_RENDER", false);
@@ -1740,7 +1849,7 @@
       setCheck("AUTO_ART_COMPILE", false);
       setCheck("AUTO_FSTRIM", false);
       setCheck("DEBLOAT_TELEMETRY", false);
-      showToast("Пресет «Сток» выбран. Нажмите «Применить».");
+      showToast("Пресет «Сток» выбран. Нажмите галочку.");
     }
     updateValueLabels();
   }
@@ -1784,6 +1893,7 @@
       listEl.innerHTML = "";
       items.forEach(item => {
         const isInstalled = state.activePkgs.has(item.pkg);
+        const prot = PROTECTED_PKGS.has(item.pkg);
         const row = document.createElement("div");
         row.className = "pref-row";
         row.innerHTML = `
@@ -1792,9 +1902,9 @@
             <div class="pref-desc">${item.desc}</div>
             <div class="pkg-id">${item.pkg}</div>
           </div>
-          <button class="pkg-action ${isInstalled ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInstalled ? "true" : "false"})">
-            ${isInstalled ? "Удалить" : "Вернуть"}
-          </button>
+          ${prot
+            ? `<button class="pkg-action locked" disabled>Защищён</button>`
+            : `<button class="pkg-action ${isInstalled ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInstalled ? "true" : "false"})">${isInstalled ? "Удалить" : "Вернуть"}</button>`}
         `;
         listEl.appendChild(row);
       });
@@ -1928,17 +2038,24 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     }
   }
 
-  async function uninstallDataApp(pkg) {
+  function uninstallDataApp(pkg) {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     if (PROTECTED_PKGS.has(pkg)) { showToast("Этот пакет защищён"); return; }
-    if (!confirm(`Полностью удалить ${pkg} из /data/app?`)) return;
-    const res = await runRoot(`pm uninstall "${pkg}" 2>&1`);
-    if (res.ok) {
-      showToast("Удалено из /data/app");
-      await refreshPackages();
-    } else {
-      showToast(res.out || res.err || "Не удалось удалить");
-    }
+    openConfirm(
+      "Удалить из /data/app?",
+      `Пакет ${pkg} будет полностью удалён. Продолжить?`,
+      "Удалить",
+      true,
+      async () => {
+        const res = await runRoot(`pm uninstall "${pkg}" 2>&1`);
+        if (res.ok) {
+          showToast("Удалено из /data/app");
+          await refreshPackages();
+        } else {
+          showToast(res.out || res.err || "Не удалось удалить");
+        }
+      }
+    );
   }
 
   async function cleanPromoDirs() {
@@ -1958,7 +2075,7 @@ echo "Промо-папки и рекламный кэш очищены!"
   async function removeAllSafeAndGames() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     const targets = BLOAT_CATALOG
-      .filter(i => (i.cat === "safe" || i.cat === "game") && state.activePkgs.has(i.pkg))
+      .filter(i => (i.cat === "safe" || i.cat === "game") && state.activePkgs.has(i.pkg) && !PROTECTED_PKGS.has(i.pkg))
       .map(i => i.pkg);
     if (targets.length === 0) { showToast("Безопасный хлам уже удалён"); return; }
     const btn = document.getElementById("btnDebloatSafe");
@@ -2028,8 +2145,9 @@ echo "Восстановлено пакетов: $cnt"
     document.getElementById("subInfo").textContent = dev + " • " + andVer + (ver ? " • " + ver : "");
 
     state.hasModule = map["__HAS_MOD"] === "1";
+    const cleanModVer = (map["__MOD_VER"] || "v2.0").replace(/-dev$/i, "");
     document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
-    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + (map["__MOD_VER"] || "v1.0")) : "Модуль: не активен";
+    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + cleanModVer) : "Модуль: не активен";
     document.getElementById("bannerNoMod").classList.toggle("show", !state.hasModule);
 
     document.getElementById("stTemp").textContent = map["__TEMP"] || "—";
@@ -2141,7 +2259,7 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
 
   function buildConfigText() {
     return [
-      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v1.0",
+      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0",
       "CPU_GOVERNOR=" + state.CPU_GOVERNOR,
       "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
       "HWUI_RENDERER=" + state.HWUI_RENDERER,
@@ -2260,23 +2378,37 @@ echo "Готово!"
     refreshAll();
   }
 
-  async function runFullArt() {
+  function runFullArt() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
-    if (!confirm("Полная компиляция всех приложений займёт 1–3 минуты. Продолжить?")) return;
-    const btn = document.getElementById("btnAllArt");
-    btn.disabled = true;
-    btn.textContent = "Компиляция...";
-    const res = await runRoot("cmd package compile -m speed-profile -a 2>&1 && echo 'Готово!'");
-    btn.disabled = false;
-    btn.textContent = "Скомпилировать ВСЕ приложения (speed-profile)";
-    document.getElementById("logBox").textContent = res.out || res.err;
-    showToast(res.ok ? "Приложения скомпилированы" : "Ошибка");
+    openConfirm(
+      "Полная компиляция ART",
+      "Компиляция всех приложений (speed-profile) займёт 1–3 минуты. Продолжить?",
+      "Запустить",
+      false,
+      async () => {
+        const btn = document.getElementById("btnAllArt");
+        btn.disabled = true;
+        btn.textContent = "Компиляция...";
+        const res = await runRoot("cmd package compile -m speed-profile -a 2>&1 && echo 'Готово!'");
+        btn.disabled = false;
+        btn.textContent = "Скомпилировать ВСЕ приложения (speed-profile)";
+        document.getElementById("logBox").textContent = res.out || res.err;
+        showToast(res.ok ? "Приложения скомпилированы" : "Ошибка");
+      }
+    );
   }
 
-  async function rebootDevice() {
+  function rebootDevice() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
-    if (!confirm("Перезагрузить смартфон прямо сейчас?")) return;
-    await runRoot("svc power reboot || reboot");
+    openConfirm(
+      "Перезагрузка устройства",
+      "Перезагрузить смартфон прямо сейчас для применения всех изменений?",
+      "Перезагрузить",
+      true,
+      async () => {
+        await runRoot("svc power reboot || reboot");
+      }
+    );
   }
 
   applyTheme();

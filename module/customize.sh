@@ -2,7 +2,7 @@
 SKIPUNZIP=0
 
 ui_print "***********************************************"
-ui_print " Poco X6 HyperOS 3/4 Smoothness Optimizer v1.0 "
+ui_print " Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0 "
 ui_print "***********************************************"
 
 if [ "$ARCH" != "arm64" ]; then
@@ -40,19 +40,19 @@ set_perm "$MODPATH/action.sh" 0 0 0755
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 APK_PATH="$MODPATH/app/PocoX6Optimizer.apk"
 if [ "$BOOTMODE" = "true" ] && [ -f "$APK_PATH" ]; then
-  ui_print "- Установка приложения Poco X6 Optimizer v1.0..."
+  ui_print "- Установка приложения Poco X6 Optimizer v2.0..."
   APK_SIZE=$(wc -c < "$APK_PATH" 2>/dev/null)
   if [ -n "$APK_SIZE" ]; then
     if pm install -r -d -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
       mkdir -p "$STATE_DIR"
-      printf '114' > "$STATE_DIR/app_installed"
-      ui_print "- Приложение Poco X6 Optimizer успешно установлено!"
+      printf '200' > "$STATE_DIR/app_installed"
+      ui_print "- Приложение Poco X6 Optimizer v2.0 успешно установлено!"
     else
       pm uninstall com.pocox6.hyperos.optimizer >/dev/null 2>&1
       if pm install -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
         mkdir -p "$STATE_DIR"
-        printf '114' > "$STATE_DIR/app_installed"
-        ui_print "- Приложение Poco X6 Optimizer переустановлено!"
+        printf '200' > "$STATE_DIR/app_installed"
+        ui_print "- Приложение Poco X6 Optimizer v2.0 переустановлено!"
       else
         ui_print "- Установка приложения завершится автоматически после перезагрузки."
         rm -f "$STATE_DIR/app_installed"
