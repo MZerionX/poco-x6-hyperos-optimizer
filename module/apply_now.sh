@@ -51,6 +51,8 @@ SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 UI_THREAD_BOOST=1
 FAST_CPU_RESPONSE=1
+GPU_BOOST_FLOOR=1
+BYPASS_POWERKEEPER_60HZ=0
 HOME_ANIM_RATE=1
 ANIMATION_SCALE=0.75
 DISABLE_WINDOW_BLURS=1
@@ -126,13 +128,13 @@ else
   log_msg "Приоритет отрисовки top-app в стоке"
 fi
 
-# 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits)
+# 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits + hispeed_freq)
 rate_backup="$STATE_DIR/backup_cpu_rates.txt"
 for pol in /sys/devices/system/cpu/cpufreq/policy*; do
   [ -d "$pol" ] || continue
   for sub in walt schedutil; do
     [ -d "$pol/$sub" ] || continue
-    for node in up_rate_limit_us down_rate_limit_us; do
+    for node in up_rate_limit_us down_rate_limit_us hispeed_freq hispeed_load; do
       f="$pol/$sub/$node"
       [ -r "$f" ] || continue
       if ! grep -q "^${f}=" "$rate_backup" 2>/dev/null; then
@@ -145,20 +147,77 @@ done
 
 if [ "$FAST_CPU_RESPONSE" = "1" ]; then
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    # Вычисляем ~70% частоту из реального списка доступных частот ядра
+    target_hs=""
+    if [ -r "$pol/scaling_available_frequencies" ]; then
+      freqs=$(tr ' ' '\n' < "$pol/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      cnt=$(printf '%s\n' "$freqs" | wc -l)
+      if [ "$cnt" -gt 2 ]; then
+        idx=$((cnt * 70 / 100))
+        [ "$idx" -lt 1 ] && idx=1
+        target_hs=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
+      fi
+    fi
     for sub in walt schedutil; do
       [ -d "$pol/$sub" ] || continue
       write_val "$pol/$sub/up_rate_limit_us" 0
       write_val "$pol/$sub/down_rate_limit_us" 10000
+      [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
+      write_val "$pol/$sub/hispeed_load" 75
     done
   done
-  log_msg "Мгновенный отклик планировщика CPU включён (up=0, down=10000)"
+  log_msg "Мгновенный отклик планировщика CPU включён (up=0, down=10000, hispeed~70%)"
 else
   if [ -f "$rate_backup" ]; then
     while IFS='=' read -r f orig; do
       [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
     done < "$rate_backup"
   fi
-  log_msg "Задержки отклика CPU возвращены к стоку"
+  log_msg "Задержки и hispeed CPU возвращены к стоку"
+fi
+
+# 1c. Мягкий нижний порог частоты GPU Adreno (исключает просадки скролла из глубокого простоя)
+gpu_dir="/sys/class/kgsl/kgsl-3d0/devfreq"
+gpu_backup="$STATE_DIR/backup_gpu.txt"
+if [ -d "$gpu_dir" ]; then
+  for node in min_freq adrenoboost; do
+    f="$gpu_dir/$node"
+    [ -r "$f" ] || continue
+    if ! grep -q "^${f}=" "$gpu_backup" 2>/dev/null; then
+      orig=$(cat "$f" 2>/dev/null)
+      [ -n "$orig" ] && printf '%s=%s\n' "$f" "$orig" >> "$gpu_backup"
+    fi
+  done
+
+  if [ "$GPU_BOOST_FLOOR" = "1" ]; then
+    if [ -r "$gpu_dir/available_frequencies" ]; then
+      gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      gcnt=$(printf '%s\n' "$gfreqs" | wc -l)
+      if [ "$gcnt" -ge 3 ]; then
+        gfloor=$(printf '%s\n' "$gfreqs" | sed -n '3p')
+        [ -n "$gfloor" ] && write_val "$gpu_dir/min_freq" "$gfloor"
+      fi
+    fi
+    write_val "$gpu_dir/adrenoboost" 1
+    log_msg "GPU floor для Adreno включён"
+  else
+    if [ -f "$gpu_backup" ]; then
+      while IFS='=' read -r f orig; do
+        [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+      done < "$gpu_backup"
+    fi
+    log_msg "Параметры GPU возвращены к стоку"
+  fi
+fi
+
+# 1d. Опциональный обход ограничения 60 Гц от PowerKeeper (без удаления пакета)
+if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
+  pm disable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
+  cmd appops set com.miui.powerkeeper WRITE_SETTINGS ignore >/dev/null 2>&1
+  log_msg "Включён обход 60 Гц лимита PowerKeeper (PowerStateMachineService отключён)"
+else
+  pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
+  cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
 fi
 
 # 2. Размытие окон

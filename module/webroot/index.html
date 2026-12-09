@@ -899,9 +899,17 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
-            <div class="pref-desc">Убирает задержку подъёма частот (up_rate_limit_us=0) при касании</div>
+            <div class="pref-desc">hispeed_freq ~70% + up_rate_limit_us=0 для резкого старта при касании</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Минимальный порог GPU Adreno</div>
+            <div class="pref-desc">Не сбрасывает GPU в глубокий сон при скролле + adrenoboost</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" /><span class="miuix-track"></span></label>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
@@ -961,6 +969,14 @@
             <div class="pref-desc">Убирает переключения 60↔120 при чтении, но расходует батарею</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="FORCE_MIN_120HZ" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">Тест</span></div>
+            <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
         </div>
       </div>
 
@@ -1614,6 +1630,8 @@
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
       setCheck("FAST_CPU_RESPONSE", true);
+      setCheck("GPU_BOOST_FLOOR", true);
+      setCheck("BYPASS_POWERKEEPER_60HZ", true);
       state.HOME_ANIM_RATE = "1";
       state.ANIMATION_SCALE = "0.5";
       setCheck("DISABLE_WINDOW_BLURS", true);
@@ -1632,6 +1650,8 @@
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
       setCheck("FAST_CPU_RESPONSE", true);
+      setCheck("GPU_BOOST_FLOOR", true);
+      setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "0";
       state.ANIMATION_SCALE = "0.85";
       setCheck("DISABLE_WINDOW_BLURS", false);
@@ -1650,6 +1670,8 @@
       state.HWUI_RENDERER = "stock";
       setCheck("UI_THREAD_BOOST", false);
       setCheck("FAST_CPU_RESPONSE", false);
+      setCheck("GPU_BOOST_FLOOR", false);
+      setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "keep";
       state.ANIMATION_SCALE = "1.0";
       setCheck("DISABLE_WINDOW_BLURS", false);
@@ -1970,6 +1992,8 @@ echo "Восстановлено пакетов: $cnt"
     state.HWUI_RENDERER = map["HWUI_RENDERER"] || "skiagl";
     setCheck("UI_THREAD_BOOST", (map["UI_THREAD_BOOST"] ?? "1") === "1");
     setCheck("FAST_CPU_RESPONSE", (map["FAST_CPU_RESPONSE"] ?? "1") === "1");
+    setCheck("GPU_BOOST_FLOOR", (map["GPU_BOOST_FLOOR"] ?? "1") === "1");
+    setCheck("BYPASS_POWERKEEPER_60HZ", map["BYPASS_POWERKEEPER_60HZ"] === "1");
     state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
     setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
@@ -2064,6 +2088,8 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
       "HWUI_RENDERER=" + state.HWUI_RENDERER,
       "UI_THREAD_BOOST=" + getCheck("UI_THREAD_BOOST"),
       "FAST_CPU_RESPONSE=" + getCheck("FAST_CPU_RESPONSE"),
+      "GPU_BOOST_FLOOR=" + getCheck("GPU_BOOST_FLOOR"),
+      "BYPASS_POWERKEEPER_60HZ=" + getCheck("BYPASS_POWERKEEPER_60HZ"),
       "HOME_ANIM_RATE=" + state.HOME_ANIM_RATE,
       "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
       "DISABLE_WINDOW_BLURS=" + getCheck("DISABLE_WINDOW_BLURS"),

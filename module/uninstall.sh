@@ -10,12 +10,19 @@ if [ -f "$STATE_DIR/backup_gov.txt" ]; then
   done < "$STATE_DIR/backup_gov.txt"
 fi
 
-# Восстановление исходных задержек CPU (walt/schedutil) и uclamp
+# Восстановление исходных задержек CPU (walt/schedutil), GPU и uclamp
 if [ -f "$STATE_DIR/backup_cpu_rates.txt" ]; then
   while IFS='=' read -r f orig; do
     [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
   done < "$STATE_DIR/backup_cpu_rates.txt"
 fi
+if [ -f "$STATE_DIR/backup_gpu.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_gpu.txt"
+fi
+pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
+cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
 [ -w /dev/cpuctl/top-app/cpu.uclamp.min ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
 [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
 [ -w /dev/stune/top-app/schedtune.boost ] && printf '0' > /dev/stune/top-app/schedtune.boost 2>/dev/null
