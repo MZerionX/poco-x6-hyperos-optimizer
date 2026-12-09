@@ -54,6 +54,8 @@ FAST_CPU_RESPONSE=1
 GPU_BOOST_FLOOR=1
 BYPASS_POWERKEEPER_60HZ=0
 HOME_ANIM_RATE=1
+OPTIMIZE_POCO_LAUNCHER=1
+RECENTS_STYLE=keep
 ANIMATION_SCALE=0.75
 DISABLE_WINDOW_BLURS=1
 UI_RENDER_LEVEL=light
@@ -265,15 +267,50 @@ case "$UI_RENDER_LEVEL" in
 esac
 
 # 4. Стиль анимаций рабочего стола HyperOS (0=Плавно, 1=Баланс, 2=Быстро)
+launcher_changed=0
 if [ "$HOME_ANIM_RATE" != "keep" ] && [ -n "$HOME_ANIM_RATE" ]; then
   backup_setting system miui_home_animation_rate
   prev_home_rate=$(settings get system miui_home_animation_rate 2>/dev/null)
   settings put system miui_home_animation_rate "$HOME_ANIM_RATE" 2>/dev/null
-  if [ "$prev_home_rate" != "$HOME_ANIM_RATE" ]; then
-    pidof com.mi.android.globallauncher >/dev/null 2>&1 && am force-stop com.mi.android.globallauncher >/dev/null 2>&1
-    pidof com.miui.home >/dev/null 2>&1 && am force-stop com.miui.home >/dev/null 2>&1
-  fi
+  [ "$prev_home_rate" != "$HOME_ANIM_RATE" ] && launcher_changed=1
   log_msg "Стиль анимаций рабочего стола: miui_home_animation_rate=$HOME_ANIM_RATE"
+fi
+
+# 4b. Оптимизация POCO Launcher (Doze whitelist, фон, приоритет процесса)
+if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
+  for lpkg in com.mi.android.globallauncher com.miui.home com.miui.miwallpaper; do
+    if pm list packages 2>/dev/null | grep -qx "package:$lpkg"; then
+      dumpsys deviceidle whitelist +"$lpkg" >/dev/null 2>&1
+      cmd appops set "$lpkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+      cmd appops set "$lpkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+      am set-standby-bucket "$lpkg" active >/dev/null 2>&1
+    fi
+  done
+  for lpid in $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
+    renice -n -5 -p "$lpid" >/dev/null 2>&1
+  done
+  log_msg "Оптимизация POCO Launcher включена (whitelist + приоритет в ОЗУ)"
+else
+  for lpkg in com.mi.android.globallauncher com.miui.home com.miui.miwallpaper; do
+    dumpsys deviceidle whitelist -"$lpkg" >/dev/null 2>&1
+    cmd appops set "$lpkg" RUN_IN_BACKGROUND default >/dev/null 2>&1
+    cmd appops set "$lpkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+  done
+  log_msg "Оптимизация POCO Launcher возвращена к стоку"
+fi
+
+# 4c. Стиль меню «Недавние» (task_stack_view_layout_style)
+if [ "$RECENTS_STYLE" != "keep" ] && [ -n "$RECENTS_STYLE" ]; then
+  backup_setting global task_stack_view_layout_style
+  prev_recents=$(settings get global task_stack_view_layout_style 2>/dev/null)
+  settings put global task_stack_view_layout_style "$RECENTS_STYLE" 2>/dev/null
+  [ "$prev_recents" != "$RECENTS_STYLE" ] && launcher_changed=1
+  log_msg "Стиль меню «Недавние»: task_stack_view_layout_style=$RECENTS_STYLE"
+fi
+
+if [ "$launcher_changed" = "1" ]; then
+  pidof com.mi.android.globallauncher >/dev/null 2>&1 && am force-stop com.mi.android.globallauncher >/dev/null 2>&1
+  pidof com.miui.home >/dev/null 2>&1 && am force-stop com.miui.home >/dev/null 2>&1
 fi
 
 # 5. Стабильные 120 Гц

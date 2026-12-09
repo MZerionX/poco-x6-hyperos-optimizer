@@ -928,6 +928,22 @@
           <div class="pref-value"><span id="val_HOME_ANIM_RATE">Баланс</span> ›</div>
         </div>
 
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Оптимизация POCO Launcher</div>
+            <div class="pref-desc">Закрепление в ОЗУ, обход Doze, 3 потока аниматора и AOT speed для UI/обоев</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="OPTIMIZE_POCO_LAUNCHER" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('RECENTS_STYLE')">
+          <div class="pref-text">
+            <div class="pref-title">Стиль меню «Недавние»</div>
+            <div class="pref-desc">Горизонтальная лента обычно отзывчивее вертикальной сетки</div>
+          </div>
+          <div class="pref-value"><span id="val_RECENTS_STYLE">Не менять</span> ›</div>
+        </div>
+
         <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
           <div class="pref-text">
             <div class="pref-title">Масштаб системных анимаций</div>
@@ -1289,6 +1305,16 @@
         { val: "keep", label: "Не менять", desc: "Оставить системное значение" }
       ]
     },
+    RECENTS_STYLE: {
+      title: "Вид меню «Недавние»",
+      sub: "Настройка task_stack_view_layout_style",
+      options: [
+        { val: "keep", label: "Не менять", desc: "Оставить как настроено в рабочем столе" },
+        { val: "1", label: "Горизонтально", desc: "Быстрее отклик при перелистывании карточек" },
+        { val: "0", label: "Вертикально (сетка)", desc: "Стандартная 2-колоночная сетка POCO" },
+        { val: "2", label: "Каскад (Stack)", desc: "Стиль карточек iOS (на свежих версиях HyperOS 3/4)" }
+      ]
+    },
     ANIMATION_SCALE: {
       title: "Масштаб системных анимаций",
       sub: "Влияет на окна, переходы и аниматор Android",
@@ -1416,6 +1442,7 @@
     UI_RENDER_LEVEL: "light",
     ANIMATION_SCALE: "0.75",
     HOME_ANIM_RATE: "1",
+    RECENTS_STYLE: "keep",
     HWUI_RENDERER: "skiagl",
     PHANTOM_PROCESS_LIMIT: "128",
     CPU_GOVERNOR: "stock",
@@ -1638,6 +1665,7 @@
       setCheck("GPU_BOOST_FLOOR", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", true);
       state.HOME_ANIM_RATE = "2";
+      setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.35";
       setCheck("DISABLE_WINDOW_BLURS", true);
       state.UI_RENDER_LEVEL = "light";
@@ -1658,6 +1686,7 @@
       setCheck("GPU_BOOST_FLOOR", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "0";
+      setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.85";
       setCheck("DISABLE_WINDOW_BLURS", false);
       state.UI_RENDER_LEVEL = "balanced";
@@ -1678,6 +1707,8 @@
       setCheck("GPU_BOOST_FLOOR", false);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "keep";
+      setCheck("OPTIMIZE_POCO_LAUNCHER", false);
+      state.RECENTS_STYLE = "keep";
       state.ANIMATION_SCALE = "1.0";
       setCheck("DISABLE_WINDOW_BLURS", false);
       state.UI_RENDER_LEVEL = "stock";
@@ -2000,6 +2031,8 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("GPU_BOOST_FLOOR", (map["GPU_BOOST_FLOOR"] ?? "1") === "1");
     setCheck("BYPASS_POWERKEEPER_60HZ", map["BYPASS_POWERKEEPER_60HZ"] === "1");
     state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
+    setCheck("OPTIMIZE_POCO_LAUNCHER", (map["OPTIMIZE_POCO_LAUNCHER"] ?? "1") === "1");
+    state.RECENTS_STYLE = map["RECENTS_STYLE"] || "keep";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
     setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
 
@@ -2096,6 +2129,8 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
       "GPU_BOOST_FLOOR=" + getCheck("GPU_BOOST_FLOOR"),
       "BYPASS_POWERKEEPER_60HZ=" + getCheck("BYPASS_POWERKEEPER_60HZ"),
       "HOME_ANIM_RATE=" + state.HOME_ANIM_RATE,
+      "OPTIMIZE_POCO_LAUNCHER=" + getCheck("OPTIMIZE_POCO_LAUNCHER"),
+      "RECENTS_STYLE=" + state.RECENTS_STYLE,
       "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
       "DISABLE_WINDOW_BLURS=" + getCheck("DISABLE_WINDOW_BLURS"),
       "UI_RENDER_LEVEL=" + state.UI_RENDER_LEVEL,
@@ -2165,6 +2200,8 @@ rm -rf /data/user/0/com.mi.android.globallauncher/cache/* 2>/dev/null
 rm -rf /data/user/0/com.mi.android.globallauncher/code_cache/* 2>/dev/null
 cmd package compile -m speed -f com.android.systemui 2>&1
 cmd package compile -m speed -f com.mi.android.globallauncher 2>&1
+cmd package compile -m speed -f com.miui.systemui.plugin 2>/dev/null || true
+cmd package compile -m speed -f com.miui.miwallpaper 2>/dev/null || true
 fstrim -v /data 2>&1
 fstrim -v /cache 2>&1
 echo "Готово!"

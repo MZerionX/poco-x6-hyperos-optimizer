@@ -4,6 +4,7 @@ MODDIR=${0%/*}
 # Значения по умолчанию
 SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
+OPTIMIZE_POCO_LAUNCHER=1
 
 [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
 
@@ -46,3 +47,7 @@ case "$HWUI_RENDERER" in
     $RP debug.hwui.renderer skiavk 2>/dev/null
     ;;
 esac
+
+if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
+  $RP persist.sys.miui_animator_sched.sched_threads 3 2>/dev/null
+fi

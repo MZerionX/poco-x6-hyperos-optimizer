@@ -26,6 +26,11 @@ cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
 settings delete secure miui_refresh_rate >/dev/null 2>&1
 settings delete secure user_refresh_rate >/dev/null 2>&1
 settings delete system thermal_limit_refresh_rate >/dev/null 2>&1
+for lpkg in com.mi.android.globallauncher com.miui.home com.miui.miwallpaper; do
+  dumpsys deviceidle whitelist -"$lpkg" >/dev/null 2>&1
+  cmd appops set "$lpkg" RUN_IN_BACKGROUND default >/dev/null 2>&1
+  cmd appops set "$lpkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+done
 [ -w /dev/cpuctl/top-app/cpu.uclamp.min ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
 [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
 [ -w /dev/stune/top-app/schedtune.boost ] && printf '0' > /dev/stune/top-app/schedtune.boost 2>/dev/null

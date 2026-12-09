@@ -2,7 +2,7 @@
 MODDIR=${0%/*}
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 LOG_FILE="$MODDIR/module.log"
-BUNDLED_APP_VER="111"
+BUNDLED_APP_VER="112"
 
 mkdir -p "$STATE_DIR"
 
@@ -49,9 +49,9 @@ AUTO_FSTRIM=1
 # Применение всех параметров конфигурации
 sh "$MODDIR/apply_now.sh"
 
-# AOT-компиляция SystemUI и POCO Launcher (только если ещё не в speed)
+# AOT-компиляция SystemUI, POCO Launcher и компонентов интерфейса (только если ещё не в speed)
 if [ "$AUTO_ART_COMPILE" = "1" ]; then
-  for pkg in com.android.systemui com.mi.android.globallauncher; do
+  for pkg in com.android.systemui com.mi.android.globallauncher com.miui.systemui.plugin com.miui.miwallpaper; do
     if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
       status=$(dumpsys package "$pkg" 2>/dev/null | grep -m 1 "status=")
       case "$status" in
