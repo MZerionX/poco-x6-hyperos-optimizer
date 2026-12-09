@@ -2,7 +2,11 @@
 *.jks
 *.class
 *.dex
-/build/
-/.gradle/
-/tmp/
+build/
+.gradle/
+app/.gradle/
+app/build/
+app/app/build/
+local.properties
+tmp/
 .DS_Store

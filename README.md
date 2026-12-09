@@ -1,91 +1,61 @@
-<div align="center">
-  <img src="assets/logo.svg" alt="Poco X6 Optimizer Logo" width="128" height="128" />
-  <h1>Poco X6 HyperOS 3/4 Smoothness Optimizer</h1>
-  <p>
-    <strong>Модуль Magisk / KernelSU / APatch и приложение-компаньон для максимальной плавности интерфейса, анимаций и скроллинга в HyperOS 3/4 (Android 16/17) на Poco X6 5G (<code>garnet</code>)</strong>
-  </p>
+<p align="center">
+  <img src="assets/logo.svg" alt="Poco X6 Optimizer Logo" width="128" />
+</p>
 
-  <p>
-    <img src="https://img.shields.io/badge/Version-v1.0-3482FF?style=for-the-badge" alt="Version v1.0" />
-    <img src="https://img.shields.io/badge/HyperOS-3%20%2F%204-1D4ED8?style=for-the-badge" alt="HyperOS 3/4" />
-    <img src="https://img.shields.io/badge/Android-16%20%2F%2017-0F172A?style=for-the-badge" alt="Android 16/17" />
-    <img src="https://img.shields.io/badge/Device-POCO%20X6%20(garnet)-38BDF8?style=for-the-badge" alt="Device garnet" />
-    <a href="https://t.me/mzerionx_project"><img src="https://img.shields.io/badge/Telegram-Обсуждение%20проектов-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram" /></a>
-  </p>
-</div>
+<h1 align="center">Poco X6 HyperOS 3/4 Smoothness Optimizer (v2.0)</h1>
+
+<p align="center">
+  Полностью обратимый Magisk / KernelSU / APatch-модуль и нативное приложение на <b>Miuix Compose</b> для повышения плавности, отзывчивости интерфейса и безопасной очистки <b>POCO X6 5G (garnet)</b> на <b>HyperOS 3/4 (Android 16/17)</b>.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-v2.0-2F7CF6?style=for-the-badge" alt="Version v2.0" />
+  <img src="https://img.shields.io/badge/Device-POCO%20X6%20(garnet)-2563EB?style=for-the-badge" alt="Device garnet" />
+  <img src="https://img.shields.io/badge/HyperOS-3%20%2F%204-0284C7?style=for-the-badge" alt="HyperOS 3/4" />
+  <img src="https://img.shields.io/badge/UI-Miuix%20Compose%200.9.4-10B981?style=for-the-badge" alt="Miuix Compose" />
+  <img src="https://img.shields.io/badge/Android-16%20%2F%2017-1D4ED8?style=for-the-badge" alt="Android 16/17" />
+</p>
 
 ---
 
-## О проекте
+## Что нового в v2.0
 
-**Poco X6 HyperOS 3/4 Smoothness Optimizer** — это полностью обратимый Root-комплекс (системный модуль + встроенное Android-приложение **Poco X6 Optimizer**), созданный для устранения микрофризов, сбросов частоты экрана и фоновой перегрузки в **HyperOS 3/4** на **Android 16/17**.
-
-Все параметры хранятся в `/data/adb/modules/poco_x6_hyperos3_smooth/config.conf`, применяются на раннем и пост-загрузочном этапах и **полностью откатываются** при удалении модуля в Magisk.
+- **Нативный UI на Miuix Compose (`top.yukonga.miuix.kmp` 0.9.4):** приложение полностью переписано на Kotlin + Jetpack Compose с родными компонентами HyperOS (`TopAppBar`, `FloatingNavigationBar`, `Card`, `SwitchPreference`, `WindowDropdownPreference`, `WindowDialog`, светлая/тёмная/авто тема).
+- **Отдельная вкладка «Лаунчер»:** закрепление **POCO Launcher** в ОЗУ, исключение из Doze, 3 потока планировщика анимаций (`sched_threads=3`), выбор скорости анимаций, стиля меню «Недавние» и кнопка мгновенной оптимизации и перезапуска рабочего стола.
+- **Углублённая плавность и отклик:** `ADPF CPU Hint`, `Threaded RenderEngine`, `SkiaGL` / `SkiaVK (Vulkan)`, `uclamp.latency_sensitive=1`, динамический `WALT/Schedutil hispeed_freq ~70%` + `up_rate_limit_us=0` и нижний порог частоты GPU Adreno 710.
+- **Масштаб анимаций `0.25x – 1.0x`** и опциональный **обход лимита 60 Гц от PowerKeeper** *(по желанию, без удаления пакета)*.
+- **Исправление Debloater:** `com.miui.daemon` больше не отключается автоматически (и возвращается при наличии в списке удалённых), чтобы исключить перегрев и лаги из-за отсутствия `MiuiPerfService`/`SysoptService`.
 
 ---
 
 ## Возможности
 
-### 1. Плавный скроллинг, анимации и интерфейс (`post-fs-data.sh` + `apply_now.sh`)
-- **SurfaceFlinger, ADPF и Touch:** `debug.sf.latch_unsignaled=1`, `debug.sf.disable_backpressure=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки (`ro.min.fling_velocity=8000`, `ro.max.fling_velocity=14000`) и повышенный отклик сенсора (`windowsmgr.max_events_per_sec=240`, `persist.sys.enable_low_latency_touch=1`).
-- **Графический движок HWUI:** переключение между `SkiaGL` (`debug.hwui.renderer=skiagl`), `SkiaVK` (`skiavk` — Vulkan) и стоком + `debug.hwui.use_hint_manager=true`.
-- **Приоритет отрисовки и отклик тача (`UI_THREAD_BOOST`):** `uclamp.min=15`, `uclamp.latency_sensitive=1`, `schedtune.boost=8` для `top-app` и ускоренный опрос тач-драйвера.
-- **Мгновенный отклик CPU (`FAST_CPU_RESPONSE`):** настройка `up_rate_limit_us=0` и `down_rate_limit_us=10000` для `walt`/`schedutil` (с бэкапом и откатом).
-- **Анимации HyperOS:** управление `miui_home_animation_rate` (*Плавно / Баланс / Быстро*), уровнями эффектов оболочки `deviceLevelList` (*Лёгкий / Баланс / Флагман / Сток*) и масштабом анимаций (`0.5x / 0.75x / 0.85x / 1.0x`).
+### 1. Плавный скроллинг, CPU/GPU и интерфейс (`post-fs-data.sh` + `apply_now.sh`)
+- **SurfaceFlinger, ADPF и Touch:** `debug.sf.latch_unsignaled=1`, `debug.sf.disable_backpressure=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки и отклик сенсора `240 Гц`.
+- **Графический движок HWUI:** переключение между `SkiaGL`, `SkiaVK` (`skiavk` — Vulkan) и стоком + `debug.hwui.use_hint_manager=true`.
+- **Приоритет отрисовки и CPU/GPU:** `uclamp.min=15`, `uclamp.latency_sensitive=1`, `WALT hispeed_freq ~70%` + `up_rate_limit_us=0`, мягкий нижний порог GPU Adreno и выбор `CPU Governor` с бэкапом и откатом.
 
-### 2. Экран 120 Гц и процессор
-- **Стабильные 120 Гц:** отключение программного сброса герцовки (`is_smart_fps=0`, `peak_refresh_rate=120`) + опциональная фиксация `min_refresh_rate=120`.
-- **CPU Governor:** динамическое чтение доступных планировщиков ядра (`walt`, `schedutil`, `performance` и др.) с резервным копированием и восстановлением при откате.
+### 2. POCO Launcher, анимации и 120 Гц
+- **Вкладка «Лаунчер»:** управление `miui_home_animation_rate`, выбор стиля «Недавних» (*Горизонтально / Вертикально*), исключение рабочего стола и обоев из Doze и многопоточный планировщик анимаций.
+- **Стабильные 120 Гц:** отключение программного сброса герцовки (`is_smart_fps=0`, `peak_refresh_rate=120`) + опциональные 120 Гц на статичном экране и **обход 60 Гц PowerKeeper** (*по желанию*).
 
-### 3. Память, MGLRU, UFS 2.2 и обслуживание
-- **VM и UFS 2.2:** оптимизация `swappiness=60`, `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, включение `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
-- **Фоновые процессы:** расширение `max_phantom_processes` (`64 / 128 / 256`).
-- **Авто-компиляция ART (`speed`):** проверка и компиляция `com.android.systemui` и `com.mi.android.globallauncher`.
+### 3. Память, MGLRU, UFS 2.2 и Debloater
+- **VM и UFS 2.2:** оптимизация `swappiness=60`, `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
+- **Авто-компиляция ART (`speed`):** компиляция `SystemUI`, `POCO Launcher`, `com.miui.systemui.plugin` и `com.miui.miwallpaper`.
 - **Плановый `fstrim`:** очистка `/data` и `/cache` каждые 3 дня.
-
-### 4. Встроенное приложение Poco X6 Optimizer v1.0
-- Светлая и тёмная темы с синхронизацией системных панелей и поддержкой выреза камеры (Edge-to-Edge).
-- **4 вкладки:** *Твики*, *Очистка* (безопасный Debloater: телеметрия, предустановленные игры и промо, приложения Google, службы Xiaomi + живой сканер `/pangu` и `/data/app`), *Система* (быстрая оптимизация, полная компиляция ART, просмотр `module.log`) и *О модуле*.
-- Жёсткая защита критических пакетов (`PowerKeeper`, `SecurityCenter`, `SystemUI`, `Launcher`, `GMS`, `Mi Account`, `FindDevice`).
+- **Безопасный Debloater:** вкладки *Телеметрия*, *Игры/Промо*, *Google*, *Xiaomi* и живой сканер `/pangu` и `/data/app` с жёсткой защитой критических пакетов (`PowerKeeper`, `SecurityCenter`, `SystemUI`, `Launcher`, `GMS`, `Mi Account`, `FindDevice`) и предупреждением на `com.miui.daemon`.
 
 ---
 
-## Структура репозитория
+## Сборка и установка
 
-```text
-.
-├── assets/
-│   └── logo.svg                 # Векторный логотип проекта
-├── module/                      # Исходники Magisk-модуля (poco-x6-hyperos3-smooth)
-│   ├── META-INF/
-│   ├── post-fs-data.sh          # Ранний resetprop для SurfaceFlinger / HWUI / Touch
-│   ├── service.sh               # Пост-загрузочный сервис, авто-установка APK, ART, fstrim
-│   ├── apply_now.sh             # Живое применение конфигурации и CPU Governor
-│   ├── action.sh                # Действие по кнопке Action в Magisk
-│   ├── uninstall.sh             # Полный откат настроек, говерноров и пакетов
-│   ├── config.conf              # Конфигурация по умолчанию
-│   └── webroot/                 # Совместимость с KsuWebUI / MMRL
-├── app/                         # Исходный код Android-приложения Poco X6 Optimizer
-│   ├── AndroidManifest.xml
-│   ├── res/                     # Адаптивная иконка и ресурсы
-│   ├── src/                     # MainActivity.java + асинхронный RootBridge
-│   └── assets/index.html        # UI приложения
-└── README.md
-```
+1. Нативное приложение собирается автоматически через **GitHub Actions** (`.github/workflows/build.yml`, Gradle 9.4.1 + JDK 21 + Miuix 0.9.4).
+2. Прошейте готовый архив **`poco-x6-hyperos3-smooth-v2.0.zip`** в **Magisk / KernelSU / APatch** → перезагрузите смартфон.
+3. Выдайте Root-права приложению **Poco X6 Optimizer**.
+4. Для полного удаления используйте стандартное удаление модуля в Magisk — `uninstall.sh` автоматически вернёт все настройки, частоты и пакеты в сток.
 
 ---
 
-## Установка
+## Обсуждение и поддержка
 
-1. Скачайте **`poco-x6-hyperos3-smooth-v1.0.zip`** со страницы [Releases](../../releases).
-2. Откройте **Magisk → Модули → Установить из хранилища** и выберите архив.
-3. Встроенное приложение **Poco X6 Optimizer v1.0** установится автоматически.
-4. Перезагрузите смартфон и предоставьте приложению Root-права.
-
-> **Откат:** при удалении модуля в Magisk и перезагрузке скрипт `uninstall.sh` автоматически восстановит исходные значения CPU Governor, системных параметров, отключённых пакетов и удалит приложение-компаньон.
-
----
-
-## Обсуждение и обратная связь
-
-- **Telegram:** [t.me/mzerionx_project](https://t.me/mzerionx_project) — обсуждение проектов, отзывы, багрепорты и обновления.
+- **Telegram:** [Обсуждение проекта и тестовые сборки](https://t.me/mzerionx_project)

@@ -855,7 +855,7 @@
       <strong>Требуется Root-доступ:</strong> разрешите права суперпользователя в Magisk / KernelSU / APatch.
     </div>
     <div class="miuix-banner warn" id="bannerNoMod">
-      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v1.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
+      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v2.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
     </div>
 
     <!-- TAB 1: ТВИКИ -->
@@ -967,7 +967,7 @@
 
         <div class="pref-row">
           <div class="pref-text">
-            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">Тест</span></div>
+            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">По желанию</span></div>
             <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
@@ -1147,9 +1147,9 @@
           </svg>
         </div>
         <div class="about-name">Poco X6 Optimizer</div>
-        <div class="about-ver">Версия v1.0 • HyperOS 3/4 • Android 16/17</div>
+        <div class="about-ver">Версия v2.0 • HyperOS 3/4 • Android 16/17</div>
         <div class="about-tagline">
-          Комплексный центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
+          Нативный центр управления плавностью, откликом и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
         </div>
       </div>
 
@@ -1159,15 +1159,15 @@
           <div class="feat-item">
             <div class="feat-ico">⚡</div>
             <div>
-              <div class="feat-title">Плавность SurfaceFlinger & HWUI</div>
-              <div class="feat-desc">Ранний resetprop в post-fs-data.sh: latch_unsignaled, SkiaGL, отзывчивый тач и мягкая инерция скроллинга 120 Гц.</div>
+              <div class="feat-title">SurfaceFlinger, ADPF и HWUI</div>
+              <div class="feat-desc">ADPF CPU Hint, Threaded RenderEngine, SkiaGL/SkiaVK (Vulkan), uclamp.latency_sensitive, отклик 240 Гц, WALT hispeed и порог GPU Adreno.</div>
             </div>
           </div>
           <div class="feat-item">
             <div class="feat-ico">🌀</div>
             <div>
-              <div class="feat-title">Анимации HyperOS 3/4 и 120 Гц</div>
-              <div class="feat-desc">Управление miui_home_animation_rate, deviceLevelList, масштабом анимаций и блокировкой сброса частоты (is_smart_fps=0) на Android 16/17.</div>
+              <div class="feat-title">POCO Launcher, анимации и 120 Гц</div>
+              <div class="feat-desc">Отдельная вкладка «Лаунчер» (закрепление в ОЗУ, 3 потока аниматора, стиль «Недавних»), масштаб 0.25x–1.0x и обход 60 Гц PowerKeeper по желанию.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -2029,7 +2029,8 @@ echo "Восстановлено пакетов: $cnt"
 
     state.hasModule = map["__HAS_MOD"] === "1";
     document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
-    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + (map["__MOD_VER"] || "v1.0")) : "Модуль: не активен";
+    const cleanModVer = (map["__MOD_VER"] || "v2.0").replace(/-dev$/i, "");
+    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + cleanModVer) : "Модуль: не активен";
     document.getElementById("bannerNoMod").classList.toggle("show", !state.hasModule);
 
     document.getElementById("stTemp").textContent = map["__TEMP"] || "—";
@@ -2141,7 +2142,7 @@ echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
 
   function buildConfigText() {
     return [
-      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v1.0",
+      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0",
       "CPU_GOVERNOR=" + state.CPU_GOVERNOR,
       "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
       "HWUI_RENDERER=" + state.HWUI_RENDERER,

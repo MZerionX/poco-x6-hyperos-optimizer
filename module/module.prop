@@ -1,6 +1,6 @@
 id=poco_x6_hyperos3_smooth
-name=Poco X6 HyperOS 3/4 Smoothness Optimizer (DEV)
-version=v1.0-dev
-versionCode=114
+name=Poco X6 HyperOS 3/4 Smoothness Optimizer
+version=v2.0
+versionCode=200
 author=MZerionX
-description=Тестовая ветка dev: SurfaceFlinger/ADPF/HWUI (SkiaGL/SkiaVK), WALT hispeed + up_rate_limit=0, GPU Adreno floor, обход 60 Гц PowerKeeper, 120 Гц, ZRAM/MGLRU/UFS 2.2, ART и Debloater.
+description=Плавность и отклик для Poco X6 (garnet) на HyperOS 3/4 (Android 16/17): SurfaceFlinger/ADPF/HWUI (SkiaGL/SkiaVK), WALT hispeed + up_rate_limit=0, GPU Adreno floor, оптимизация POCO Launcher, Miuix Compose APK v2.0, ZRAM/MGLRU/UFS 2.2, ART и безопасный Debloater.
