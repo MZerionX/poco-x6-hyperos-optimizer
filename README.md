@@ -2,7 +2,7 @@
   <img src="assets/logo.svg" alt="Poco X6 Optimizer Logo" width="128" height="128" />
   <h1>Poco X6 HyperOS 3/4 Smoothness Optimizer (v2.0)</h1>
   <p>
-    <strong>Обратимый модуль Magisk / KernelSU / APatch и лёгкое приложение в стиле Miuix Compose HyperOS для максимальной плавности, отклика и чистоты HyperOS 3/4 (Android 16/17) на Poco X6 5G (<code>garnet</code>)</strong>
+    <strong>Обратимый модуль Magisk / KernelSU / APatch и лёгкое приложение в стиле Miuix Compose HyperOS для максимальной плавности, игрового FPS, контроля фона и чистоты HyperOS 3/4 (Android 16/17) на Poco X6 5G (<code>garnet</code>)</strong>
   </p>
 
   <p>
@@ -18,11 +18,16 @@
 
 ## Что нового в v2.0 (`native-dev`)
 
-- **Интерфейс в стиле Miuix Compose HyperOS:** точная цветовая палитра, карточки `16dp` без рамок, плавающая капсульная панель навигации (`FloatingNavigationBar`), круглая кнопка `FAB`, `WindowDialog`-подтверждения и светлая/тёмная/авто темы — при минимальном размере APK (~45 КБ).
+- **Интерфейс в стиле Miuix Compose HyperOS (6 вкладок):** *Твики*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*. Карточки `16dp`, плавающая капсульная панель навигации, круглая `FAB`, `WindowDialog`-окна и авто/светлая/тёмная темы при размере APK ~49 КБ.
+- **Быстрый 120 Гц UI:** аппаратное ускорение `WebView` (`LAYER_TYPE_HARDWARE`), отключение дорогостоящего `backdrop-filter`, `content-visibility: auto`, мгновенная загрузка из кэша, объединение стартовых `su`-запросов и ленивая подгрузка списков пакетов.
+- **Игровой режим (Макс. FPS):** встроенная карточка во вкладке *Твики* с `uclamp.min=35%`, `schedtune.boost=20`, `WALT/schedutil` (`hispeed ~80%`, `down=20ms`), порогом GPU Adreno ~50% + `adrenoboost=2`, `speed_mode=1`, `Fixed Performance Mode`, выбором игр для `GameManager (performance)`, кнопкой **«Игровой буст сейчас»** (очистка ОЗУ + макс. FPS) и **ART `speed`** для выбранных игр.
+- **Отдельная вкладка «Фон»:**
+  - **Отключение предзагрузки приложений** (`DISABLE_APP_PRELOAD`) — блокирует системные демоны HyperOS Preload/Precache.
+  - **Заморозка фона (cgroup v2 Freezer)** (`CACHED_APPS_FREEZER`) — ~через 10 секунд после ухода в кэш процесс замораживается на уровне ядра, не тратя CPU и батарею, и мгновенно размораживается при открытии.
+  - **Точечный «Стоп-фон»** — фильтры (*Все / В фоне сейчас / Ограничены*), поиск и запрет автозапуска/фона для выбранных пользовательских приложений (`Restricted + ignore background`).
 - **Отдельная вкладка «Лаунчер»:** закрепление **POCO Launcher** в ОЗУ, исключение из Doze, 3 потока планировщика анимаций (`sched_threads=3`), выбор скорости анимаций, стиля «Недавних» и кнопка мгновенной оптимизации и перезапуска рабочего стола.
-- **Углублённая плавность и отклик:** `ADPF CPU Hint`, `Threaded RenderEngine`, `SkiaGL` / `SkiaVK`, `WALT hispeed_freq ~70%` + `up_rate_limit_us=0`, нижний порог GPU Adreno 710 и масштаб анимаций **`0.25x – 1.0x`**.
+- **Защита критических системных служб:** `com.miui.daemon` и `com.xiaomi.joyose` полностью защищены от удаления и автоматически восстанавливаются модулем при наличии в `removed_pkgs.txt`, чтобы не допустить просадок FPS в играх, перегрева и лагов.
 - **Обход 60 Гц PowerKeeper (*По желанию*):** отключение `PowerStateMachineService` без удаления пакета.
-- **Защита `com.miui.daemon`:** больше не отключается автоматически, чтобы исключить перегрев и лаги из-за отсутствия `MiuiPerfService`/`SysoptService`.
 
 ---
 
@@ -31,17 +36,23 @@
 ### 1. Плавный скроллинг, CPU/GPU и интерфейс (`post-fs-data.sh` + `apply_now.sh`)
 - **SurfaceFlinger, ADPF и Touch:** `debug.sf.latch_unsignaled=1`, `debug.sf.disable_backpressure=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки и отклик сенсора `240 Гц`.
 - **Графический движок HWUI:** `SkiaGL`, `SkiaVK` (`skiavk` — Vulkan) или сток + `debug.hwui.use_hint_manager=true`.
-- **Приоритет отрисовки и CPU/GPU:** `uclamp.min=15`, `uclamp.latency_sensitive=1`, `WALT hispeed_freq ~70%` + `up_rate_limit_us=0`, нижний порог GPU Adreno и выбор `CPU Governor` с бэкапом и откатом.
+- **Приоритет отрисовки и CPU/GPU:** `uclamp.min=15` (`35` в Игровом режиме), `uclamp.latency_sensitive=1`, `WALT hispeed_freq ~70%` (`~80%` в Игровом режиме) + `up_rate_limit_us=0`, нижний порог GPU Adreno и выбор `CPU Governor` с бэкапом и откатом.
 
-### 2. POCO Launcher, анимации и 120 Гц
+### 2. Игровой режим (Макс. FPS)
+- **Ядро и графика:** повышенный `uclamp.min=35%`, `schedtune.boost=20`, минимальная частота Adreno 710 на ~50% + `adrenoboost=2`, `vm.swappiness=40` и пропы `turbosched`, `topAppRenderThreadBoost`, `qti.games.gt.prof`.
+- **Система и игры:** `speed_mode=1`, `cmd power set-fixed-performance-mode-enabled true`, стабильные 120 Гц, список игр в `game_pkgs.txt` для `cmd game mode performance` и однократная AOT-компиляция выбранных игр в `speed`.
+- **Быстрый буст:** кнопка *«Игровой буст сейчас»* очищает кэшированный фон через `am kill-all`, активирует игровой профиль и показывает объём освобождённой ОЗУ.
+
+### 3. POCO Launcher, анимации и 120 Гц
 - **Вкладка «Лаунчер»:** управление `miui_home_animation_rate`, выбор стиля «Недавних» (*Горизонтально / Вертикально*), исключение рабочего стола и обоев из Doze и многопоточный планировщик анимаций.
+- **Масштаб анимаций:** гибкий выбор **`0.25x – 1.0x`**.
 - **Стабильные 120 Гц:** отключение программного сброса герцовки (`is_smart_fps=0`, `peak_refresh_rate=120`), опциональные 120 Гц на статичном экране и **обход 60 Гц PowerKeeper** (*по желанию*).
 
-### 3. Память, MGLRU, UFS 2.2 и Debloater
-- **VM и UFS 2.2:** оптимизация `swappiness=60`, `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
-- **Авто-компиляция ART (`speed`):** компиляция `SystemUI`, `POCO Launcher`, `com.miui.systemui.plugin` и `com.miui.miwallpaper`.
-- **Плановый `fstrim`:** очистка `/data` и `/cache` каждые 3 дня.
-- **Безопасный Debloater:** вкладки *Реклама*, *Игры/Промо*, *Google*, *Xiaomi* и живой сканер `/pangu` и `/data/app` с жёсткой защитой критических пакетов (`PowerKeeper`, `SecurityCenter`, `SystemUI`, `Launcher`, `GMS`, `Mi Account`, `FindDevice`, `com.miui.daemon`).
+### 4. Контроль фона, память, UFS 2.2 и Debloater
+- **Вкладка «Фон»:** отключение предзагрузки HyperOS (`DISABLE_APP_PRELOAD`), ядерная заморозка кэшированных приложений (`CACHED_APPS_FREEZER`) и точечный «Стоп-фон».
+- **VM и UFS 2.2:** оптимизация `swappiness=60` (`40` в Игровом режиме), `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
+- **ART и `fstrim`:** авто-компиляция UI (`speed`), кнопка компиляции всех приложений (`speed-profile` с поштучным fallback для оверлеев/заглушек) и плановый `fstrim` каждые 3 дня.
+- **Безопасный Debloater:** вкладки *Реклама*, *Игры/Промо*, *Google*, *Xiaomi* и живой сканер `/pangu` и `/data/app` с защитой `PowerKeeper`, `SecurityCenter`, `SystemUI`, `Launcher`, `GMS`, `Mi Account`, `FindDevice`, `com.miui.daemon` и `com.xiaomi.joyose`.
 
 ---
 
@@ -51,7 +62,7 @@
 2. Встроенное приложение **Poco X6 Optimizer v2.0** установится автоматически.
 3. Перезагрузите смартфон и предоставьте приложению Root-права.
 
-> **Откат:** при удалении модуля в Magisk и перезагрузке скрипт `uninstall.sh` автоматически восстановит исходные значения CPU Governor, системных параметров, отключённых пакетов и удалит приложение-компаньон.
+> **Откат:** при удалении модуля в Magisk и перезагрузке скрипт `uninstall.sh` автоматически восстановит исходные значения CPU Governor, GPU, `Fixed Performance`, системных настроек, ограничений фона, отключённых пакетов и удалит приложение-компаньон.
 
 ---
 
