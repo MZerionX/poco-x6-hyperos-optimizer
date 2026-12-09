@@ -1,5 +1,6 @@
 package com.pocox6.hyperos.optimizer
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -65,7 +66,7 @@ fun PocoX6OptimizerApp() {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("pocox6_ui", ComponentActivity.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("pocox6_ui", Context.MODE_PRIVATE) }
 
     var themeOption by remember {
         val saved = prefs.getString("theme_mode", ThemeOption.AUTO.name) ?: ThemeOption.AUTO.name
@@ -77,10 +78,7 @@ fun PocoX6OptimizerApp() {
         ThemeOption.LIGHT -> ColorSchemeMode.Light
         ThemeOption.DARK -> ColorSchemeMode.Dark
     }
-    val controller = remember { ThemeController(colorMode) }
-    LaunchedEffect(colorMode) {
-        controller.colorSchemeMode = colorMode
-    }
+    val controller = remember(colorMode) { ThemeController(colorMode) }
 
     val systemDark = isSystemInDarkTheme()
     val isDark = when (themeOption) {
