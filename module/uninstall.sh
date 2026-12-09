@@ -49,9 +49,16 @@ if [ -f "$STATE_DIR/backup_settings.txt" ]; then
   done < "$STATE_DIR/backup_settings.txt"
 fi
 
-# Сброс лимита фантомных процессов и Freezer
+# Сброс лимита фантомных процессов, Freezer и Игрового режима
 device_config delete activity_manager max_phantom_processes 2>/dev/null
 device_config delete activity_manager_native_boot use_freezer 2>/dev/null
+cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
+if [ -f "$STATE_DIR/game_pkgs.txt" ]; then
+  while IFS= read -r gpkg; do
+    [ -z "$gpkg" ] && continue
+    cmd game mode standard "$gpkg" >/dev/null 2>&1
+  done < "$STATE_DIR/game_pkgs.txt"
+fi
 
 # Восстановление ограниченных в фоне пользовательских приложений
 if [ -f "$STATE_DIR/bg_restricted_pkgs.txt" ]; then

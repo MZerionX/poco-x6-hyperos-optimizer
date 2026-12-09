@@ -68,6 +68,7 @@ AUTO_FSTRIM=1
 DEBLOAT_TELEMETRY=1
 DISABLE_APP_PRELOAD=1
 CACHED_APPS_FREEZER=0
+GAME_MODE=0
 
 if [ -f "$MODDIR/config.conf" ]; then
   . "$MODDIR/config.conf"
@@ -109,7 +110,18 @@ else
 fi
 
 # 1. Приоритет отрисовки активного окна и отклик тача (top-app + latency_sensitive + touch rate)
-if [ "$UI_THREAD_BOOST" = "1" ]; then
+if [ "$GAME_MODE" = "1" ]; then
+  write_val /dev/cpuctl/top-app/cpu.uclamp.min 35
+  write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+  write_val /dev/stune/top-app/schedtune.boost 20
+  write_val /dev/stune/top-app/schedtune.prefer_idle 1
+  for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
+            /sys/class/touch/touch_dev/bump_sample_rate \
+            /sys/devices/platform/goodix_ts.0/switch_report_rate; do
+    write_val "$tp" 1
+  done
+  log_msg "Игровой буст top-app включён (uclamp.min=35, boost=20, тач max)"
+elif [ "$UI_THREAD_BOOST" = "1" ]; then
   write_val /dev/cpuctl/top-app/cpu.uclamp.min 15
   write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
   write_val /dev/stune/top-app/schedtune.boost 8
@@ -149,15 +161,23 @@ for pol in /sys/devices/system/cpu/cpufreq/policy*; do
   done
 done
 
-if [ "$FAST_CPU_RESPONSE" = "1" ]; then
+if [ "$FAST_CPU_RESPONSE" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  hs_pct=70
+  down_us=10000
+  hs_load=75
+  if [ "$GAME_MODE" = "1" ]; then
+    hs_pct=80
+    down_us=20000
+    hs_load=65
+  fi
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
-    # Вычисляем ~70% частоту из реального списка доступных частот ядра
+    # Вычисляем целевую hispeed_freq из реального списка доступных частот ядра
     target_hs=""
     if [ -r "$pol/scaling_available_frequencies" ]; then
       freqs=$(tr ' ' '\n' < "$pol/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
       cnt=$(printf '%s\n' "$freqs" | wc -l)
       if [ "$cnt" -gt 2 ]; then
-        idx=$((cnt * 70 / 100))
+        idx=$((cnt * hs_pct / 100))
         [ "$idx" -lt 1 ] && idx=1
         target_hs=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
       fi
@@ -165,12 +185,12 @@ if [ "$FAST_CPU_RESPONSE" = "1" ]; then
     for sub in walt schedutil; do
       [ -d "$pol/$sub" ] || continue
       write_val "$pol/$sub/up_rate_limit_us" 0
-      write_val "$pol/$sub/down_rate_limit_us" 10000
+      write_val "$pol/$sub/down_rate_limit_us" "$down_us"
       [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
-      write_val "$pol/$sub/hispeed_load" 75
+      write_val "$pol/$sub/hispeed_load" "$hs_load"
     done
   done
-  log_msg "Мгновенный отклик планировщика CPU включён (up=0, down=10000, hispeed~70%)"
+  log_msg "Планировщик CPU настроен (down=${down_us}us, hispeed~${hs_pct}%, load=${hs_load})"
 else
   if [ -f "$rate_backup" ]; then
     while IFS='=' read -r f orig; do
@@ -180,7 +200,7 @@ else
   log_msg "Задержки и hispeed CPU возвращены к стоку"
 fi
 
-# 1c. Мягкий нижний порог частоты GPU Adreno (исключает просадки скролла из глубокого простоя)
+# 1c. Мягкий нижний порог частоты GPU Adreno (исключает просадки в играх и при скролле)
 gpu_dir="/sys/class/kgsl/kgsl-3d0/devfreq"
 gpu_backup="$STATE_DIR/backup_gpu.txt"
 if [ -d "$gpu_dir" ]; then
@@ -193,7 +213,20 @@ if [ -d "$gpu_dir" ]; then
     fi
   done
 
-  if [ "$GPU_BOOST_FLOOR" = "1" ]; then
+  if [ "$GAME_MODE" = "1" ]; then
+    if [ -r "$gpu_dir/available_frequencies" ]; then
+      gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      gcnt=$(printf '%s\n' "$gfreqs" | wc -l)
+      if [ "$gcnt" -ge 3 ]; then
+        gidx=$((gcnt / 2))
+        [ "$gidx" -lt 3 ] && gidx=3
+        gfloor=$(printf '%s\n' "$gfreqs" | sed -n "${gidx}p")
+        [ -n "$gfloor" ] && write_val "$gpu_dir/min_freq" "$gfloor"
+      fi
+    fi
+    write_val "$gpu_dir/adrenoboost" 2
+    log_msg "Игровой GPU floor для Adreno включён (~50% + adrenoboost=2)"
+  elif [ "$GPU_BOOST_FLOOR" = "1" ]; then
     if [ -r "$gpu_dir/available_frequencies" ]; then
       gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
       gcnt=$(printf '%s\n' "$gfreqs" | wc -l)
@@ -218,7 +251,7 @@ fi
 backup_setting secure miui_refresh_rate
 backup_setting secure user_refresh_rate
 backup_setting system thermal_limit_refresh_rate
-if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
+if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
   settings put system is_smart_fps 0 2>/dev/null
   settings put system peak_refresh_rate 120 2>/dev/null
   settings put system min_refresh_rate 120 2>/dev/null
@@ -320,25 +353,23 @@ backup_setting system is_smart_fps
 backup_setting system peak_refresh_rate
 backup_setting system user_refresh_rate
 backup_setting system min_refresh_rate
-if [ "$ENABLE_120HZ_TWEAK" = "1" ]; then
+if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$GAME_MODE" = "1" ]; then
   settings put system is_smart_fps 0 2>/dev/null
   settings put system peak_refresh_rate 120 2>/dev/null
   settings put system user_refresh_rate 120 2>/dev/null
   log_msg "Включены стабильные 120 Гц (is_smart_fps=0)"
-  if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
+  if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
     settings put system min_refresh_rate 120 2>/dev/null
     log_msg "Установлена минимальная частота 120 Гц"
   else
     restore_one_setting system min_refresh_rate
   fi
 else
-  if [ "$BYPASS_POWERKEEPER_60HZ" != "1" ]; then
-    restore_one_setting system is_smart_fps
-    restore_one_setting system peak_refresh_rate
-    restore_one_setting system user_refresh_rate
-    restore_one_setting system min_refresh_rate
-    log_msg "Настройки частоты экрана возвращены к стоку"
-  fi
+  restore_one_setting system is_smart_fps
+  restore_one_setting system peak_refresh_rate
+  restore_one_setting system user_refresh_rate
+  restore_one_setting system min_refresh_rate
+  log_msg "Настройки частоты экрана возвращены к стоку"
 fi
 
 # 6. Масштаб системных анимаций
@@ -359,8 +390,12 @@ if [ "$PHANTOM_PROCESS_LIMIT" != "keep" ] && [ -n "$PHANTOM_PROCESS_LIMIT" ]; th
 fi
 
 # 8. Тюнинг ZRAM/VM/MGLRU и очереди UFS 2.2
-if [ "$TUNE_VM_AND_IO" = "1" ]; then
-  write_val /proc/sys/vm/swappiness 60
+if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  if [ "$GAME_MODE" = "1" ]; then
+    write_val /proc/sys/vm/swappiness 40
+  else
+    write_val /proc/sys/vm/swappiness 60
+  fi
   write_val /proc/sys/vm/page-cluster 0
   write_val /proc/sys/vm/vfs_cache_pressure 80
   write_val /proc/sys/vm/dirty_background_ratio 5
@@ -436,4 +471,34 @@ if [ -f "$bg_restricted_file" ]; then
     fi
   done < "$bg_restricted_file"
   log_msg "Применены ограничения фона для выбранных приложений"
+fi
+
+# 11. Игровой режим (speed_mode, Fixed Performance Mode, GameManager для выбранных игр)
+backup_setting system speed_mode
+game_pkgs_file="$STATE_DIR/game_pkgs.txt"
+if [ "$GAME_MODE" = "1" ]; then
+  settings put system speed_mode 1 2>/dev/null
+  cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1
+  if [ -f "$game_pkgs_file" ]; then
+    while IFS= read -r gpkg; do
+      [ -z "$gpkg" ] && continue
+      if pm list packages 2>/dev/null | grep -qx "package:$gpkg"; then
+        cmd game mode performance "$gpkg" >/dev/null 2>&1
+        dumpsys deviceidle whitelist +"$gpkg" >/dev/null 2>&1
+        cmd appops set "$gpkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1
+        am set-standby-bucket "$gpkg" active >/dev/null 2>&1
+      fi
+    done < "$game_pkgs_file"
+  fi
+  log_msg "Игровой режим активирован (speed_mode=1, Fixed Performance, GameManager performance)"
+else
+  restore_one_setting system speed_mode
+  cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
+  if [ -f "$game_pkgs_file" ]; then
+    while IFS= read -r gpkg; do
+      [ -z "$gpkg" ] && continue
+      cmd game mode standard "$gpkg" >/dev/null 2>&1
+    done < "$game_pkgs_file"
+  fi
+  log_msg "Игровой режим выключен"
 fi

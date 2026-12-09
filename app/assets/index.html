@@ -946,6 +946,34 @@
         <div class="pref-desc" id="stUi" style="margin-top:10px;padding-left:2px;">Ожидание телеметрии...</div>
       </div>
 
+      <div class="small-title">Игровой режим (Макс. FPS)</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Игровой режим (Макс. FPS) <span class="badge game">Игры</span></div>
+            <div class="pref-desc">uclamp.min=35%, порог GPU Adreno ~50% + adrenoboost=2, speed_mode=1, Fixed Performance и стабильные 120 Гц</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="GAME_MODE" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openGamePicker()">
+          <div class="pref-text">
+            <div class="pref-title">Мои игры для GameManager</div>
+            <div class="pref-desc">Включает режим performance, обход Doze и ускорение выбранных игр</div>
+          </div>
+          <div class="pref-value"><span id="val_GAME_COUNT">0 игр</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div class="card-pad" style="border-top:0.5px solid var(--divider);">
+          <div class="btn-stack">
+            <button class="miuix-btn primary" id="btnGameBoost" onclick="runGameBoost()">Игровой буст сейчас (Очистить ОЗУ + Макс. FPS)</button>
+            <button class="miuix-btn tertiary" id="btnGameArt" onclick="compileSelectedGames()">ART speed для выбранных игр (меньше фризов)</button>
+          </div>
+        </div>
+      </div>
+
       <div class="small-title">Плавность, скроллинг и анимации</div>
       <div class="miuix-card">
         <div class="pref-row">
@@ -1431,6 +1459,22 @@
     </div>
   </div>
 
+  <!-- Miuix WindowDialog Game Picker -->
+  <div class="dialog-backdrop" id="gameBackdrop" onclick="if(event.target===this) closeGamePicker()">
+    <div class="miuix-dialog">
+      <div class="dialog-title">Выбор игр для буста</div>
+      <div class="dialog-sub">Отметьте установленные игры: модуль переведёт их в GameManager performance и защитит от выгрузки из ОЗУ.</div>
+      <div class="miuix-search-wrap">
+        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="miuix-search" id="gameSearchInput" type="text" placeholder="Поиск игры или пакета..." oninput="renderGamePicker()" />
+      </div>
+      <div class="dialog-list" id="gamePickerList" style="max-height:42vh;overflow-y:auto;"></div>
+      <button class="miuix-btn primary" onclick="closeGamePicker()">Готово</button>
+    </div>
+  </div>
+
   <!-- Miuix WindowDialog Confirm -->
   <div class="dialog-backdrop" id="confirmBackdrop" onclick="if(event.target===this) closeConfirm()">
     <div class="miuix-dialog">
@@ -1450,6 +1494,7 @@
   const CFG_PATH = MOD_DIR + "/config.conf";
   const REMOVED_FILE = "/data/adb/poco_x6_smooth_state/removed_pkgs.txt";
   const BG_RESTRICTED_FILE = "/data/adb/poco_x6_smooth_state/bg_restricted_pkgs.txt";
+  const GAME_PKGS_FILE = "/data/adb/poco_x6_smooth_state/game_pkgs.txt";
 
   const PROTECTED_PKGS = new Set([
     "android", "com.android.systemui", "com.android.settings", "com.android.phone",
@@ -1641,6 +1686,7 @@
     dataAppList: [],
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
+    gamePkgs: new Set(),
     themeMode: localStorage.getItem("miuix_theme") || "auto",
     pickerKey: null,
     confirmCb: null
@@ -1660,6 +1706,10 @@
   window.handleBack = function() {
     if (document.getElementById("confirmBackdrop").classList.contains("open")) {
       closeConfirm();
+      return true;
+    }
+    if (document.getElementById("gameBackdrop").classList.contains("open")) {
+      closeGamePicker();
       return true;
     }
     if (document.getElementById("pickerBackdrop").classList.contains("open")) {
@@ -1963,6 +2013,7 @@
       setCheck("DEBLOAT_TELEMETRY", true);
       setCheck("DISABLE_APP_PRELOAD", true);
       setCheck("CACHED_APPS_FREEZER", false);
+      setCheck("GAME_MODE", false);
       showToast("Пресет «Плавность» выбран. Нажмите галочку.");
     } else if (name === "stock") {
       state.CPU_GOVERNOR = "stock";
@@ -1987,6 +2038,7 @@
       setCheck("DEBLOAT_TELEMETRY", false);
       setCheck("DISABLE_APP_PRELOAD", false);
       setCheck("CACHED_APPS_FREEZER", false);
+      setCheck("GAME_MODE", false);
       showToast("Пресет «Сток» выбран. Нажмите галочку.");
     }
     updateValueLabels();
@@ -2156,6 +2208,161 @@
     }
   }
 
+  function updateGameCountLabel() {
+    const el = document.getElementById("val_GAME_COUNT");
+    if (!el) return;
+    const n = state.gamePkgs.size;
+    el.textContent = n === 0 ? "0 игр" : (n === 1 ? "1 игра" : (n < 5 ? n + " игры" : n + " игр"));
+  }
+
+  async function openGamePicker() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    document.getElementById("gameSearchInput").value = "";
+    document.getElementById("gameBackdrop").classList.add("open");
+    if (!packagesLoaded) {
+      document.getElementById("gamePickerList").innerHTML = `<div class="card-pad pref-desc">Загрузка списка приложений...</div>`;
+      await refreshPackages();
+    }
+    renderGamePicker();
+  }
+
+  function closeGamePicker() {
+    document.getElementById("gameBackdrop").classList.remove("open");
+  }
+
+  function renderGamePicker() {
+    const q = (document.getElementById("gameSearchInput").value || "").trim().toLowerCase();
+    const listEl = document.getElementById("gamePickerList");
+    const items = state.dataAppList
+      .filter(x => !PROTECTED_PKGS.has(x.pkg) && (!q || x.pkg.toLowerCase().includes(q)))
+      .slice()
+      .sort((a, b) => {
+        const aSel = state.gamePkgs.has(a.pkg) ? 0 : 1;
+        const bSel = state.gamePkgs.has(b.pkg) ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        return a.pkg.localeCompare(b.pkg);
+      });
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="card-pad pref-desc">Приложения не найдены.</div>`;
+      return;
+    }
+    listEl.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    items.forEach(item => {
+      const selected = state.gamePkgs.has(item.pkg);
+      const btn = document.createElement("button");
+      btn.className = "dialog-opt" + (selected ? " selected" : "");
+      btn.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div class="dialog-opt-title" style="word-break:break-all;">${item.pkg}</div>
+        </div>
+        ${selected ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
+      `;
+      btn.onclick = () => toggleGamePkg(item.pkg);
+      frag.appendChild(btn);
+    });
+    listEl.appendChild(frag);
+  }
+
+  async function toggleGamePkg(pkg) {
+    const add = !state.gamePkgs.has(pkg);
+    if (add) state.gamePkgs.add(pkg);
+    else state.gamePkgs.delete(pkg);
+    updateGameCountLabel();
+    renderGamePicker();
+
+    const script = add
+      ? `mkdir -p /data/adb/poco_x6_smooth_state
+         grep -qx "${pkg}" "${GAME_PKGS_FILE}" 2>/dev/null || echo "${pkg}" >> "${GAME_PKGS_FILE}"
+         if [ "${getCheck("GAME_MODE")}" = "1" ]; then
+           cmd game mode performance "${pkg}" >/dev/null 2>&1 || true
+           dumpsys deviceidle whitelist +"${pkg}" >/dev/null 2>&1 || true
+         fi
+         exit 0`
+      : `if [ -f "${GAME_PKGS_FILE}" ]; then
+           grep -vx "${pkg}" "${GAME_PKGS_FILE}" > "${GAME_PKGS_FILE}.tmp" 2>/dev/null || true
+           mv -f "${GAME_PKGS_FILE}.tmp" "${GAME_PKGS_FILE}" 2>/dev/null || true
+         fi
+         cmd game mode standard "${pkg}" >/dev/null 2>&1 || true
+         exit 0`;
+    await runRoot(script);
+  }
+
+  async function runGameBoost() {
+    if (!state.hasRoot) { showToast("Сначала выдайте Root-права"); return; }
+    const btn = document.getElementById("btnGameBoost");
+    btn.disabled = true;
+    btn.textContent = "Активация игрового буста...";
+    setCheck("GAME_MODE", true);
+    const cfgText = buildConfigText();
+    const gameList = Array.from(state.gamePkgs).join(" ");
+
+    const script = state.hasModule
+      ? `BEFORE_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+cat << 'EOF' > "${CFG_PATH}"
+${cfgText}
+EOF
+chmod 0644 "${CFG_PATH}"
+am kill-all >/dev/null 2>&1 || true
+if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh"; fi
+AFTER_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+DIFF_MB=$(( (AFTER_KB - BEFORE_KB) / 1024 ))
+[ "$DIFF_MB" -lt 0 ] && DIFF_MB=0
+echo "Игровой буст активен! Освобождено ОЗУ: ~\${DIFF_MB} МБ"`
+      : `BEFORE_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+am kill-all >/dev/null 2>&1 || true
+settings put system speed_mode 1 2>/dev/null
+settings put system is_smart_fps 0 2>/dev/null
+settings put system peak_refresh_rate 120 2>/dev/null
+settings put system user_refresh_rate 120 2>/dev/null
+settings put system min_refresh_rate 120 2>/dev/null
+cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true
+[ -w /dev/cpuctl/top-app/cpu.uclamp.min ] && printf '35' > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null || true
+[ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '1' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null || true
+for p in ${gameList}; do
+  cmd game mode performance "$p" >/dev/null 2>&1 || true
+  dumpsys deviceidle whitelist +"$p" >/dev/null 2>&1 || true
+done
+AFTER_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+DIFF_MB=$(( (AFTER_KB - BEFORE_KB) / 1024 ))
+[ "$DIFF_MB" -lt 0 ] && DIFF_MB=0
+echo "Игровой буст активен! Освобождено ОЗУ: ~\${DIFF_MB} МБ"`;
+
+    const res = await runRoot(script);
+    btn.disabled = false;
+    btn.textContent = "Игровой буст сейчас (ОЗУ + Макс. FPS)";
+    const msg = (res.out || res.err || "").trim();
+    document.getElementById("logBox").textContent = msg || "Готово";
+    showToast(res.ok ? (msg || "Игровой буст активен!") : "Ошибка игрового буста");
+    refreshAll();
+  }
+
+  async function compileSelectedGames() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    if (state.gamePkgs.size === 0) {
+      showToast("Сначала выберите игры в «Мои игры для GameManager»");
+      openGamePicker();
+      return;
+    }
+    const btn = document.getElementById("btnGameArt");
+    btn.disabled = true;
+    btn.textContent = "ART компиляция игр...";
+    const targets = Array.from(state.gamePkgs).join(" ");
+    const res = await runRoot(`
+ok=0
+for p in ${targets}; do
+  if cmd package compile -m speed -f "$p" 2>&1; then
+    ok=$((ok + 1))
+  fi
+done
+echo "ART speed для игр завершён: $ok"
+`);
+    btn.disabled = false;
+    btn.textContent = "ART speed для выбранных игр (меньше фризов)";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast(res.ok ? "Игры скомпилированы (ART speed)" : "Ошибка компиляции");
+  }
+
   async function refreshPackages() {
     if (!state.hasRoot) return;
     const res = await runRoot(`
@@ -2167,6 +2374,8 @@ echo "===PATHS==="
 pm list packages -f -u 2>/dev/null | grep -E "(/pangu/|/data/app/)"
 echo "===BG_RESTRICTED==="
 [ -f "${BG_RESTRICTED_FILE}" ] && cat "${BG_RESTRICTED_FILE}" 2>/dev/null
+echo "===GAMES==="
+[ -f "${GAME_PKGS_FILE}" ] && cat "${GAME_PKGS_FILE}" 2>/dev/null
 echo "===RUNNING==="
 ps -A -o NAME 2>/dev/null | grep '\.' | cut -d: -f1 | sort -u
 echo "===PROMO==="
@@ -2178,6 +2387,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     state.panguList = [];
     state.dataAppList = [];
     state.bgRestrictedPkgs.clear();
+    state.gamePkgs.clear();
     state.runningProcs.clear();
     let mode = "";
     let promoCount = 0;
@@ -2188,6 +2398,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       if (t === "===ALL===") { mode = "all"; return; }
       if (t === "===PATHS===") { mode = "paths"; return; }
       if (t === "===BG_RESTRICTED===") { mode = "bg"; return; }
+      if (t === "===GAMES===") { mode = "games"; return; }
       if (t === "===RUNNING===") { mode = "run"; return; }
       if (t === "===PROMO===") { mode = "promo"; return; }
       if (!t) return;
@@ -2195,6 +2406,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       if (mode === "active") state.activePkgs.add(t);
       else if (mode === "all") state.allUserPkgs.add(t);
       else if (mode === "bg") state.bgRestrictedPkgs.add(t);
+      else if (mode === "games") state.gamePkgs.add(t);
       else if (mode === "run") state.runningProcs.add(t);
       else if (mode === "paths") {
         const raw = t.startsWith("package:") ? t.slice(8) : t;
@@ -2213,6 +2425,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     state.panguList.sort((a, b) => a.pkg.localeCompare(b.pkg));
     state.dataAppList.sort((a, b) => a.pkg.localeCompare(b.pkg));
     packagesLoaded = true;
+    updateGameCountLabel();
     document.getElementById("promoCacheDesc").textContent = promoCount > 0
       ? `Найдено объектов в промо-папках /data/miui/app: ${promoCount}. Можно безопасно очистить.`
       : `Промо-папки /data/miui/app уже пусты.`;
@@ -2488,6 +2701,11 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("DEBLOAT_TELEMETRY", (map["DEBLOAT_TELEMETRY"] ?? "1") === "1");
     setCheck("DISABLE_APP_PRELOAD", (map["DISABLE_APP_PRELOAD"] ?? "1") === "1");
     setCheck("CACHED_APPS_FREEZER", map["CACHED_APPS_FREEZER"] === "1");
+    setCheck("GAME_MODE", map["GAME_MODE"] === "1");
+    if (map["__GAME_PKGS"] !== undefined) {
+      state.gamePkgs = new Set(map["__GAME_PKGS"].split(",").filter(Boolean));
+      updateGameCountLabel();
+    }
 
     updateValueLabels();
   }
@@ -2507,6 +2725,11 @@ if [ -d "${MOD_DIR}" ]; then
   [ -f "${CFG_PATH}" ] && grep -E "^[A-Z0-9_]+=" "${CFG_PATH}"
 else
   echo "__HAS_MOD=0"
+fi
+if [ -f "${GAME_PKGS_FILE}" ]; then
+  echo "__GAME_PKGS=$(tr '\\n' ',' < "${GAME_PKGS_FILE}" 2>/dev/null)"
+else
+  echo "__GAME_PKGS="
 fi
 TEMP_RAW=$(cat /sys/class/power_supply/battery/temp 2>/dev/null)
 [ -n "$TEMP_RAW" ] && echo "__TEMP=$((TEMP_RAW / 10)).$((TEMP_RAW % 10)) °C"
@@ -2594,7 +2817,8 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "AUTO_FSTRIM=" + getCheck("AUTO_FSTRIM"),
       "DEBLOAT_TELEMETRY=" + getCheck("DEBLOAT_TELEMETRY"),
       "DISABLE_APP_PRELOAD=" + getCheck("DISABLE_APP_PRELOAD"),
-      "CACHED_APPS_FREEZER=" + getCheck("CACHED_APPS_FREEZER")
+      "CACHED_APPS_FREEZER=" + getCheck("CACHED_APPS_FREEZER"),
+      "GAME_MODE=" + getCheck("GAME_MODE")
     ].join("\n");
   }
 
@@ -2603,6 +2827,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
     const btn = document.getElementById("fabApply");
     btn.disabled = true;
     const cfgText = buildConfigText();
+    const isGame = getCheck("GAME_MODE") === "1";
     let script = state.hasModule
       ? `cat << 'EOF' > "${CFG_PATH}"
 ${cfgText}
@@ -2616,14 +2841,21 @@ elif [ "${state.UI_RENDER_LEVEL}" = "balanced" ]; then settings put system devic
 elif [ "${state.UI_RENDER_LEVEL}" = "flagship" ]; then settings put system deviceLevelList "v:1,c:3,g:3"
 else settings delete system deviceLevelList; fi
 [ "${state.HOME_ANIM_RATE}" != "keep" ] && settings put system miui_home_animation_rate ${state.HOME_ANIM_RATE}
-if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ]; then
+if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]; then
   settings put system is_smart_fps 0
   settings put system peak_refresh_rate 120
   settings put system user_refresh_rate 120
-  [ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] && settings put system min_refresh_rate 120 || settings delete system min_refresh_rate
+  ([ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]) && settings put system min_refresh_rate 120 || settings delete system min_refresh_rate
 else
   settings delete system is_smart_fps
   settings delete system min_refresh_rate
+fi
+if [ "${getCheck("GAME_MODE")}" = "1" ]; then
+  settings put system speed_mode 1
+  cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true
+else
+  settings delete system speed_mode
+  cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
 fi
 if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
   settings put global window_animation_scale ${state.ANIMATION_SCALE}

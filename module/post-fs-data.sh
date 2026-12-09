@@ -6,6 +6,7 @@ SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 OPTIMIZE_POCO_LAUNCHER=1
 DISABLE_APP_PRELOAD=1
+GAME_MODE=0
 
 [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
 
@@ -62,4 +63,16 @@ if [ "$DISABLE_APP_PRELOAD" = "1" ]; then
   $RP persist.sys.performance.appLaunchPreload.enable false 2>/dev/null
   $RP persist.sys.spc.proc_restart_enable false 2>/dev/null
   $RP persist.sys.app_dexfile_preload.enable false 2>/dev/null
+fi
+
+if [ "$GAME_MODE" = "1" ]; then
+  # Игровой профиль: ADPF, TurboSched, RenderThread boost, низкая задержка тача и Qualcomm Game Tuning
+  $RP debug.sf.latch_unsignaled 1 2>/dev/null
+  $RP debug.sf.disable_backpressure 1 2>/dev/null
+  $RP debug.sf.enable_adpf_cpu_hint true 2>/dev/null
+  $RP debug.hwui.use_hint_manager true 2>/dev/null
+  $RP persist.sys.enable_low_latency_touch 1 2>/dev/null
+  $RP persist.sys.perf.topAppRenderThreadBoost.enable true 2>/dev/null
+  $RP persist.sys.turbosched.enable true 2>/dev/null
+  $RP persist.vendor.qti.games.gt.prof 1 2>/dev/null
 fi
