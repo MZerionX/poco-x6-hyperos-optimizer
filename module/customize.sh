@@ -45,13 +45,13 @@ if [ "$BOOTMODE" = "true" ] && [ -f "$APK_PATH" ]; then
   if [ -n "$APK_SIZE" ]; then
     if pm install -r -d -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
       mkdir -p "$STATE_DIR"
-      printf '113' > "$STATE_DIR/app_installed"
+      printf '114' > "$STATE_DIR/app_installed"
       ui_print "- Приложение Poco X6 Optimizer успешно установлено!"
     else
       pm uninstall com.pocox6.hyperos.optimizer >/dev/null 2>&1
       if pm install -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
         mkdir -p "$STATE_DIR"
-        printf '113' > "$STATE_DIR/app_installed"
+        printf '114' > "$STATE_DIR/app_installed"
         ui_print "- Приложение Poco X6 Optimizer переустановлено!"
       else
         ui_print "- Установка приложения завершится автоматически после перезагрузки."

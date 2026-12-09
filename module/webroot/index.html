@@ -1333,8 +1333,7 @@
       options: [
         { val: "keep", label: "Не менять", desc: "Оставить как настроено в рабочем столе" },
         { val: "1", label: "Горизонтально", desc: "Быстрее отклик при перелистывании карточек" },
-        { val: "0", label: "Вертикально (сетка)", desc: "Стандартная 2-колоночная сетка POCO" },
-        { val: "2", label: "Каскад (Stack)", desc: "Стиль карточек iOS (на свежих версиях HyperOS 3/4)" }
+        { val: "0", label: "Вертикально (сетка)", desc: "Стандартная 2-колоночная сетка POCO" }
       ]
     },
     ANIMATION_SCALE: {
@@ -2054,7 +2053,7 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("BYPASS_POWERKEEPER_60HZ", map["BYPASS_POWERKEEPER_60HZ"] === "1");
     state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
     setCheck("OPTIMIZE_POCO_LAUNCHER", (map["OPTIMIZE_POCO_LAUNCHER"] ?? "1") === "1");
-    state.RECENTS_STYLE = map["RECENTS_STYLE"] || "keep";
+    state.RECENTS_STYLE = (map["RECENTS_STYLE"] === "0" || map["RECENTS_STYLE"] === "1") ? map["RECENTS_STYLE"] : "keep";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
     setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
 

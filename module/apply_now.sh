@@ -299,8 +299,8 @@ else
   log_msg "Оптимизация POCO Launcher возвращена к стоку"
 fi
 
-# 4c. Стиль меню «Недавние» (task_stack_view_layout_style)
-if [ "$RECENTS_STYLE" != "keep" ] && [ -n "$RECENTS_STYLE" ]; then
+# 4c. Стиль меню «Недавние» (task_stack_view_layout_style: 0 или 1)
+if [ "$RECENTS_STYLE" = "0" ] || [ "$RECENTS_STYLE" = "1" ]; then
   backup_setting global task_stack_view_layout_style
   prev_recents=$(settings get global task_stack_view_layout_style 2>/dev/null)
   settings put global task_stack_view_layout_style "$RECENTS_STYLE" 2>/dev/null
