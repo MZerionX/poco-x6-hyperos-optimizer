@@ -1025,7 +1025,7 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Авто-отключение базовой рекламы</div>
-            <div class="pref-desc">analytics, msa, daemon, glgm (PowerKeeper не затрагивает)</div>
+            <div class="pref-desc">analytics, msa, glgm (daemon и PowerKeeper не затрагивает)</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
         </div>
@@ -1331,7 +1331,6 @@
     { pkg: "com.miui.analytics", name: "Xiaomi Analytics", desc: "Фоновая телеметрия и сбор данных", cat: "safe" },
     { pkg: "com.miui.msa.global", name: "MSA (Системная реклама)", desc: "Главный рекламный сервис в оболочке", cat: "safe" },
     { pkg: "com.miui.systemAdSolution", name: "System Ad Solution", desc: "Дополнительный модуль рекламы", cat: "safe" },
-    { pkg: "com.miui.daemon", name: "MIUI Daemon", desc: "Фоновый сборщик статистики использования", cat: "safe" },
     { pkg: "com.miui.bugreport", name: "Отчёты об ошибках", desc: "Фоновая отправка баг-репортов", cat: "safe" },
     { pkg: "com.miui.miservice", name: "Сервисы и отзывы", desc: "Приложение обратной связи Xiaomi", cat: "safe" },
     { pkg: "com.miui.hybrid", name: "Quick Apps", desc: "Служба быстрых мини-приложений и рекламы", cat: "safe" },
@@ -1406,6 +1405,7 @@
     { pkg: "com.miui.notes", name: "Заметки Xiaomi", desc: "Встроенные заметки", cat: "xiaomi" },
     { pkg: "com.miui.cleaner", name: "Очистка MIUI", desc: "Плитка «Очистка» в Безопасности", cat: "xiaomi" },
     { pkg: "com.xiaomi.joyose", name: "Joyose (Игровой лимитер)", desc: "⚠️ Управляет нагревом и троттлингом в играх", cat: "xiaomi", care: true },
+    { pkg: "com.miui.daemon", name: "MIUI Daemon (не удалять)", desc: "⚠️ Содержит MiuiPerfService и SysoptService — удаление вызывает нагрев и лаги", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudservice", name: "Mi Cloud", desc: "⚠️ Облачное хранилище Xiaomi", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudbackup", name: "Облачный бэкап Xiaomi", desc: "⚠️ Резервные копии в Mi Cloud", cat: "xiaomi", care: true }
   ];

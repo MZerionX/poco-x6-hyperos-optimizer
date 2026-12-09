@@ -340,10 +340,19 @@ if [ "$TUNE_VM_AND_IO" = "1" ]; then
   log_msg "Тюнинг VM, MGLRU и UFS I/O применён"
 fi
 
-# 9. Безопасная очистка базовой телеметрии и системной рекламы
+# 9. Безопасная очистка базовой телеметрии и системной рекламы (без com.miui.daemon!)
 removed_file="$STATE_DIR/removed_pkgs.txt"
+# Если com.miui.daemon ранее был отключён старой версией модуля — возвращаем его обратно,
+# так как он содержит MiuiPerfService/SysoptService (без него возникает нагрев и лаги)
+if [ -f "$removed_file" ] && grep -qx "com.miui.daemon" "$removed_file" 2>/dev/null; then
+  cmd package install-existing com.miui.daemon >/dev/null 2>&1
+  pm enable com.miui.daemon >/dev/null 2>&1
+  grep -vx "com.miui.daemon" "$removed_file" > "${removed_file}.tmp" 2>/dev/null && mv "${removed_file}.tmp" "$removed_file"
+  log_msg "Автовосстановлен com.miui.daemon (для предотвращения нагрева и лагов)"
+fi
+
 if [ "$DEBLOAT_TELEMETRY" = "1" ]; then
-  for pkg in com.miui.analytics com.miui.msa.global com.miui.daemon com.xiaomi.glgm; do
+  for pkg in com.miui.analytics com.miui.msa.global com.xiaomi.glgm; do
     if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
       if pm uninstall -k --user 0 "$pkg" >/dev/null 2>&1; then
         if ! grep -qx "$pkg" "$removed_file" 2>/dev/null; then
