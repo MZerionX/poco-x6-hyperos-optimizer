@@ -387,7 +387,8 @@ for critical_pkg in com.miui.daemon com.xiaomi.joyose; do
   if [ -f "$removed_file" ] && grep -qx "$critical_pkg" "$removed_file" 2>/dev/null; then
     cmd package install-existing "$critical_pkg" >/dev/null 2>&1
     pm enable "$critical_pkg" >/dev/null 2>&1
-    grep -vx "$critical_pkg" "$removed_file" > "${removed_file}.tmp" 2>/dev/null && mv "${removed_file}.tmp" "$removed_file"
+    grep -vx "$critical_pkg" "$removed_file" > "${removed_file}.tmp" 2>/dev/null || true
+    mv -f "${removed_file}.tmp" "$removed_file" 2>/dev/null || true
     log_msg "Автовосстановлен $critical_pkg (для стабильного FPS и предотвращения лагов)"
   fi
 done

@@ -2236,16 +2236,22 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
          cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
          am set-standby-bucket "${pkg}" restricted >/dev/null 2>&1
          am force-stop "${pkg}" >/dev/null 2>&1
-         grep -qx "${pkg}" "${BG_RESTRICTED_FILE}" 2>/dev/null || echo "${pkg}" >> "${BG_RESTRICTED_FILE}"`
+         grep -qx "${pkg}" "${BG_RESTRICTED_FILE}" 2>/dev/null || echo "${pkg}" >> "${BG_RESTRICTED_FILE}"
+         exit 0`
       : `cmd appops set "${pkg}" RUN_IN_BACKGROUND allow >/dev/null 2>&1
          cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
          am set-standby-bucket "${pkg}" active >/dev/null 2>&1
-         [ -f "${BG_RESTRICTED_FILE}" ] && grep -vx "${pkg}" "${BG_RESTRICTED_FILE}" > "${BG_RESTRICTED_FILE}.tmp" 2>/dev/null && mv "${BG_RESTRICTED_FILE}.tmp" "${BG_RESTRICTED_FILE}"`;
+         if [ -f "${BG_RESTRICTED_FILE}" ]; then
+           grep -vx "${pkg}" "${BG_RESTRICTED_FILE}" > "${BG_RESTRICTED_FILE}.tmp" 2>/dev/null || true
+           mv -f "${BG_RESTRICTED_FILE}.tmp" "${BG_RESTRICTED_FILE}" 2>/dev/null || true
+         fi
+         exit 0`;
     const res = await runRoot(script);
     if (res.ok) {
       showToast(restrictNow ? "Фон запрещён и процесс остановлен" : "Фоновая работа разрешена");
     } else {
       showToast("Ошибка операции");
+      document.getElementById("logBox").textContent = res.out || res.err || "Ошибка";
       await refreshPackages();
     }
   }
@@ -2283,18 +2289,46 @@ echo "Фоновые ограничения сброшены"
 
     let script = removeNow
       ? `mkdir -p /data/adb/poco_x6_smooth_state
-         if pm uninstall -k --user 0 "${pkg}" >/dev/null 2>&1; then
+         OUT=$(pm uninstall -k --user 0 "${pkg}" 2>&1)
+         RC=$?
+         if [ "$RC" -eq 0 ]; then
            grep -qx "${pkg}" "${REMOVED_FILE}" 2>/dev/null || echo "${pkg}" >> "${REMOVED_FILE}"
-         else exit 1; fi`
-      : `if cmd package install-existing "${pkg}" >/dev/null 2>&1; then
-           [ -f "${REMOVED_FILE}" ] && grep -vx "${pkg}" "${REMOVED_FILE}" > "${REMOVED_FILE}.tmp" 2>/dev/null && mv "${REMOVED_FILE}.tmp" "${REMOVED_FILE}"
-         else exit 1; fi`;
+           echo "$OUT"
+           exit 0
+         else
+           echo "$OUT"
+           exit 1
+         fi`
+      : `OUT=$(cmd package install-existing --user 0 "${pkg}" 2>&1)
+         RC=$?
+         if [ "$RC" -ne 0 ]; then
+           OUT=$(cmd package install-existing "${pkg}" 2>&1)
+           RC=$?
+         fi
+         if [ "$RC" -ne 0 ]; then
+           OUT=$(pm install-existing "${pkg}" 2>&1)
+           RC=$?
+         fi
+         if [ "$RC" -eq 0 ] || pm list packages --user 0 "${pkg}" 2>/dev/null | grep -qx "package:${pkg}"; then
+           pm enable "${pkg}" >/dev/null 2>&1 || true
+           if [ -f "${REMOVED_FILE}" ]; then
+             grep -vx "${pkg}" "${REMOVED_FILE}" > "${REMOVED_FILE}.tmp" 2>/dev/null || true
+             mv -f "${REMOVED_FILE}.tmp" "${REMOVED_FILE}" 2>/dev/null || true
+           fi
+           echo "$OUT"
+           exit 0
+         else
+           echo "$OUT"
+           exit 1
+         fi`;
 
     const res = await runRoot(script);
     if (res.ok) {
       showToast(removeNow ? "Пакет отключён" : "Пакет восстановлен");
     } else {
-      showToast("Ошибка операции");
+      const msg = (res.out || res.err || "").trim();
+      document.getElementById("logBox").textContent = msg || "Ошибка операции";
+      showToast(msg ? ("Ошибка: " + msg.slice(0, 60)) : "Ошибка операции");
       await refreshPackages();
     }
   }
@@ -2642,14 +2676,14 @@ echo "POCO Launcher оптимизирован и перезапущен!"
     btn.disabled = true;
     btn.textContent = "Оптимизация (10–20 сек)...";
     const res = await runRoot(`
-rm -rf /data/user/0/com.mi.android.globallauncher/cache/* 2>/dev/null
-rm -rf /data/user/0/com.mi.android.globallauncher/code_cache/* 2>/dev/null
-cmd package compile -m speed -f com.android.systemui 2>&1
-cmd package compile -m speed -f com.mi.android.globallauncher 2>&1
+rm -rf /data/user/0/com.mi.android.globallauncher/cache/* 2>/dev/null || true
+rm -rf /data/user/0/com.mi.android.globallauncher/code_cache/* 2>/dev/null || true
+cmd package compile -m speed -f com.android.systemui 2>&1 || true
+cmd package compile -m speed -f com.mi.android.globallauncher 2>&1 || true
 cmd package compile -m speed -f com.miui.systemui.plugin 2>/dev/null || true
 cmd package compile -m speed -f com.miui.miwallpaper 2>/dev/null || true
-fstrim -v /data 2>&1
-fstrim -v /cache 2>&1
+fstrim -v /data 2>&1 || true
+fstrim -v /cache 2>&1 || true
 echo "Готово!"
 `);
     btn.disabled = false;
@@ -2670,11 +2704,33 @@ echo "Готово!"
         const btn = document.getElementById("btnAllArt");
         btn.disabled = true;
         btn.textContent = "Компиляция...";
-        const res = await runRoot("cmd package compile -m speed-profile -a 2>&1 && echo 'Готово!'");
+        const res = await runRoot(`
+OUT=$(cmd package compile -m speed-profile -a 2>&1)
+RC=$?
+if [ "$RC" -eq 0 ]; then
+  echo "$OUT"
+  echo "Готово!"
+  exit 0
+fi
+echo "Общий вызов (-a) вернул код $RC ($OUT), выполняю поштучную компиляцию..."
+ok=0
+skip=0
+for p in $(pm list packages --user 0 2>/dev/null | sed 's/^package://'); do
+  [ -z "$p" ] && continue
+  if cmd package compile -m speed-profile "$p" >/dev/null 2>&1; then
+    ok=$((ok + 1))
+  else
+    skip=$((skip + 1))
+  fi
+done
+echo "Готово! Скомпилировано: $ok, пропущено (оверлеи/без DEX): $skip"
+[ "$ok" -gt 0 ] && exit 0 || exit 1
+`);
         btn.disabled = false;
         btn.textContent = "Скомпилировать ВСЕ приложения (speed-profile)";
-        document.getElementById("logBox").textContent = res.out || res.err;
-        showToast(res.ok ? "Приложения скомпилированы" : "Ошибка");
+        const msg = (res.out || res.err || "").trim();
+        document.getElementById("logBox").textContent = msg || "Нет вывода";
+        showToast(res.ok ? "Приложения скомпилированы" : ("Ошибка: " + msg.slice(0, 60)));
       }
     );
   }
