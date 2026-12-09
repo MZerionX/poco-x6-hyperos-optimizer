@@ -931,7 +931,7 @@
         <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
           <div class="pref-text">
             <div class="pref-title">Масштаб системных анимаций</div>
-            <div class="pref-desc">0.85x сохраняет мягкость, 0.5x ускоряет отклик вдвое</div>
+            <div class="pref-desc">0.25x–0.45x для максимальной резкости, 0.75x–0.85x для мягкости</div>
           </div>
           <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span> ›</div>
         </div>
@@ -1293,6 +1293,11 @@
       title: "Масштаб системных анимаций",
       sub: "Влияет на окна, переходы и аниматор Android",
       options: [
+        { val: "0.25", label: "0.25x (ультра-быстро)", desc: "Максимальная скорость окон и переходов" },
+        { val: "0.3", label: "0.3x", desc: "Почти мгновенные анимации" },
+        { val: "0.35", label: "0.35x", desc: "Резкий отклик с лёгким переходом" },
+        { val: "0.4", label: "0.4x", desc: "Быстрее 0.5x без обрыва кадров" },
+        { val: "0.45", label: "0.45x", desc: "Ускоренный и аккуратный переход" },
         { val: "0.5", label: "0.5x (очень быстро)", desc: "Ускоряет интерфейс вдвое" },
         { val: "0.75", label: "0.75x (рекомендуется)", desc: "Быстро и достаточно плавно" },
         { val: "0.85", label: "0.85x (плавно)", desc: "Мягкие анимации без затянутости" },
