@@ -57,6 +57,7 @@ HOME_ANIM_RATE=1
 OPTIMIZE_POCO_LAUNCHER=1
 RECENTS_STYLE=keep
 ANIMATION_SCALE=0.75
+BLUR_MODE=""
 DISABLE_WINDOW_BLURS=1
 UI_RENDER_LEVEL=light
 ENABLE_120HZ_TWEAK=1
@@ -272,15 +273,49 @@ else
   restore_one_setting system thermal_limit_refresh_rate
 fi
 
-# 2. Размытие окон
-backup_setting global disable_window_blurs
-if [ "$DISABLE_WINDOW_BLURS" = "1" ]; then
-  settings put global disable_window_blurs 1 2>/dev/null
-  log_msg "Размытие окон отключено (disable_window_blurs=1)"
-else
-  settings put global disable_window_blurs 0 2>/dev/null
-  log_msg "Размытие окон включено (disable_window_blurs=0)"
+# 2. Режим размытия (Blur): lite (оптимизированный), off (отключён), stock (сток)
+if [ -z "$BLUR_MODE" ]; then
+  [ "$DISABLE_WINDOW_BLURS" = "1" ] && BLUR_MODE="off" || BLUR_MODE="stock"
 fi
+backup_setting global disable_window_blurs
+backup_setting system background_blur_enable
+RP_BIN=""
+if command -v resetprop >/dev/null 2>&1; then
+  RP_BIN="resetprop"
+elif [ -x /data/adb/magisk/magisk ]; then
+  RP_BIN="/data/adb/magisk/magisk resetprop"
+fi
+case "$BLUR_MODE" in
+  off)
+    settings put global disable_window_blurs 1 >/dev/null 2>&1
+    settings put system background_blur_enable 0 >/dev/null 2>&1
+    if [ -n "$RP_BIN" ]; then
+      $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
+      $RP_BIN -n persist.sys.sf.disable_blurs true 2>/dev/null || true
+      $RP_BIN -n persist.sys.background_blur_supported false 2>/dev/null || true
+      $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+    fi
+    log_msg "Размытие полностью отключено (BLUR_MODE=off)"
+    ;;
+  lite)
+    settings put global disable_window_blurs 0 >/dev/null 2>&1
+    settings put system background_blur_enable 1 >/dev/null 2>&1
+    if [ -n "$RP_BIN" ]; then
+      $RP_BIN -n ro.sf.blurs_are_expensive 1 2>/dev/null || true
+      $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
+      $RP_BIN -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
+      $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+      $RP_BIN -n persist.sys.sf.disable_blurs false 2>/dev/null || true
+      $RP_BIN -n persist.sys.background_blur_supported true 2>/dev/null || true
+    fi
+    log_msg "Размытие оптимизировано (BLUR_MODE=lite: без шума, appLaunch-блюра и тяжёлых текстур)"
+    ;;
+  *)
+    restore_one_setting global disable_window_blurs
+    restore_one_setting system background_blur_enable
+    log_msg "Размытие возвращено к стоку (BLUR_MODE=stock)"
+    ;;
+esac
 
 # 3. Уровень эффектов оболочки HyperOS
 backup_setting system deviceLevelList

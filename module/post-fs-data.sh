@@ -6,6 +6,8 @@ SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 OPTIMIZE_POCO_LAUNCHER=1
 DISABLE_APP_PRELOAD=1
+BLUR_MODE=""
+DISABLE_WINDOW_BLURS=0
 GAME_MODE=0
 
 [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
@@ -51,6 +53,29 @@ esac
 if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
   $RP persist.sys.miui_animator_sched.sched_threads 3 2>/dev/null
 fi
+
+if [ -z "$BLUR_MODE" ]; then
+  [ "$DISABLE_WINDOW_BLURS" = "1" ] && BLUR_MODE="off" || BLUR_MODE="stock"
+fi
+case "$BLUR_MODE" in
+  lite)
+    $RP -n ro.sf.blurs_are_expensive 1 2>/dev/null || $RP ro.sf.blurs_are_expensive 1 2>/dev/null
+    $RP -n ro.launcher.blur.appLaunch 0 2>/dev/null || $RP ro.launcher.blur.appLaunch 0 2>/dev/null
+    $RP -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
+    $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+    $RP -n persist.sys.sf.disable_blurs false 2>/dev/null || true
+    $RP -n persist.sys.background_blur_supported true 2>/dev/null || true
+    ;;
+  off)
+    $RP -n ro.surface_flinger.supports_background_blur 0 2>/dev/null || $RP ro.surface_flinger.supports_background_blur 0 2>/dev/null
+    $RP -n ro.sf.blurs_are_expensive 1 2>/dev/null || $RP ro.sf.blurs_are_expensive 1 2>/dev/null
+    $RP -n ro.launcher.blur.appLaunch 0 2>/dev/null || $RP ro.launcher.blur.appLaunch 0 2>/dev/null
+    $RP -n ro.miui.has_real_blur 0 2>/dev/null || $RP ro.miui.has_real_blur 0 2>/dev/null
+    $RP -n persist.sys.sf.disable_blurs true 2>/dev/null || true
+    $RP -n persist.sys.background_blur_supported false 2>/dev/null || true
+    $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+    ;;
+esac
 
 if [ "$DISABLE_APP_PRELOAD" = "1" ]; then
   # Отключение фоновой предзагрузки HyperOS (Preload / Precache / Prestart)

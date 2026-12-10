@@ -1022,12 +1022,14 @@
 
       <div class="small-title">Экран 120 Гц и эффекты</div>
       <div class="miuix-card">
-        <div class="pref-row">
+        <div class="pref-row clickable" onclick="openPicker('BLUR_MODE')">
           <div class="pref-text">
-            <div class="pref-title">Отключить размытие окон</div>
-            <div class="pref-desc">Разгружает GPU в шторке и меню, повышает стабильность FPS</div>
+            <div class="pref-title">Режим размытия (Blur)</div>
+            <div class="pref-desc">Оптимизация (лёгкий блюр без нагрева GPU), полное отключение или сток</div>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="DISABLE_WINDOW_BLURS" /><span class="miuix-track"></span></label>
+          <div class="pref-value"><span id="val_BLUR_MODE">Оптимизирован</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
@@ -1579,6 +1581,15 @@
   };
 
   const PICKER_META = {
+    BLUR_MODE: {
+      title: "Режим размытия (Blur)",
+      sub: "Полностью применяется через post-fs-data.sh после перезагрузки",
+      options: [
+        { val: "lite", label: "Оптимизирован (Лёгкий)", desc: "Сохраняет блюр шторки и меню, но отключает шум, appLaunch-блюр и тяжёлые текстуры (меньше нагрев GPU)" },
+        { val: "off", label: "Отключён (Макс. холод / FPS)", desc: "Полностью отключает размытие окон и SurfaceFlinger blur" },
+        { val: "stock", label: "Сток (Полный)", desc: "Стандартное размытие HyperOS без изменений" }
+      ]
+    },
     HWUI_RENDERER: {
       title: "Графический движок HWUI",
       sub: "Применяется через post-fs-data.sh после перезагрузки",
@@ -1734,6 +1745,7 @@
     ANIMATION_SCALE: "0.75",
     HOME_ANIM_RATE: "1",
     RECENTS_STYLE: "keep",
+    BLUR_MODE: "lite",
     HWUI_RENDERER: "skiagl",
     PHANTOM_PROCESS_LIMIT: "128",
     CPU_GOVERNOR: "stock",
@@ -2039,7 +2051,7 @@
       state.HOME_ANIM_RATE = "2";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.35";
-      setCheck("DISABLE_WINDOW_BLURS", true);
+      state.BLUR_MODE = "off";
       state.UI_RENDER_LEVEL = "light";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2062,7 +2074,7 @@
       state.HOME_ANIM_RATE = "0";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.85";
-      setCheck("DISABLE_WINDOW_BLURS", false);
+      state.BLUR_MODE = "lite";
       state.UI_RENDER_LEVEL = "balanced";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2086,7 +2098,7 @@
       state.HOME_ANIM_RATE = "1";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.75";
-      setCheck("DISABLE_WINDOW_BLURS", true);
+      state.BLUR_MODE = "lite";
       state.UI_RENDER_LEVEL = "light";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2111,7 +2123,7 @@
       setCheck("OPTIMIZE_POCO_LAUNCHER", false);
       state.RECENTS_STYLE = "keep";
       state.ANIMATION_SCALE = "1.0";
-      setCheck("DISABLE_WINDOW_BLURS", false);
+      state.BLUR_MODE = "stock";
       state.UI_RENDER_LEVEL = "stock";
       setCheck("ENABLE_120HZ_TWEAK", false);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2818,7 +2830,7 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("OPTIMIZE_POCO_LAUNCHER", (map["OPTIMIZE_POCO_LAUNCHER"] ?? "1") === "1");
     state.RECENTS_STYLE = (map["RECENTS_STYLE"] === "0" || map["RECENTS_STYLE"] === "1") ? map["RECENTS_STYLE"] : "keep";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
-    setCheck("DISABLE_WINDOW_BLURS", (map["DISABLE_WINDOW_BLURS"] ?? (map["__BLUR"] === "1" ? "1" : "0")) === "1");
+    state.BLUR_MODE = map["BLUR_MODE"] || (map["DISABLE_WINDOW_BLURS"] === "1" || map["__BLUR"] === "1" ? "off" : "lite");
 
     let renderGuess = map["UI_RENDER_LEVEL"];
     if (!renderGuess) {
@@ -2945,7 +2957,8 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "OPTIMIZE_POCO_LAUNCHER=" + getCheck("OPTIMIZE_POCO_LAUNCHER"),
       "RECENTS_STYLE=" + state.RECENTS_STYLE,
       "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
-      "DISABLE_WINDOW_BLURS=" + getCheck("DISABLE_WINDOW_BLURS"),
+      "BLUR_MODE=" + state.BLUR_MODE,
+      "DISABLE_WINDOW_BLURS=" + (state.BLUR_MODE === "off" ? "1" : "0"),
       "UI_RENDER_LEVEL=" + state.UI_RENDER_LEVEL,
       "ENABLE_120HZ_TWEAK=" + getCheck("ENABLE_120HZ_TWEAK"),
       "FORCE_MIN_120HZ=" + getCheck("FORCE_MIN_120HZ"),
@@ -2973,7 +2986,7 @@ EOF
 chmod 0644 "${CFG_PATH}"
 if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh"; else sh "${MOD_DIR}/service.sh"; fi
 echo "Настройки сохранены и применены."`
-      : `settings put global disable_window_blurs ${getCheck("DISABLE_WINDOW_BLURS")}
+      : `if [ "${state.BLUR_MODE}" = "off" ]; then settings put global disable_window_blurs 1; settings put system background_blur_enable 0; elif [ "${state.BLUR_MODE}" = "lite" ]; then settings put global disable_window_blurs 0; settings put system background_blur_enable 1; else settings delete global disable_window_blurs; fi
 if [ "${state.UI_RENDER_LEVEL}" = "light" ]; then settings put system deviceLevelList "v:1,c:1,g:1"
 elif [ "${state.UI_RENDER_LEVEL}" = "balanced" ]; then settings put system deviceLevelList "v:1,c:2,g:2"
 elif [ "${state.UI_RENDER_LEVEL}" = "flagship" ]; then settings put system deviceLevelList "v:1,c:3,g:3"
