@@ -58,6 +58,9 @@ OPTIMIZE_POCO_LAUNCHER=1
 RECENTS_STYLE=keep
 ANIMATION_SCALE=0.75
 BLUR_MODE=""
+BLUR_SF_EXPENSIVE=""
+BLUR_NO_APPLAUNCH=""
+BLUR_NO_NOISE_TEX=""
 DISABLE_WINDOW_BLURS=1
 UI_RENDER_LEVEL=light
 ENABLE_120HZ_TWEAK=1
@@ -273,10 +276,14 @@ else
   restore_one_setting system thermal_limit_refresh_rate
 fi
 
-# 2. Режим размытия (Blur): lite (оптимизированный), off (отключён), stock (сток)
+# 2. Режим размытия (Blur) и тонкие настройки эффектов
 if [ -z "$BLUR_MODE" ]; then
   [ "$DISABLE_WINDOW_BLURS" = "1" ] && BLUR_MODE="off" || BLUR_MODE="stock"
 fi
+[ -z "$BLUR_SF_EXPENSIVE" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_SF_EXPENSIVE=0 || BLUR_SF_EXPENSIVE=1; }
+[ -z "$BLUR_NO_APPLAUNCH" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_NO_APPLAUNCH=0 || BLUR_NO_APPLAUNCH=1; }
+[ -z "$BLUR_NO_NOISE_TEX" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_NO_NOISE_TEX=0 || BLUR_NO_NOISE_TEX=1; }
+
 backup_setting global disable_window_blurs
 backup_setting system background_blur_enable
 RP_BIN=""
@@ -290,10 +297,8 @@ case "$BLUR_MODE" in
     settings put global disable_window_blurs 1 >/dev/null 2>&1
     settings put system background_blur_enable 0 >/dev/null 2>&1
     if [ -n "$RP_BIN" ]; then
-      $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
       $RP_BIN -n persist.sys.sf.disable_blurs true 2>/dev/null || true
       $RP_BIN -n persist.sys.background_blur_supported false 2>/dev/null || true
-      $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
     fi
     log_msg "Размытие полностью отключено (BLUR_MODE=off)"
     ;;
@@ -301,14 +306,10 @@ case "$BLUR_MODE" in
     settings put global disable_window_blurs 0 >/dev/null 2>&1
     settings put system background_blur_enable 1 >/dev/null 2>&1
     if [ -n "$RP_BIN" ]; then
-      $RP_BIN -n ro.sf.blurs_are_expensive 1 2>/dev/null || true
-      $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
-      $RP_BIN -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
-      $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
       $RP_BIN -n persist.sys.sf.disable_blurs false 2>/dev/null || true
       $RP_BIN -n persist.sys.background_blur_supported true 2>/dev/null || true
     fi
-    log_msg "Размытие оптимизировано (BLUR_MODE=lite: без шума, appLaunch-блюра и тяжёлых текстур)"
+    log_msg "Размытие оптимизировано (BLUR_MODE=lite)"
     ;;
   *)
     restore_one_setting global disable_window_blurs
@@ -316,6 +317,19 @@ case "$BLUR_MODE" in
     log_msg "Размытие возвращено к стоку (BLUR_MODE=stock)"
     ;;
 esac
+
+if [ -n "$RP_BIN" ]; then
+  if [ "$BLUR_SF_EXPENSIVE" = "1" ]; then
+    $RP_BIN -n ro.sf.blurs_are_expensive 1 2>/dev/null || true
+  fi
+  if [ "$BLUR_NO_APPLAUNCH" = "1" ]; then
+    $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
+  fi
+  if [ "$BLUR_NO_NOISE_TEX" = "1" ]; then
+    $RP_BIN -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
+    $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+  fi
+fi
 
 # 3. Уровень эффектов оболочки HyperOS
 backup_setting system deviceLevelList

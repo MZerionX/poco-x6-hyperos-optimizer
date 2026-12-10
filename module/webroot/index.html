@@ -1020,28 +1020,8 @@
         </div>
       </div>
 
-      <div class="small-title">Экран 120 Гц и эффекты</div>
+      <div class="small-title">Экран 120 Гц</div>
       <div class="miuix-card">
-        <div class="pref-row clickable" onclick="openPicker('BLUR_MODE')">
-          <div class="pref-text">
-            <div class="pref-title">Режим размытия (Blur)</div>
-            <div class="pref-desc">Оптимизация (лёгкий блюр без нагрева GPU), полное отключение или сток</div>
-          </div>
-          <div class="pref-value"><span id="val_BLUR_MODE">Оптимизирован</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
-        </div>
-
-        <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
-          <div class="pref-text">
-            <div class="pref-title">Уровень эффектов оболочки</div>
-            <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
-          </div>
-          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
-        </div>
-
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Стабильные 120 Гц (без сброса до 60)</div>
@@ -1064,6 +1044,53 @@
             <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+
+      <div class="small-title">Размытие (Blur) и эффекты</div>
+      <div class="miuix-card">
+        <div class="pref-row clickable" onclick="openPicker('BLUR_MODE')">
+          <div class="pref-text">
+            <div class="pref-title">Общий режим размытия</div>
+            <div class="pref-desc">Лёгкий блюр без нагрева GPU, полное отключение или сток</div>
+          </div>
+          <div class="pref-value"><span id="val_BLUR_MODE">Оптимизирован</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Облегчённый блюр SurfaceFlinger</div>
+            <div class="pref-desc">ro.sf.blurs_are_expensive=1 — снижает нагрузку на GPU при отрисовке размытия</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BLUR_SF_EXPENSIVE" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Убрать блюр при запуске приложений</div>
+            <div class="pref-desc">ro.launcher.blur.appLaunch=0 — убирает рывки и нагрев при открытии иконок</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_APPLAUNCH" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Отключить шум и тяжёлые текстуры</div>
+            <div class="pref-desc">Выключает зернистость матового стекла (blurnoise) и Advanced Textures</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_NOISE_TEX" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
+          <div class="pref-text">
+            <div class="pref-title">Уровень эффектов оболочки</div>
+            <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
+          </div>
+          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
         </div>
       </div>
 
@@ -1990,6 +2017,12 @@
       `;
       btn.onclick = () => {
         state[key] = opt.val;
+        if (key === "BLUR_MODE") {
+          const optOn = opt.val !== "stock";
+          setCheck("BLUR_SF_EXPENSIVE", optOn);
+          setCheck("BLUR_NO_APPLAUNCH", optOn);
+          setCheck("BLUR_NO_NOISE_TEX", optOn);
+        }
         updateValueLabels();
         closePicker();
       };
@@ -2052,6 +2085,9 @@
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.35";
       state.BLUR_MODE = "off";
+      setCheck("BLUR_SF_EXPENSIVE", true);
+      setCheck("BLUR_NO_APPLAUNCH", true);
+      setCheck("BLUR_NO_NOISE_TEX", true);
       state.UI_RENDER_LEVEL = "light";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2075,6 +2111,9 @@
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.85";
       state.BLUR_MODE = "lite";
+      setCheck("BLUR_SF_EXPENSIVE", true);
+      setCheck("BLUR_NO_APPLAUNCH", true);
+      setCheck("BLUR_NO_NOISE_TEX", true);
       state.UI_RENDER_LEVEL = "balanced";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2099,6 +2138,9 @@
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.75";
       state.BLUR_MODE = "lite";
+      setCheck("BLUR_SF_EXPENSIVE", true);
+      setCheck("BLUR_NO_APPLAUNCH", true);
+      setCheck("BLUR_NO_NOISE_TEX", true);
       state.UI_RENDER_LEVEL = "light";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2124,6 +2166,9 @@
       state.RECENTS_STYLE = "keep";
       state.ANIMATION_SCALE = "1.0";
       state.BLUR_MODE = "stock";
+      setCheck("BLUR_SF_EXPENSIVE", false);
+      setCheck("BLUR_NO_APPLAUNCH", false);
+      setCheck("BLUR_NO_NOISE_TEX", false);
       state.UI_RENDER_LEVEL = "stock";
       setCheck("ENABLE_120HZ_TWEAK", false);
       setCheck("FORCE_MIN_120HZ", false);
@@ -2831,6 +2876,10 @@ echo "Восстановлено пакетов: $cnt"
     state.RECENTS_STYLE = (map["RECENTS_STYLE"] === "0" || map["RECENTS_STYLE"] === "1") ? map["RECENTS_STYLE"] : "keep";
     state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
     state.BLUR_MODE = map["BLUR_MODE"] || (map["DISABLE_WINDOW_BLURS"] === "1" || map["__BLUR"] === "1" ? "off" : "lite");
+    const blurOptDefault = state.BLUR_MODE === "stock" ? "0" : "1";
+    setCheck("BLUR_SF_EXPENSIVE", (map["BLUR_SF_EXPENSIVE"] ?? blurOptDefault) === "1");
+    setCheck("BLUR_NO_APPLAUNCH", (map["BLUR_NO_APPLAUNCH"] ?? blurOptDefault) === "1");
+    setCheck("BLUR_NO_NOISE_TEX", (map["BLUR_NO_NOISE_TEX"] ?? blurOptDefault) === "1");
 
     let renderGuess = map["UI_RENDER_LEVEL"];
     if (!renderGuess) {
@@ -2958,6 +3007,9 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "RECENTS_STYLE=" + state.RECENTS_STYLE,
       "ANIMATION_SCALE=" + state.ANIMATION_SCALE,
       "BLUR_MODE=" + state.BLUR_MODE,
+      "BLUR_SF_EXPENSIVE=" + getCheck("BLUR_SF_EXPENSIVE"),
+      "BLUR_NO_APPLAUNCH=" + getCheck("BLUR_NO_APPLAUNCH"),
+      "BLUR_NO_NOISE_TEX=" + getCheck("BLUR_NO_NOISE_TEX"),
       "DISABLE_WINDOW_BLURS=" + (state.BLUR_MODE === "off" ? "1" : "0"),
       "UI_RENDER_LEVEL=" + state.UI_RENDER_LEVEL,
       "ENABLE_120HZ_TWEAK=" + getCheck("ENABLE_120HZ_TWEAK"),

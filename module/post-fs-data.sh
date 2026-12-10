@@ -7,6 +7,9 @@ HWUI_RENDERER=skiagl
 OPTIMIZE_POCO_LAUNCHER=1
 DISABLE_APP_PRELOAD=1
 BLUR_MODE=""
+BLUR_SF_EXPENSIVE=""
+BLUR_NO_APPLAUNCH=""
+BLUR_NO_NOISE_TEX=""
 DISABLE_WINDOW_BLURS=0
 GAME_MODE=0
 
@@ -57,25 +60,33 @@ fi
 if [ -z "$BLUR_MODE" ]; then
   [ "$DISABLE_WINDOW_BLURS" = "1" ] && BLUR_MODE="off" || BLUR_MODE="stock"
 fi
+[ -z "$BLUR_SF_EXPENSIVE" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_SF_EXPENSIVE=0 || BLUR_SF_EXPENSIVE=1; }
+[ -z "$BLUR_NO_APPLAUNCH" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_NO_APPLAUNCH=0 || BLUR_NO_APPLAUNCH=1; }
+[ -z "$BLUR_NO_NOISE_TEX" ] && { [ "$BLUR_MODE" = "stock" ] && BLUR_NO_NOISE_TEX=0 || BLUR_NO_NOISE_TEX=1; }
+
 case "$BLUR_MODE" in
   lite)
-    $RP -n ro.sf.blurs_are_expensive 1 2>/dev/null || $RP ro.sf.blurs_are_expensive 1 2>/dev/null
-    $RP -n ro.launcher.blur.appLaunch 0 2>/dev/null || $RP ro.launcher.blur.appLaunch 0 2>/dev/null
-    $RP -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
-    $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
     $RP -n persist.sys.sf.disable_blurs false 2>/dev/null || true
     $RP -n persist.sys.background_blur_supported true 2>/dev/null || true
     ;;
   off)
     $RP -n ro.surface_flinger.supports_background_blur 0 2>/dev/null || $RP ro.surface_flinger.supports_background_blur 0 2>/dev/null
-    $RP -n ro.sf.blurs_are_expensive 1 2>/dev/null || $RP ro.sf.blurs_are_expensive 1 2>/dev/null
-    $RP -n ro.launcher.blur.appLaunch 0 2>/dev/null || $RP ro.launcher.blur.appLaunch 0 2>/dev/null
     $RP -n ro.miui.has_real_blur 0 2>/dev/null || $RP ro.miui.has_real_blur 0 2>/dev/null
     $RP -n persist.sys.sf.disable_blurs true 2>/dev/null || true
     $RP -n persist.sys.background_blur_supported false 2>/dev/null || true
-    $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
     ;;
 esac
+
+if [ "$BLUR_SF_EXPENSIVE" = "1" ]; then
+  $RP -n ro.sf.blurs_are_expensive 1 2>/dev/null || $RP ro.sf.blurs_are_expensive 1 2>/dev/null
+fi
+if [ "$BLUR_NO_APPLAUNCH" = "1" ]; then
+  $RP -n ro.launcher.blur.appLaunch 0 2>/dev/null || $RP ro.launcher.blur.appLaunch 0 2>/dev/null
+fi
+if [ "$BLUR_NO_NOISE_TEX" = "1" ]; then
+  $RP -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
+  $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+fi
 
 if [ "$DISABLE_APP_PRELOAD" = "1" ]; then
   # Отключение фоновой предзагрузки HyperOS (Preload / Precache / Prestart)
