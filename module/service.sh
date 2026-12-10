@@ -2,7 +2,8 @@
 MODDIR=${0%/*}
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 LOG_FILE="$MODDIR/module.log"
-BUNDLED_APP_VER="200"
+BUNDLED_APP_VER=$(grep -m1 '^versionCode=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2)
+[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="200"
 
 mkdir -p "$STATE_DIR"
 

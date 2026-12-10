@@ -935,6 +935,9 @@
     <div class="miuix-banner warn" id="bannerNoMod">
       <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v2.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
     </div>
+    <div class="miuix-banner" id="bannerOta" style="background:var(--tertiary);color:var(--on-tertiary);cursor:pointer;" onclick="switchTab('about', document.getElementById('nav-about'))">
+      <strong>Доступно OTA-обновление:</strong> <span id="bannerOtaText"></span> — нажмите, чтобы обновить.
+    </div>
 
     <!-- TAB 1: ТВИКИ -->
     <div class="tab-pane active" id="tab-opt">
@@ -1347,6 +1350,19 @@
         </div>
       </div>
 
+      <div class="small-title">OTA-обновления</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-title" id="otaTitle">Обновление модуля и приложения</div>
+        <div class="pref-desc" id="otaStatus" style="margin-top:4px;margin-bottom:12px;">
+          Текущая версия: v2.0 (200) • Совместимо с Magisk / KernelSU / APatch
+        </div>
+        <pre class="log-box" id="otaChangelog" style="display:none;margin-bottom:12px;max-height:170px;"></pre>
+        <div class="btn-stack">
+          <button class="miuix-btn tertiary" id="btnCheckOta" onclick="checkOtaUpdate(false)">Проверить обновления (OTA)</button>
+          <button class="miuix-btn primary" id="btnInstallOta" style="display:none;" onclick="installOtaUpdate()">Скачать и установить обновление</button>
+        </div>
+      </div>
+
       <div class="small-title">Что делает модуль и приложение</div>
       <div class="miuix-card card-pad">
         <div class="feat-list">
@@ -1515,6 +1531,7 @@
   const REMOVED_FILE = "/data/adb/poco_x6_smooth_state/removed_pkgs.txt";
   const BG_RESTRICTED_FILE = "/data/adb/poco_x6_smooth_state/bg_restricted_pkgs.txt";
   const GAME_PKGS_FILE = "/data/adb/poco_x6_smooth_state/game_pkgs.txt";
+  const OTA_JSON_URL = "https://raw.githubusercontent.com/MZerionX/poco-x6-hyperos-optimizer/native-dev/update.json";
 
   const PROTECTED_PKGS = new Set([
     "android", "com.android.systemui", "com.android.settings", "com.android.phone",
@@ -1708,6 +1725,9 @@
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
     gamePkgs: new Set(),
+    localModVer: "v2.0",
+    localModVerCode: 200,
+    otaData: null,
     themeMode: localStorage.getItem("miuix_theme") || "auto",
     pickerKey: null,
     confirmCb: null
@@ -2710,6 +2730,20 @@ echo "Восстановлено пакетов: $cnt"
 
     state.hasModule = map["__HAS_MOD"] === "1";
     const cleanModVer = (map["__MOD_VER"] || "v2.0").replace(/-dev$/i, "");
+    const modCode = parseInt(map["__MOD_CODE"] || "0", 10);
+    state.localModVer = cleanModVer;
+    if (modCode > 0) state.localModVerCode = modCode;
+    else if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceSummary === "function") {
+      try {
+        const d = JSON.parse(window.AndroidBridge.getDeviceSummary());
+        if (d.appVersionCode) state.localModVerCode = d.appVersionCode;
+        if (d.appVersion) state.localModVer = d.appVersion;
+      } catch (e) {}
+    }
+    const otaStatusEl = document.getElementById("otaStatus");
+    if (otaStatusEl && !state.otaData) {
+      otaStatusEl.textContent = "Текущая версия: " + state.localModVer + " (" + state.localModVerCode + ") • Совместимо с Magisk / KernelSU / APatch";
+    }
     document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
     document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + cleanModVer) : "Модуль: не активен";
     document.getElementById("bannerNoMod").classList.toggle("show", !state.hasModule);
@@ -2778,6 +2812,7 @@ echo "__OS=$(getprop ro.build.version.incremental)"
 if [ -d "${MOD_DIR}" ]; then
   echo "__HAS_MOD=1"
   echo "__MOD_VER=$(grep -m1 "^version=" "${MOD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
+  echo "__MOD_CODE=$(grep -m1 "^versionCode=" "${MOD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
   [ -f "${CFG_PATH}" ] && grep -E "^[A-Z0-9_]+=" "${CFG_PATH}"
 else
   echo "__HAS_MOD=0"
@@ -3039,6 +3074,150 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     );
   }
 
+  function fetchTextUrl(url) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.fetchUrl === "function") {
+      return new Promise((resolve) => {
+        const cbId = "net_" + (++cbCounter);
+        pendingCbs[cbId] = (res) => resolve(res || { ok: false, err: "Пустой ответ" });
+        window.AndroidBridge.fetchUrl(cbId, url);
+      });
+    }
+    return fetch(url, { cache: "no-store" })
+      .then(async (r) => r.ok ? { ok: true, out: await r.text(), err: "" } : { ok: false, out: "", err: "HTTP " + r.status })
+      .catch((e) => ({ ok: false, out: "", err: String(e) }));
+  }
+
+  async function checkOtaUpdate(silent = false) {
+    const btn = document.getElementById("btnCheckOta");
+    const statusEl = document.getElementById("otaStatus");
+    const logEl = document.getElementById("otaChangelog");
+    const installBtn = document.getElementById("btnInstallOta");
+    const banner = document.getElementById("bannerOta");
+    const bannerTxt = document.getElementById("bannerOtaText");
+
+    if (!silent && btn) {
+      btn.disabled = true;
+      btn.textContent = "Проверка обновлений...";
+    }
+
+    const res = await fetchTextUrl(OTA_JSON_URL + "?t=" + Date.now());
+    if (!silent && btn) {
+      btn.disabled = false;
+      btn.textContent = "Проверить обновления (OTA)";
+    }
+
+    if (!res.ok || !res.out) {
+      if (!silent) {
+        statusEl.textContent = "Не удалось проверить OTA: " + (res.err || "нет соединения");
+        showToast("Ошибка проверки обновлений");
+      }
+      return;
+    }
+
+    let data;
+    try {
+      data = JSON.parse(res.out);
+    } catch (e) {
+      if (!silent) showToast("Некорректный формат update.json");
+      return;
+    }
+
+    state.otaData = data;
+    const remoteCode = parseInt(data.versionCode || "0", 10);
+    const remoteVer = data.version || ("build " + remoteCode);
+    const localCode = state.localModVerCode || 200;
+    const hasUpdate = remoteCode > localCode && !!data.zipUrl;
+
+    if (data.changelog) {
+      const clRes = await fetchTextUrl(data.changelog + "?t=" + Date.now());
+      if (clRes.ok && clRes.out) {
+        logEl.textContent = clRes.out.trim();
+        logEl.style.display = "block";
+      }
+    }
+
+    if (hasUpdate) {
+      statusEl.textContent = `Доступна новая версия: ${remoteVer} (${remoteCode}) • Установлена: ${state.localModVer} (${localCode})`;
+      installBtn.style.display = "block";
+      installBtn.textContent = `Скачать и установить ${remoteVer}`;
+      bannerTxt.textContent = `${remoteVer} (${remoteCode})`;
+      banner.classList.add("show");
+      if (!silent) showToast("Найдено обновление: " + remoteVer);
+    } else {
+      statusEl.textContent = `Установлена актуальная версия: ${state.localModVer} (${localCode}) • На сервере: ${remoteVer} (${remoteCode})`;
+      banner.classList.remove("show");
+      if (data.zipUrl) {
+        installBtn.style.display = "block";
+        installBtn.textContent = `Переустановить ${remoteVer} (OTA)`;
+      }
+      if (!silent) showToast("У вас актуальная версия");
+    }
+  }
+
+  function installOtaUpdate() {
+    if (!state.otaData || !state.otaData.zipUrl) {
+      showToast("Сначала проверьте наличие обновлений");
+      return;
+    }
+    const zipUrl = state.otaData.zipUrl;
+    const verLabel = state.otaData.version || "OTA";
+
+    if (!window.AndroidBridge || typeof window.AndroidBridge.downloadAndInstallOta !== "function") {
+      openExternal(zipUrl);
+      showToast("Скачайте ZIP и прошейте в Magisk / KernelSU / APatch");
+      return;
+    }
+
+    if (!state.hasRoot) {
+      showToast("Для автоустановки OTA требуется Root-доступ");
+      return;
+    }
+
+    openConfirm(
+      "Установка OTA " + verLabel,
+      "Модуль и приложение будут загружены и установлены через Magisk / KernelSU / APatch. После завершения потребуется перезагрузка устройства.",
+      "Установить",
+      false,
+      async () => {
+        const btn = document.getElementById("btnInstallOta");
+        const chkBtn = document.getElementById("btnCheckOta");
+        if (btn) { btn.disabled = true; btn.textContent = "Загрузка и установка..."; }
+        if (chkBtn) chkBtn.disabled = true;
+        showToast("Загрузка OTA-архива...");
+
+        const res = await new Promise((resolve) => {
+          const cbId = "ota_" + (++cbCounter);
+          pendingCbs[cbId] = (r) => resolve(r || { ok: false, err: "Нет ответа от установщика" });
+          window.AndroidBridge.downloadAndInstallOta(cbId, zipUrl);
+        });
+
+        if (btn) { btn.disabled = false; btn.textContent = "Установить обновление ещё раз"; }
+        if (chkBtn) chkBtn.disabled = false;
+
+        const out = ((res.out || "") + "\n" + (res.err || "")).trim();
+        if (out) document.getElementById("logBox").textContent = out;
+
+        if (res.ok && out.includes("__OTA_INSTALLED=1")) {
+          document.getElementById("otaStatus").textContent = `Обновление ${verLabel} установлено! Перезагрузите устройство.`;
+          document.getElementById("bannerOta").classList.remove("show");
+          openConfirm(
+            "OTA установлено",
+            "Обновление успешно прошито. Перезагрузить смартфон прямо сейчас для завершения установки модуля и APK?",
+            "Перезагрузить",
+            false,
+            async () => {
+              await runRoot("svc power reboot || reboot");
+            }
+          );
+        } else if (res.ok && out.includes("__OTA_SAVED=")) {
+          showToast("Архив сохранён в Download — прошейте вручную в Root-менеджере");
+        } else {
+          showToast("Ошибка установки OTA");
+        }
+      }
+    );
+  }
+
   applyTheme();
   const cachedCfg = localStorage.getItem("pocox6_cached_cfg");
   if (cachedCfg) {
@@ -3047,6 +3226,7 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     updateValueLabels();
   }
   refreshAll();
+  setTimeout(() => checkOtaUpdate(true), 1200);
 </script>
 </body>
 </html>

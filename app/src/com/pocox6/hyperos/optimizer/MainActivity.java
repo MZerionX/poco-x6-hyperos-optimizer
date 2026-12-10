@@ -3,6 +3,7 @@ package com.pocox6.hyperos.optimizer;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -25,8 +26,14 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,6 +43,7 @@ public class MainActivity extends Activity {
     private FrameLayout rootLayout;
     private WebView webView;
     private final ExecutorService rootExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService netExecutor = Executors.newCachedThreadPool();
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -164,10 +172,48 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         rootExecutor.shutdownNow();
+        netExecutor.shutdownNow();
         if (webView != null) {
             webView.destroy();
         }
         super.onDestroy();
+    }
+
+    private void deliverResult(final String callbackId, final JSONObject result) {
+        final String jsCall = "window.__onNativeResult && window.__onNativeResult("
+                + JSONObject.quote(callbackId) + "," + result.toString() + ");";
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(jsCall, null);
+            }
+        });
+    }
+
+    private HttpURLConnection openHttpFollowRedirects(String urlStr) throws Exception {
+        String current = urlStr;
+        for (int i = 0; i < 5; i++) {
+            HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", "PocoX6Optimizer/2.0");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new Exception("Redirect without Location");
+                }
+                current = new URL(new URL(current), loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new Exception("Too many redirects");
     }
 
     public class RootBridge {
@@ -192,8 +238,157 @@ public class MainActivity extends Activity {
                 obj.put("model", Build.MODEL);
                 obj.put("device", Build.DEVICE);
                 obj.put("sdk", Build.VERSION.SDK_INT);
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long vCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
+                obj.put("appVersion", pi.versionName);
+                obj.put("appVersionCode", vCode);
             } catch (Exception ignored) {}
             return obj.toString();
+        }
+
+        @JavascriptInterface
+        public void fetchUrl(final String callbackId, final String urlStr) {
+            netExecutor.submit(() -> {
+                JSONObject result = new JSONObject();
+                HttpURLConnection conn = null;
+                try {
+                    conn = openHttpFollowRedirects(urlStr);
+                    int code = conn.getResponseCode();
+                    InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    if (is != null) {
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            baos.write(buf, 0, n);
+                        }
+                        is.close();
+                    }
+                    String body = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+                    result.put("ok", code >= 200 && code < 300);
+                    result.put("code", code);
+                    result.put("body", body);
+                    result.put("err", code >= 400 ? ("HTTP " + code) : "");
+                } catch (Exception e) {
+                    try {
+                        result.put("ok", false);
+                        result.put("code", -1);
+                        result.put("body", "");
+                        result.put("err", e.getMessage() != null ? e.getMessage() : "Network error");
+                    } catch (Exception ignored) {}
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                deliverResult(callbackId, result);
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallOta(final String callbackId, final String zipUrl) {
+            netExecutor.submit(() -> {
+                JSONObject result = new JSONObject();
+                File otaFile = new File(getCacheDir(), "pocox6_ota.zip");
+                HttpURLConnection conn = null;
+                try {
+                    conn = openHttpFollowRedirects(zipUrl);
+                    int code = conn.getResponseCode();
+                    if (code < 200 || code >= 300) {
+                        throw new Exception("HTTP " + code);
+                    }
+                    try (InputStream is = conn.getInputStream();
+                         FileOutputStream fos = new FileOutputStream(otaFile)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            fos.write(buf, 0, n);
+                        }
+                    }
+                    if (!otaFile.exists() || otaFile.length() < 8192) {
+                        throw new Exception("Файл OTA повреждён или слишком мал");
+                    }
+                    try (InputStream check = new java.io.FileInputStream(otaFile)) {
+                        int b0 = check.read();
+                        int b1 = check.read();
+                        if (b0 != 'P' || b1 != 'K') {
+                            throw new Exception("Скачанный файл не является ZIP-архивом");
+                        }
+                    }
+                } catch (Exception e) {
+                    if (otaFile.exists()) otaFile.delete();
+                    try {
+                        result.put("ok", false);
+                        result.put("code", -1);
+                        result.put("out", "");
+                        result.put("err", e.getMessage() != null ? e.getMessage() : "Ошибка загрузки OTA");
+                    } catch (Exception ignored) {}
+                    deliverResult(callbackId, result);
+                    return;
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+
+                final String zipPath = otaFile.getAbsolutePath();
+                rootExecutor.submit(() -> {
+                    JSONObject installRes = new JSONObject();
+                    Process process = null;
+                    try {
+                        String cmd = ""
+                                + "mkdir -p /data/adb/poco_x6_smooth_state\n"
+                                + "touch /data/adb/poco_x6_smooth_state/skip_live_apk_install\n"
+                                + "ZIP=\"" + zipPath + "\"\n"
+                                + "RC=1\n"
+                                + "if command -v magisk >/dev/null 2>&1; then\n"
+                                + "  magisk --install-module \"$ZIP\" 2>&1; RC=$?\n"
+                                + "elif [ -x /data/adb/magisk/magisk ]; then\n"
+                                + "  /data/adb/magisk/magisk --install-module \"$ZIP\" 2>&1; RC=$?\n"
+                                + "elif command -v ksud >/dev/null 2>&1; then\n"
+                                + "  ksud module install \"$ZIP\" 2>&1; RC=$?\n"
+                                + "elif [ -x /data/adb/ksu/bin/ksud ]; then\n"
+                                + "  /data/adb/ksu/bin/ksud module install \"$ZIP\" 2>&1; RC=$?\n"
+                                + "elif command -v apd >/dev/null 2>&1; then\n"
+                                + "  apd module install \"$ZIP\" 2>&1; RC=$?\n"
+                                + "elif [ -x /data/adb/ap/bin/apd ]; then\n"
+                                + "  /data/adb/ap/bin/apd module install \"$ZIP\" 2>&1; RC=$?\n"
+                                + "else\n"
+                                + "  cp -f \"$ZIP\" /sdcard/Download/poco-x6-hyperos3-smooth-ota.zip 2>/dev/null || true\n"
+                                + "  echo \"CLI менеджера (magisk/ksud/apd) не найден. Архив сохранён в Загрузки: poco-x6-hyperos3-smooth-ota.zip\"\n"
+                                + "  RC=2\n"
+                                + "fi\n"
+                                + "rm -f /data/adb/poco_x6_smooth_state/skip_live_apk_install\n"
+                                + "exit $RC\n";
+
+                        process = new ProcessBuilder("su", "-c", "sh").redirectErrorStream(true).start();
+                        OutputStreamWriter stdin = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8);
+                        stdin.write(cmd);
+                        stdin.flush();
+                        stdin.close();
+
+                        StringBuilder stdout = new StringBuilder();
+                        BufferedReader outReader = new BufferedReader(
+                                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+                        String line;
+                        while ((line = outReader.readLine()) != null) {
+                            stdout.append(line).append('\n');
+                        }
+                        int exitCode = process.waitFor();
+                        installRes.put("ok", exitCode == 0);
+                        installRes.put("code", exitCode);
+                        installRes.put("out", stdout.toString().trim());
+                        installRes.put("err", "");
+                    } catch (Exception e) {
+                        try {
+                            installRes.put("ok", false);
+                            installRes.put("code", -1);
+                            installRes.put("out", "");
+                            installRes.put("err", e.getMessage() != null ? e.getMessage() : "OTA install error");
+                        } catch (Exception ignored) {}
+                    } finally {
+                        if (process != null) process.destroy();
+                        if (otaFile.exists()) otaFile.delete();
+                    }
+                    deliverResult(callbackId, installRes);
+                });
+            });
         }
 
         @JavascriptInterface
@@ -243,13 +438,7 @@ public class MainActivity extends Activity {
                     }
                 }
 
-                final String jsCall = "window.__onNativeResult && window.__onNativeResult("
-                        + JSONObject.quote(callbackId) + "," + result.toString() + ");";
-                runOnUiThread(() -> {
-                    if (webView != null) {
-                        webView.evaluateJavascript(jsCall, null);
-                    }
-                });
+                deliverResult(callbackId, result);
             });
         }
     }

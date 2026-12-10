@@ -27,6 +27,7 @@
   - **Точечный «Стоп-фон»** — фильтры (*Все / В фоне сейчас / Ограничены*), поиск и запрет автозапуска/фона для выбранных пользовательских приложений (`Restricted + ignore background`).
 - **Отдельная вкладка «Лаунчер»:** закрепление **POCO Launcher** в ОЗУ, исключение из Doze, 3 потока планировщика анимаций (`sched_threads=3`), выбор скорости анимаций, стиля «Недавних» и кнопка мгновенной оптимизации и перезапуска рабочего стола.
 - **Защита критических системных служб:** `com.miui.daemon` и `com.xiaomi.joyose` полностью защищены от удаления и автоматически восстанавливаются модулем при наличии в `removed_pkgs.txt`, чтобы не допустить просадок FPS в играх, перегрева и лагов.
+- **OTA-обновления:** поддержка `updateJson` прямо в **Magisk / KernelSU / APatch**, а также встроенный OTA-проверщик и автоустановщик во вкладке **«О модуле»** (скачивает ZIP, устанавливает модуль и безопасно обновляет APK при перезагрузке).
 - **Обход 60 Гц PowerKeeper (*По желанию*):** отключение `PowerStateMachineService` без удаления пакета.
 
 ---
@@ -34,7 +35,7 @@
 ## Возможности
 
 ### 1. Плавный скроллинг, CPU/GPU и интерфейс (`post-fs-data.sh` + `apply_now.sh`)
-- **SurfaceFlinger, ADPF и Touch:** `debug.sf.latch_unsignaled=1`, `debug.sf.disable_backpressure=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки и отклик сенсора `240 Гц`.
+- **SurfaceFlinger, ADPF и Touch:** `debug.sf.auto_latch_unsignaled=1`, `debug.sf.enable_adpf_cpu_hint=true`, `debug.renderengine.backend=threaded`, `persist.sys.scrollingcache=3`, параметры инерции прокрутки и отклик сенсора `120/240 Гц`.
 - **Графический движок HWUI:** `SkiaGL`, `SkiaVK` (`skiavk` — Vulkan) или сток + `debug.hwui.use_hint_manager=true`.
 - **Приоритет отрисовки и CPU/GPU:** `uclamp.min=15` (`35` в Игровом режиме), `uclamp.latency_sensitive=1`, `WALT hispeed_freq ~70%` (`~80%` в Игровом режиме) + `up_rate_limit_us=0`, нижний порог GPU Adreno и выбор `CPU Governor` с бэкапом и откатом.
 
@@ -50,7 +51,7 @@
 
 ### 4. Контроль фона, память, UFS 2.2 и Debloater
 - **Вкладка «Фон»:** отключение предзагрузки HyperOS (`DISABLE_APP_PRELOAD`), ядерная заморозка кэшированных приложений (`CACHED_APPS_FREEZER`) и точечный «Стоп-фон».
-- **VM и UFS 2.2:** оптимизация `swappiness=60` (`40` в Игровом режиме), `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
+- **VM и UFS 2.2:** оптимизация `swappiness=60` (`20` в Игровом режиме), `page-cluster=0`, `vfs_cache_pressure=80`, `dirty_background_ratio=5`, `dirty_ratio=15`, `MGLRU` и `read_ahead_kb=128` на UFS-блоках.
 - **ART и `fstrim`:** авто-компиляция UI (`speed`), кнопка компиляции всех приложений (`speed-profile` с поштучным fallback для оверлеев/заглушек) и плановый `fstrim` каждые 3 дня.
 - **Безопасный Debloater:** вкладки *Реклама*, *Игры/Промо*, *Google*, *Xiaomi* и живой сканер `/pangu` и `/data/app` с защитой `PowerKeeper`, `SecurityCenter`, `SystemUI`, `Launcher`, `GMS`, `Mi Account`, `FindDevice`, `com.miui.daemon` и `com.xiaomi.joyose`.
 

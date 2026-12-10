@@ -39,20 +39,26 @@ set_perm "$MODPATH/action.sh" 0 0 0755
 # Установка/обновление встроенного приложения Poco X6 Optimizer
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 APK_PATH="$MODPATH/app/PocoX6Optimizer.apk"
-if [ "$BOOTMODE" = "true" ] && [ -f "$APK_PATH" ]; then
-  ui_print "- Установка приложения Poco X6 Optimizer v2.0..."
+BUNDLED_APP_VER=$(grep -m1 '^versionCode=' "$MODPATH/module.prop" 2>/dev/null | cut -d= -f2)
+[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="200"
+
+if [ -f "$STATE_DIR/skip_live_apk_install" ]; then
+  rm -f "$STATE_DIR/app_installed"
+  ui_print "- OTA-режим: обновление APK завершится при следующей загрузке."
+elif [ "$BOOTMODE" = "true" ] && [ -f "$APK_PATH" ]; then
+  ui_print "- Установка приложения Poco X6 Optimizer..."
   APK_SIZE=$(wc -c < "$APK_PATH" 2>/dev/null)
   if [ -n "$APK_SIZE" ]; then
     if pm install -r -d -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
       mkdir -p "$STATE_DIR"
-      printf '200' > "$STATE_DIR/app_installed"
-      ui_print "- Приложение Poco X6 Optimizer v2.0 успешно установлено!"
+      printf '%s' "$BUNDLED_APP_VER" > "$STATE_DIR/app_installed"
+      ui_print "- Приложение Poco X6 Optimizer успешно установлено!"
     else
       pm uninstall com.pocox6.hyperos.optimizer >/dev/null 2>&1
       if pm install -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
         mkdir -p "$STATE_DIR"
-        printf '200' > "$STATE_DIR/app_installed"
-        ui_print "- Приложение Poco X6 Optimizer v2.0 переустановлено!"
+        printf '%s' "$BUNDLED_APP_VER" > "$STATE_DIR/app_installed"
+        ui_print "- Приложение Poco X6 Optimizer переустановлено!"
       else
         ui_print "- Установка приложения завершится автоматически после перезагрузки."
         rm -f "$STATE_DIR/app_installed"
