@@ -998,7 +998,7 @@
         <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
           <div class="pref-text">
             <div class="pref-title">Графический движок HWUI</div>
-            <div class="pref-desc">SkiaGL (стабильно) или SkiaVK (Vulkan, макс. отклик на Adreno 710)</div>
+            <div class="pref-desc">SkiaGL (рекомендуется) или SkiaVK (эксперим., возможны артефакты в Reels)</div>
           </div>
           <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span>
             <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1579,8 +1579,8 @@
       title: "Графический движок HWUI",
       sub: "Применяется через post-fs-data.sh после перезагрузки",
       options: [
-        { val: "skiagl", label: "SkiaGL (плавно)", desc: "Стабильный OpenGL-рендер без фризов шейдеров на Adreno 710" },
-        { val: "skiavk", label: "SkiaVK (Vulkan, быстрый отклик)", desc: "Аппаратный Vulkan-конвейер UI (максимальная отзывчивость на Android 16/17)" },
+        { val: "skiagl", label: "SkiaGL (Рекомендуется)", desc: "Стабильный OpenGL-рендер без артефактов видео и фризов на Adreno 710" },
+        { val: "skiavk", label: "SkiaVK (Vulkan, эксперимент.)", desc: "Быстрый Vulkan-конвейер, но на Adreno 710 возможны артефакты в Reels (Instagram, Facebook)" },
         { val: "stock", label: "Сток (по умолчанию)", desc: "Стандартный рендерер прошивки" }
       ]
     },
