@@ -45,10 +45,38 @@ fi
 
 AUTO_ART_COMPILE=1
 AUTO_FSTRIM=1
+ENABLE_120HZ_TWEAK=1
+FORCE_MIN_120HZ=0
+BYPASS_POWERKEEPER_60HZ=0
+GAME_MODE=0
 [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
 
 # Применение всех параметров конфигурации
 sh "$MODDIR/apply_now.sh"
+
+# Повторная синхронизация 120 Гц после того, как PowerKeeper/DisplayFeature завершат BOOT_COMPLETED
+if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  (
+    for delay in 20 35; do
+      sleep "$delay"
+      [ -f "$MODDIR/config.conf" ] && . "$MODDIR/config.conf"
+      if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+        settings put system is_smart_fps 0 >/dev/null 2>&1
+        settings put system peak_refresh_rate 120 >/dev/null 2>&1
+        settings put system user_refresh_rate 120 >/dev/null 2>&1
+        settings put system miui_refresh_rate 120 >/dev/null 2>&1
+        settings put secure miui_refresh_rate 120 >/dev/null 2>&1
+        settings put secure user_refresh_rate 120 >/dev/null 2>&1
+        if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+          settings put system min_refresh_rate 120 >/dev/null 2>&1
+        else
+          settings put system min_refresh_rate 0 >/dev/null 2>&1
+        fi
+      fi
+    done
+    log_msg "Повторная синхронизация 120 Гц после BOOT_COMPLETED завершена."
+  ) &
+fi
 
 # AOT-компиляция SystemUI, POCO Launcher и компонентов интерфейса (только если ещё не в speed)
 if [ "$AUTO_ART_COMPILE" = "1" ]; then

@@ -254,25 +254,16 @@ if [ -d "$gpu_dir" ]; then
 fi
 
 # 1d. Опциональный обход ограничения 60 Гц от PowerKeeper (без удаления пакета)
-backup_setting secure miui_refresh_rate
-backup_setting secure user_refresh_rate
 backup_setting system thermal_limit_refresh_rate
 if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
-  settings put system is_smart_fps 0 2>/dev/null
-  settings put system peak_refresh_rate 120 2>/dev/null
-  settings put system min_refresh_rate 120 2>/dev/null
-  settings put system thermal_limit_refresh_rate 120 2>/dev/null
-  settings put secure miui_refresh_rate 120 2>/dev/null
-  settings put secure user_refresh_rate 120 2>/dev/null
+  settings put system thermal_limit_refresh_rate 120 >/dev/null 2>&1
   pm disable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS ignore >/dev/null 2>&1
   am force-stop com.miui.powerkeeper >/dev/null 2>&1
-  log_msg "Обход 60 Гц PowerKeeper включён (miui_refresh_rate=120, min_refresh_rate=120)"
+  log_msg "Обход 60 Гц PowerKeeper включён"
 else
   pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
-  restore_one_setting secure miui_refresh_rate
-  restore_one_setting secure user_refresh_rate
   restore_one_setting system thermal_limit_refresh_rate
 fi
 
@@ -399,27 +390,36 @@ if [ "$launcher_changed" = "1" ]; then
   pidof com.miui.home >/dev/null 2>&1 && am force-stop com.miui.home >/dev/null 2>&1
 fi
 
-# 5. Стабильные 120 Гц
+# 5. Стабильные 120 Гц (синхронизация system + secure для HyperOS 3/4)
 backup_setting system is_smart_fps
 backup_setting system peak_refresh_rate
 backup_setting system user_refresh_rate
+backup_setting system miui_refresh_rate
 backup_setting system min_refresh_rate
-if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$GAME_MODE" = "1" ]; then
-  settings put system is_smart_fps 0 2>/dev/null
-  settings put system peak_refresh_rate 120 2>/dev/null
-  settings put system user_refresh_rate 120 2>/dev/null
-  log_msg "Включены стабильные 120 Гц (is_smart_fps=0)"
+backup_setting secure miui_refresh_rate
+backup_setting secure user_refresh_rate
+if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  settings put system is_smart_fps 0 >/dev/null 2>&1
+  settings put system peak_refresh_rate 120 >/dev/null 2>&1
+  settings put system user_refresh_rate 120 >/dev/null 2>&1
+  settings put system miui_refresh_rate 120 >/dev/null 2>&1
+  settings put secure miui_refresh_rate 120 >/dev/null 2>&1
+  settings put secure user_refresh_rate 120 >/dev/null 2>&1
+  log_msg "Включены стабильные 120 Гц (system + secure, is_smart_fps=0)"
   if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
-    settings put system min_refresh_rate 120 2>/dev/null
+    settings put system min_refresh_rate 120 >/dev/null 2>&1
     log_msg "Установлена минимальная частота 120 Гц"
   else
-    restore_one_setting system min_refresh_rate
+    settings put system min_refresh_rate 0 >/dev/null 2>&1
   fi
 else
   restore_one_setting system is_smart_fps
   restore_one_setting system peak_refresh_rate
   restore_one_setting system user_refresh_rate
+  restore_one_setting system miui_refresh_rate
   restore_one_setting system min_refresh_rate
+  restore_one_setting secure miui_refresh_rate
+  restore_one_setting secure user_refresh_rate
   log_msg "Настройки частоты экрана возвращены к стоку"
 fi
 

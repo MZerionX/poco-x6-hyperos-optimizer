@@ -25,6 +25,7 @@ pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachi
 cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
 settings delete secure miui_refresh_rate >/dev/null 2>&1
 settings delete secure user_refresh_rate >/dev/null 2>&1
+settings delete system miui_refresh_rate >/dev/null 2>&1
 settings delete system thermal_limit_refresh_rate >/dev/null 2>&1
 for lpkg in com.mi.android.globallauncher com.miui.home com.miui.miwallpaper; do
   dumpsys deviceidle whitelist -"$lpkg" >/dev/null 2>&1

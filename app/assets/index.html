@@ -3044,14 +3044,17 @@ elif [ "${state.UI_RENDER_LEVEL}" = "balanced" ]; then settings put system devic
 elif [ "${state.UI_RENDER_LEVEL}" = "flagship" ]; then settings put system deviceLevelList "v:1,c:3,g:3"
 else settings delete system deviceLevelList; fi
 [ "${state.HOME_ANIM_RATE}" != "keep" ] && settings put system miui_home_animation_rate ${state.HOME_ANIM_RATE}
-if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]; then
+if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ] || [ "${getCheck("BYPASS_POWERKEEPER_60HZ")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]; then
   settings put system is_smart_fps 0
   settings put system peak_refresh_rate 120
   settings put system user_refresh_rate 120
-  ([ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]) && settings put system min_refresh_rate 120 || settings delete system min_refresh_rate
+  settings put system miui_refresh_rate 120
+  settings put secure miui_refresh_rate 120
+  settings put secure user_refresh_rate 120
+  ([ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] || [ "${getCheck("BYPASS_POWERKEEPER_60HZ")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]) && settings put system min_refresh_rate 120 || settings put system min_refresh_rate 0
 else
   settings delete system is_smart_fps
-  settings delete system min_refresh_rate
+  settings put system min_refresh_rate 0
 fi
 cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
 if [ "${getCheck("GAME_MODE")}" = "1" ]; then
