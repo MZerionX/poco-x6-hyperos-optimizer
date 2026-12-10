@@ -201,11 +201,11 @@ else
 fi
 
 # 1c. Мягкий нижний порог частоты GPU Adreno (исключает просадки в играх и при скролле)
-gpu_dir="/sys/class/kgsl/kgsl-3d0/devfreq"
+gpu_root="/sys/class/kgsl/kgsl-3d0"
+gpu_dir="$gpu_root/devfreq"
 gpu_backup="$STATE_DIR/backup_gpu.txt"
 if [ -d "$gpu_dir" ]; then
-  for node in min_freq adrenoboost; do
-    f="$gpu_dir/$node"
+  for f in "$gpu_dir/min_freq" "$gpu_dir/adrenoboost" "$gpu_root/idle_timer" "$gpu_root/bus_split"; do
     [ -r "$f" ] || continue
     if ! grep -q "^${f}=" "$gpu_backup" 2>/dev/null; then
       orig=$(cat "$f" 2>/dev/null)
@@ -225,7 +225,9 @@ if [ -d "$gpu_dir" ]; then
       fi
     fi
     write_val "$gpu_dir/adrenoboost" 2
-    log_msg "Игровой GPU floor для Adreno включён (~50% + adrenoboost=2)"
+    write_val "$gpu_root/idle_timer" 1000
+    write_val "$gpu_root/bus_split" 0
+    log_msg "Игровой GPU буст Adreno включён (~50% + adrenoboost=2, idle_timer=1000, bus_split=0)"
   elif [ "$GPU_BOOST_FLOOR" = "1" ]; then
     if [ -r "$gpu_dir/available_frequencies" ]; then
       gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
@@ -392,7 +394,7 @@ fi
 # 8. Тюнинг ZRAM/VM/MGLRU и очереди UFS 2.2
 if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
   if [ "$GAME_MODE" = "1" ]; then
-    write_val /proc/sys/vm/swappiness 40
+    write_val /proc/sys/vm/swappiness 20
   else
     write_val /proc/sys/vm/swappiness 60
   fi
@@ -473,12 +475,17 @@ if [ -f "$bg_restricted_file" ]; then
   log_msg "Применены ограничения фона для выбранных приложений"
 fi
 
-# 11. Игровой режим (speed_mode, Fixed Performance Mode, GameManager для выбранных игр)
+# 11. Игровой режим (speed_mode, POWER_PERFORMANCE_MODE_OPEN, thermal sconfig=20, без Fixed-cap, GameManager)
 backup_setting system speed_mode
+backup_setting system POWER_PERFORMANCE_MODE_OPEN
 game_pkgs_file="$STATE_DIR/game_pkgs.txt"
+sconfig_node="/sys/class/thermal/thermal_message/sconfig"
+# Снимаем Fixed Performance Mode, так как на Qualcomm libperfmgr он может ограничивать пиковые частоты
+cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
 if [ "$GAME_MODE" = "1" ]; then
   settings put system speed_mode 1 2>/dev/null
-  cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1
+  settings put system POWER_PERFORMANCE_MODE_OPEN 1 2>/dev/null
+  write_val "$sconfig_node" 20
   if [ -f "$game_pkgs_file" ]; then
     while IFS= read -r gpkg; do
       [ -z "$gpkg" ] && continue
@@ -490,10 +497,11 @@ if [ "$GAME_MODE" = "1" ]; then
       fi
     done < "$game_pkgs_file"
   fi
-  log_msg "Игровой режим активирован (speed_mode=1, Fixed Performance, GameManager performance)"
+  log_msg "Игровой режим активирован (speed_mode=1, POWER_PERFORMANCE_MODE_OPEN=1, sconfig=20, GameManager)"
 else
   restore_one_setting system speed_mode
-  cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
+  restore_one_setting system POWER_PERFORMANCE_MODE_OPEN
+  [ -w "$sconfig_node" ] && printf '0' > "$sconfig_node" 2>/dev/null
   if [ -f "$game_pkgs_file" ]; then
     while IFS= read -r gpkg; do
       [ -z "$gpkg" ] && continue

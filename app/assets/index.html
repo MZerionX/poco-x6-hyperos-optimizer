@@ -951,7 +951,7 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Игровой режим (Макс. FPS) <span class="badge game">Игры</span></div>
-            <div class="pref-desc">uclamp.min=35%, порог GPU Adreno ~50% + adrenoboost=2, speed_mode=1, Fixed Performance и стабильные 120 Гц</div>
+            <div class="pref-desc">uclamp.min=35%, порог GPU Adreno ~50% + idle_timer=1000, speed_mode=1, thermal sconfig=20 и стабильные 120 Гц (без Fixed-лимита частот)</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="GAME_MODE" /><span class="miuix-track"></span></label>
         </div>
@@ -970,6 +970,7 @@
           <div class="btn-stack">
             <button class="miuix-btn primary" id="btnGameBoost" onclick="runGameBoost()">Игровой буст сейчас (Очистить ОЗУ + Макс. FPS)</button>
             <button class="miuix-btn tertiary" id="btnGameArt" onclick="compileSelectedGames()">ART speed для выбранных игр (меньше фризов)</button>
+            <button class="miuix-btn" id="btnResetJoyose" onclick="resetJoyoseCache()">Сбросить кэш лимитов Joyose (без удаления)</button>
           </div>
         </div>
       </div>
@@ -979,7 +980,7 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Плавный скроллинг и SurfaceFlinger</div>
-            <div class="pref-desc">ADPF, disable_backpressure, Threaded RenderEngine и тач 240 Гц</div>
+            <div class="pref-desc">ADPF, auto_latch_unsignaled, Threaded RenderEngine и тач 1:1 120 Гц</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="SMOOTH_SCROLL_RENDER" /><span class="miuix-track"></span></label>
         </div>
@@ -2311,12 +2312,16 @@ DIFF_MB=$(( (AFTER_KB - BEFORE_KB) / 1024 ))
 echo "Игровой буст активен! Освобождено ОЗУ: ~\${DIFF_MB} МБ"`
       : `BEFORE_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
 am kill-all >/dev/null 2>&1 || true
+cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
 settings put system speed_mode 1 2>/dev/null
+settings put system POWER_PERFORMANCE_MODE_OPEN 1 2>/dev/null
 settings put system is_smart_fps 0 2>/dev/null
 settings put system peak_refresh_rate 120 2>/dev/null
 settings put system user_refresh_rate 120 2>/dev/null
 settings put system min_refresh_rate 120 2>/dev/null
-cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true
+[ -w /sys/class/thermal/thermal_message/sconfig ] && printf '20' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+[ -w /sys/class/kgsl/kgsl-3d0/idle_timer ] && printf '1000' > /sys/class/kgsl/kgsl-3d0/idle_timer 2>/dev/null || true
+[ -w /sys/class/kgsl/kgsl-3d0/bus_split ] && printf '0' > /sys/class/kgsl/kgsl-3d0/bus_split 2>/dev/null || true
 [ -w /dev/cpuctl/top-app/cpu.uclamp.min ] && printf '35' > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null || true
 [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '1' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null || true
 for p in ${gameList}; do
@@ -2335,6 +2340,26 @@ echo "Игровой буст активен! Освобождено ОЗУ: ~\$
     document.getElementById("logBox").textContent = msg || "Готово";
     showToast(res.ok ? (msg || "Игровой буст активен!") : "Ошибка игрового буста");
     refreshAll();
+  }
+
+  async function resetJoyoseCache() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const btn = document.getElementById("btnResetJoyose");
+    btn.disabled = true;
+    btn.textContent = "Сброс кэша Joyose...";
+    const res = await runRoot(`
+if pm list packages 2>/dev/null | grep -qx "package:com.xiaomi.joyose"; then
+  am force-stop com.xiaomi.joyose >/dev/null 2>&1 || true
+  pm clear com.xiaomi.joyose 2>&1
+  echo "Кэш облачных лимитов Joyose сброшен (пакет остался активен)."
+else
+  echo "Пакет com.xiaomi.joyose не найден."
+fi
+`);
+    btn.disabled = false;
+    btn.textContent = "Сбросить кэш лимитов Joyose (без удаления)";
+    document.getElementById("logBox").textContent = res.out || res.err;
+    showToast(res.ok ? "Кэш Joyose сброшен!" : "Ошибка");
   }
 
   async function compileSelectedGames() {
@@ -2745,7 +2770,7 @@ echo "__ART_L=\${ART_L:-н/д}"
 echo "__SMART_FPS=$(settings get system is_smart_fps 2>/dev/null)"
 echo "__BLUR=$(settings get global disable_window_blurs 2>/dev/null)"
 echo "__DEV_LVL=$(settings get system deviceLevelList 2>/dev/null)"
-echo "__LATCH=$(getprop debug.sf.latch_unsignaled 2>/dev/null)"
+echo "__LATCH=$(getprop debug.sf.auto_latch_unsignaled 2>/dev/null || getprop debug.sf.latch_unsignaled 2>/dev/null)"
 echo "__HWUI=$(getprop debug.hwui.renderer 2>/dev/null)"
 echo "===LOG==="
 if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else echo "Файл лога пока пуст."; fi
@@ -2850,12 +2875,15 @@ else
   settings delete system is_smart_fps
   settings delete system min_refresh_rate
 fi
+cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
 if [ "${getCheck("GAME_MODE")}" = "1" ]; then
   settings put system speed_mode 1
-  cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true
+  settings put system POWER_PERFORMANCE_MODE_OPEN 1
+  [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '20' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
 else
   settings delete system speed_mode
-  cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
+  settings delete system POWER_PERFORMANCE_MODE_OPEN
+  [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
 fi
 if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
   settings put global window_animation_scale ${state.ANIMATION_SCALE}

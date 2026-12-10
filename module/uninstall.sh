@@ -53,6 +53,7 @@ fi
 device_config delete activity_manager max_phantom_processes 2>/dev/null
 device_config delete activity_manager_native_boot use_freezer 2>/dev/null
 cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
+[ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
 if [ -f "$STATE_DIR/game_pkgs.txt" ]; then
   while IFS= read -r gpkg; do
     [ -z "$gpkg" ] && continue

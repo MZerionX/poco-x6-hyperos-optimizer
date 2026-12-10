@@ -20,10 +20,8 @@ fi
 [ -z "$RP" ] && exit 0
 
 if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
-  # Плавный скроллинг, ADPF и отсутствие пропусков кадров в SurfaceFlinger
-  $RP debug.sf.latch_unsignaled 1 2>/dev/null
-  $RP debug.sf.disable_backpressure 1 2>/dev/null
-  $RP debug.sf.enable_gl_backpressure 0 2>/dev/null
+  # Плавный скроллинг, ADPF и правильный frame-pacing в SurfaceFlinger (без рассинхрона игр)
+  $RP debug.sf.auto_latch_unsignaled 1 2>/dev/null
   $RP debug.sf.enable_adpf_cpu_hint true 2>/dev/null
   $RP debug.sf.frame_rate_multiple_threshold 120 2>/dev/null
   $RP debug.sf.hw 1 2>/dev/null
@@ -33,8 +31,8 @@ if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
   $RP persist.sys.ui.hw 1 2>/dev/null
   $RP persist.sys.scrollingcache 3 2>/dev/null
 
-  # Отзывчивый тач 240 Гц и плавная инерция прокрутки на 120 Гц
-  $RP windowsmgr.max_events_per_sec 240 2>/dev/null
+  # Отклик тача 1:1 с 120 Гц экраном (без перегрузки главного потока игр при повороте камеры)
+  $RP windowsmgr.max_events_per_sec 120 2>/dev/null
   $RP ro.min_pointer_dur 8 2>/dev/null
   $RP ro.min.fling_velocity 8000 2>/dev/null
   $RP ro.max.fling_velocity 14000 2>/dev/null
@@ -67,8 +65,7 @@ fi
 
 if [ "$GAME_MODE" = "1" ]; then
   # Игровой профиль: ADPF, TurboSched, RenderThread boost, низкая задержка тача и Qualcomm Game Tuning
-  $RP debug.sf.latch_unsignaled 1 2>/dev/null
-  $RP debug.sf.disable_backpressure 1 2>/dev/null
+  $RP debug.sf.auto_latch_unsignaled 1 2>/dev/null
   $RP debug.sf.enable_adpf_cpu_hint true 2>/dev/null
   $RP debug.hwui.use_hint_manager true 2>/dev/null
   $RP persist.sys.enable_low_latency_touch 1 2>/dev/null
