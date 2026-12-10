@@ -230,7 +230,8 @@
     #debloatList .pref-row,
     #listPangu .pref-row,
     #listDataApp .pref-row,
-    #listBgApps .pref-row {
+    #listBgApps .pref-row,
+    #listGameApps .pref-row {
       content-visibility: auto;
       contain-intrinsic-size: 72px;
     }
@@ -624,22 +625,22 @@
       z-index: 60;
       display: flex;
       justify-content: center;
-      padding: 0 14px;
+      padding: 0 8px;
       pointer-events: none;
     }
     .floating-nav {
       pointer-events: auto;
       width: 100%;
-      max-width: 460px;
-      height: 60px;
-      padding: 5px 6px;
+      max-width: 480px;
+      height: 58px;
+      padding: 4px 4px;
       border-radius: 999px;
       background: var(--nav-bg);
       border: 0.75px solid var(--nav-border);
       box-shadow: var(--shadow-float);
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 2px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 1px;
     }
     .nav-item {
       border: none;
@@ -651,13 +652,24 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 550;
-      letter-spacing: -0.2px;
+      letter-spacing: -0.25px;
       padding: 0 1px;
       white-space: nowrap;
+      overflow: hidden;
       cursor: pointer;
       transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .nav-item span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .nav-item:active { transform: scale(0.93); }
     .nav-item.active {
@@ -946,35 +958,6 @@
         <div class="pref-desc" id="stUi" style="margin-top:10px;padding-left:2px;">Ожидание телеметрии...</div>
       </div>
 
-      <div class="small-title">Игровой режим (Макс. FPS)</div>
-      <div class="miuix-card">
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Игровой режим (Макс. FPS) <span class="badge game">Игры</span></div>
-            <div class="pref-desc">uclamp.min=35%, порог GPU Adreno ~50% + idle_timer=1000, speed_mode=1, thermal sconfig=20 и стабильные 120 Гц (без Fixed-лимита частот)</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="GAME_MODE" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row clickable" onclick="openGamePicker()">
-          <div class="pref-text">
-            <div class="pref-title">Мои игры для GameManager</div>
-            <div class="pref-desc">Включает режим performance, обход Doze и ускорение выбранных игр</div>
-          </div>
-          <div class="pref-value"><span id="val_GAME_COUNT">0 игр</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
-        </div>
-
-        <div class="card-pad" style="border-top:0.5px solid var(--divider);">
-          <div class="btn-stack">
-            <button class="miuix-btn primary" id="btnGameBoost" onclick="runGameBoost()">Игровой буст сейчас (Очистить ОЗУ + Макс. FPS)</button>
-            <button class="miuix-btn tertiary" id="btnGameArt" onclick="compileSelectedGames()">ART speed для выбранных игр (меньше фризов)</button>
-            <button class="miuix-btn" id="btnResetJoyose" onclick="resetJoyoseCache()">Сбросить кэш лимитов Joyose (без удаления)</button>
-          </div>
-        </div>
-      </div>
-
       <div class="small-title">Плавность, скроллинг и анимации</div>
       <div class="miuix-card">
         <div class="pref-row">
@@ -1129,6 +1112,52 @@
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
         </div>
       </div>
+    </div>
+
+    <!-- TAB 1A: ИГРЫ -->
+    <div class="tab-pane" id="tab-game">
+      <div class="small-title">Игровой режим (Макс. FPS)</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Игровой режим (Макс. FPS) <span class="badge game">Игры</span></div>
+            <div class="pref-desc">uclamp.min=35%, порог GPU Adreno ~50% + idle_timer=1000, bus_split=0, speed_mode=1, thermal sconfig=20 и стабильные 120 Гц</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="GAME_MODE" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+
+      <div class="small-title">Быстрый буст и диагностика</div>
+      <div class="miuix-card card-pad">
+        <div class="pref-desc" style="margin-bottom:12px;">
+          Перед запуском игры освобождает ОЗУ от кэшированных процессов, переводит выбранные игры в <b>GameManager performance</b> и включает игровой термопрофиль.
+        </div>
+        <div class="btn-stack">
+          <button class="miuix-btn primary" id="btnGameBoost" onclick="runGameBoost()">Игровой буст сейчас (Очистить ОЗУ + Макс. FPS)</button>
+          <button class="miuix-btn tertiary" id="btnGameArt" onclick="compileSelectedGames()">ART speed для выбранных игр (меньше фризов)</button>
+          <button class="miuix-btn" id="btnResetJoyose" onclick="resetJoyoseCache()">Сбросить кэш лимитов Joyose (без удаления)</button>
+        </div>
+      </div>
+
+      <div class="small-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Мои игры (<span id="val_GAME_COUNT">0</span>)</span>
+        <span style="color:var(--primary);cursor:pointer;" onclick="refreshPackages()">Обновить</span>
+      </div>
+
+      <div class="miuix-tabrow" id="gameFilterTabs">
+        <button class="sub-chip active" onclick="switchGameFilter('all', this)">Все приложения</button>
+        <button class="sub-chip" onclick="switchGameFilter('selected', this)">Выбранные</button>
+      </div>
+
+      <div class="miuix-search-wrap">
+        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="miuix-search" id="gameSearchInput" type="text" placeholder="Поиск игры или пакета..." oninput="onGameSearchInput()" />
+        <button class="miuix-search-clear" id="btnClearGameSearch" onclick="clearGameSearchInput()" title="Очистить">✕</button>
+      </div>
+
+      <div class="miuix-card" id="listGameApps"><div class="card-pad pref-desc">Загрузка списка приложений...</div></div>
     </div>
 
     <!-- TAB 1B: ЛАУНЧЕР -->
@@ -1417,6 +1446,12 @@
         </svg>
         <span>Твики</span>
       </button>
+      <button class="nav-item" id="nav-game" onclick="switchTab('game', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/>
+        </svg>
+        <span>Игры</span>
+      </button>
       <button class="nav-item" id="nav-launcher" onclick="switchTab('launcher', this)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
@@ -1457,22 +1492,6 @@
       <div class="dialog-sub" id="pickerSub"></div>
       <div class="dialog-list" id="pickerList"></div>
       <button class="miuix-btn" onclick="closePicker()">Отмена</button>
-    </div>
-  </div>
-
-  <!-- Miuix WindowDialog Game Picker -->
-  <div class="dialog-backdrop" id="gameBackdrop" onclick="if(event.target===this) closeGamePicker()">
-    <div class="miuix-dialog">
-      <div class="dialog-title">Выбор игр для буста</div>
-      <div class="dialog-sub">Отметьте установленные игры: модуль переведёт их в GameManager performance и защитит от выгрузки из ОЗУ.</div>
-      <div class="miuix-search-wrap">
-        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input class="miuix-search" id="gameSearchInput" type="text" placeholder="Поиск игры или пакета..." oninput="renderGamePicker()" />
-      </div>
-      <div class="dialog-list" id="gamePickerList" style="max-height:42vh;overflow-y:auto;"></div>
-      <button class="miuix-btn primary" onclick="closeGamePicker()">Готово</button>
     </div>
   </div>
 
@@ -1681,6 +1700,7 @@
     availGovs: [],
     activeSubtab: "safe",
     bgFilter: "all",
+    gameFilter: "all",
     activePkgs: new Set(),
     allUserPkgs: new Set(),
     panguList: [],
@@ -1707,10 +1727,6 @@
   window.handleBack = function() {
     if (document.getElementById("confirmBackdrop").classList.contains("open")) {
       closeConfirm();
-      return true;
-    }
-    if (document.getElementById("gameBackdrop").classList.contains("open")) {
-      closeGamePicker();
       return true;
     }
     if (document.getElementById("pickerBackdrop").classList.contains("open")) {
@@ -1813,9 +1829,9 @@
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
     if (btn) btn.classList.add("active");
     document.getElementById("tab-" + tabName).classList.add("active");
-    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "launcher" || tabName === "bg") ? "inline-flex" : "none";
+    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "game" || tabName === "launcher" || tabName === "bg") ? "inline-flex" : "none";
     window.scrollTo(0, 0);
-    if ((tabName === "debloat" || tabName === "bg") && !packagesLoaded && state.hasRoot) {
+    if ((tabName === "debloat" || tabName === "bg" || tabName === "game") && !packagesLoaded && state.hasRoot) {
       refreshPackages();
     } else if (tabName === "service" && state.hasRoot) {
       loadModuleLog();
@@ -2212,30 +2228,39 @@
   function updateGameCountLabel() {
     const el = document.getElementById("val_GAME_COUNT");
     if (!el) return;
-    const n = state.gamePkgs.size;
-    el.textContent = n === 0 ? "0 игр" : (n === 1 ? "1 игра" : (n < 5 ? n + " игры" : n + " игр"));
+    el.textContent = state.gamePkgs.size;
   }
 
-  async function openGamePicker() {
-    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
-    document.getElementById("gameSearchInput").value = "";
-    document.getElementById("gameBackdrop").classList.add("open");
-    if (!packagesLoaded) {
-      document.getElementById("gamePickerList").innerHTML = `<div class="card-pad pref-desc">Загрузка списка приложений...</div>`;
-      await refreshPackages();
-    }
-    renderGamePicker();
+  let gameSearchTimer = null;
+  function onGameSearchInput() {
+    const val = document.getElementById("gameSearchInput").value;
+    document.getElementById("btnClearGameSearch").classList.toggle("show", val.length > 0);
+    clearTimeout(gameSearchTimer);
+    gameSearchTimer = setTimeout(renderGameView, 110);
+  }
+  function clearGameSearchInput() {
+    const inp = document.getElementById("gameSearchInput");
+    inp.value = "";
+    document.getElementById("btnClearGameSearch").classList.remove("show");
+    renderGameView();
+  }
+  function switchGameFilter(filter, btn) {
+    state.gameFilter = filter;
+    document.querySelectorAll("#gameFilterTabs .sub-chip").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderGameView();
   }
 
-  function closeGamePicker() {
-    document.getElementById("gameBackdrop").classList.remove("open");
-  }
-
-  function renderGamePicker() {
+  function renderGameView() {
     const q = (document.getElementById("gameSearchInput").value || "").trim().toLowerCase();
-    const listEl = document.getElementById("gamePickerList");
+    const listEl = document.getElementById("listGameApps");
     const items = state.dataAppList
-      .filter(x => !PROTECTED_PKGS.has(x.pkg) && (!q || x.pkg.toLowerCase().includes(q)))
+      .filter(x => {
+        if (PROTECTED_PKGS.has(x.pkg)) return false;
+        if (state.gameFilter === "selected" && !state.gamePkgs.has(x.pkg)) return false;
+        if (q && !x.pkg.toLowerCase().includes(q)) return false;
+        return true;
+      })
       .slice()
       .sort((a, b) => {
         const aSel = state.gamePkgs.has(a.pkg) ? 0 : 1;
@@ -2251,16 +2276,20 @@
     const frag = document.createDocumentFragment();
     items.forEach(item => {
       const selected = state.gamePkgs.has(item.pkg);
-      const btn = document.createElement("button");
-      btn.className = "dialog-opt" + (selected ? " selected" : "");
-      btn.innerHTML = `
-        <div style="min-width:0;flex:1;">
-          <div class="dialog-opt-title" style="word-break:break-all;">${item.pkg}</div>
+      const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+      const row = document.createElement("div");
+      row.className = "pref-row";
+      row.innerHTML = `
+        <div class="pref-text">
+          <div class="pref-title">
+            ${known ? known.name : item.pkg}
+            ${selected ? `<span class="badge game">В бусте</span>` : ""}
+          </div>
+          <div class="pkg-id">${item.pkg}</div>
         </div>
-        ${selected ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
+        <button class="pkg-action ${selected ? "removed" : ""}" onclick="toggleGamePkg('${item.pkg}')">${selected ? "Убрать" : "Выбрать"}</button>
       `;
-      btn.onclick = () => toggleGamePkg(item.pkg);
-      frag.appendChild(btn);
+      frag.appendChild(row);
     });
     listEl.appendChild(frag);
   }
@@ -2270,7 +2299,7 @@
     if (add) state.gamePkgs.add(pkg);
     else state.gamePkgs.delete(pkg);
     updateGameCountLabel();
-    renderGamePicker();
+    renderGameView();
 
     const script = add
       ? `mkdir -p /data/adb/poco_x6_smooth_state
@@ -2365,8 +2394,9 @@ fi
   async function compileSelectedGames() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     if (state.gamePkgs.size === 0) {
-      showToast("Сначала выберите игры в «Мои игры для GameManager»");
-      openGamePicker();
+      showToast("Сначала выберите игры в списке ниже");
+      const inp = document.getElementById("gameSearchInput");
+      if (inp) inp.focus();
       return;
     }
     const btn = document.getElementById("btnGameArt");
@@ -2456,6 +2486,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       : `Промо-папки /data/miui/app уже пусты.`;
     renderDebloatView();
     renderBgView();
+    renderGameView();
   }
 
   async function toggleBgRestrict(pkg, restrictNow) {
@@ -2807,7 +2838,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       document.getElementById("logBox").textContent = logOut;
     }
     const activeTab = document.querySelector(".tab-pane.active");
-    if (packagesLoaded || (activeTab && (activeTab.id === "tab-debloat" || activeTab.id === "tab-bg"))) {
+    if (packagesLoaded || (activeTab && (activeTab.id === "tab-debloat" || activeTab.id === "tab-bg" || activeTab.id === "tab-game"))) {
       refreshPackages();
     }
   }

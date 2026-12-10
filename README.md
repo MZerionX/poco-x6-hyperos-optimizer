@@ -18,9 +18,9 @@
 
 ## Что нового в v2.0 (`native-dev`)
 
-- **Интерфейс в стиле Miuix Compose HyperOS (6 вкладок):** *Твики*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*. Карточки `16dp`, плавающая капсульная панель навигации, круглая `FAB`, `WindowDialog`-окна и авто/светлая/тёмная темы при размере APK ~49 КБ.
+- **Интерфейс в стиле Miuix Compose HyperOS (7 вкладок):** *Твики*, *Игры*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*. Карточки `16dp`, плавающая капсульная панель навигации, круглая `FAB`, `WindowDialog`-окна и авто/светлая/тёмная темы при размере APK ~49 КБ.
 - **Быстрый 120 Гц UI:** аппаратное ускорение `WebView` (`LAYER_TYPE_HARDWARE`), отключение дорогостоящего `backdrop-filter`, `content-visibility: auto`, мгновенная загрузка из кэша, объединение стартовых `su`-запросов и ленивая подгрузка списков пакетов.
-- **Игровой режим (Макс. FPS):** встроенная карточка во вкладке *Твики* с `uclamp.min=35%`, `schedtune.boost=20`, `WALT/schedutil` (`hispeed ~80%`, `down=20ms`), порогом GPU Adreno ~50% + `adrenoboost=2`, `speed_mode=1`, `Fixed Performance Mode`, выбором игр для `GameManager (performance)`, кнопкой **«Игровой буст сейчас»** (очистка ОЗУ + макс. FPS) и **ART `speed`** для выбранных игр.
+- **Отдельная вкладка «Игры» (Макс. FPS):** `uclamp.min=35%`, `schedtune.boost=20`, `WALT/schedutil` (`hispeed ~80%`, `down=20ms`), порог GPU Adreno ~50% + `idle_timer=1000` + `bus_split=0`, `speed_mode=1`, `POWER_PERFORMANCE_MODE_OPEN=1`, термопрофиль `sconfig=20`, выбор игр для `GameManager (performance)` прямо на вкладке, кнопка **«Игровой буст сейчас»** (очистка ОЗУ + макс. FPS), **ART `speed`** для игр и сброс облачного кэша лимитов `Joyose` без удаления пакета.
 - **Отдельная вкладка «Фон»:**
   - **Отключение предзагрузки приложений** (`DISABLE_APP_PRELOAD`) — блокирует системные демоны HyperOS Preload/Precache.
   - **Заморозка фона (cgroup v2 Freezer)** (`CACHED_APPS_FREEZER`) — ~через 10 секунд после ухода в кэш процесс замораживается на уровне ядра, не тратя CPU и батарею, и мгновенно размораживается при открытии.
@@ -38,10 +38,10 @@
 - **Графический движок HWUI:** `SkiaGL`, `SkiaVK` (`skiavk` — Vulkan) или сток + `debug.hwui.use_hint_manager=true`.
 - **Приоритет отрисовки и CPU/GPU:** `uclamp.min=15` (`35` в Игровом режиме), `uclamp.latency_sensitive=1`, `WALT hispeed_freq ~70%` (`~80%` в Игровом режиме) + `up_rate_limit_us=0`, нижний порог GPU Adreno и выбор `CPU Governor` с бэкапом и откатом.
 
-### 2. Игровой режим (Макс. FPS)
-- **Ядро и графика:** повышенный `uclamp.min=35%`, `schedtune.boost=20`, минимальная частота Adreno 710 на ~50% + `adrenoboost=2`, `vm.swappiness=40` и пропы `turbosched`, `topAppRenderThreadBoost`, `qti.games.gt.prof`.
-- **Система и игры:** `speed_mode=1`, `cmd power set-fixed-performance-mode-enabled true`, стабильные 120 Гц, список игр в `game_pkgs.txt` для `cmd game mode performance` и однократная AOT-компиляция выбранных игр в `speed`.
-- **Быстрый буст:** кнопка *«Игровой буст сейчас»* очищает кэшированный фон через `am kill-all`, активирует игровой профиль и показывает объём освобождённой ОЗУ.
+### 2. Вкладка «Игры» (Макс. FPS)
+- **Ядро и графика:** повышенный `uclamp.min=35%`, `schedtune.boost=20`, минимальная частота Adreno 710 на ~50% + `adrenoboost=2`, `idle_timer=1000`, `bus_split=0`, `vm.swappiness=20` и пропы `turbosched`, `topAppRenderThreadBoost`, `qti.games.gt.prof`.
+- **Система и игры:** `speed_mode=1`, `POWER_PERFORMANCE_MODE_OPEN=1`, термопрофиль `sconfig=20` (без ограничивающего пиковые частоты `Fixed Performance`), стабильные 120 Гц, список игр в `game_pkgs.txt` для `cmd game mode performance` и однократная AOT-компиляция выбранных игр в `speed`.
+- **Быстрый буст и Joyose:** кнопка *«Игровой буст сейчас»* очищает кэшированный фон через `am kill-all`, активирует игровой профиль и показывает объём освобождённой ОЗУ, а кнопка *«Сбросить кэш лимитов Joyose»* очищает облачные ограничения FPS без удаления пакета.
 
 ### 3. POCO Launcher, анимации и 120 Гц
 - **Вкладка «Лаунчер»:** управление `miui_home_animation_rate`, выбор стиля «Недавних» (*Горизонтально / Вертикально*), исключение рабочего стола и обоев из Doze и многопоточный планировщик анимаций.

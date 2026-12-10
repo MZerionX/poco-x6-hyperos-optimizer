@@ -4,8 +4,8 @@
 
 ## Что входит в архив v2.0
 
-- **Встроенное приложение `Poco X6 Optimizer v2.0`** (`app/PocoX6Optimizer.apk`, ~49 КБ) с быстрым аппаратно-ускоренным интерфейсом в стиле Miuix Compose HyperOS (6 вкладок: *Твики*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*).
-- **Игровой режим (Макс. FPS):** `uclamp.min=35%`, `schedtune.boost=20`, порог GPU Adreno ~50% + `adrenoboost=2`, `speed_mode=1`, `Fixed Performance Mode`, выбор игр для `GameManager (performance)`, быстрая очистка ОЗУ и ART `speed` для игр.
+- **Встроенное приложение `Poco X6 Optimizer v2.0`** (`app/PocoX6Optimizer.apk`, ~49 КБ) с быстрым аппаратно-ускоренным интерфейсом в стиле Miuix Compose HyperOS (7 вкладок: *Твики*, *Игры*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*).
+- **Вкладка «Игры» (Макс. FPS):** `uclamp.min=35%`, `schedtune.boost=20`, порог GPU Adreno ~50% + `idle_timer=1000` + `bus_split=0`, `speed_mode=1`, `POWER_PERFORMANCE_MODE_OPEN=1`, термопрофиль `sconfig=20`, выбор игр для `GameManager (performance)`, быстрая очистка ОЗУ, ART `speed` и сброс кэша `Joyose` без удаления.
 - **Контроль фона (вкладка «Фон»):** отключение предзагрузки HyperOS (`DISABLE_APP_PRELOAD`), ядерная заморозка кэшированных процессов (`cgroup v2 Freezer`) и точечный «Стоп-фон» с фильтрами.
 - **POCO Launcher, CPU/GPU, 120 Гц и Debloater:** оптимизация `WALT hispeed_freq ~70%`, нижний порог GPU Adreno, масштабы `0.25x–1.0x`, обход 60 Гц PowerKeeper (*По желанию*), сканер `/pangu` + `/data/app`, а также защита и автовосстановление `com.miui.daemon` и `com.xiaomi.joyose`.
 - **KsuWebUI (`webroot/index.html`):** полная совместимость с запуском интерфейса из KernelSU / APatch Manager.
