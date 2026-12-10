@@ -8,7 +8,7 @@
 ### **Вкладка «Игры» и исправление FPS**
 - **Игровой режим (Макс. FPS):** повышенный приоритет `uclamp.min=35%`, `schedtune.boost=20`, нижний порог GPU Adreno **~50%** + `adrenoboost=2`, `speed_mode=1`, `POWER_PERFORMANCE_MODE_OPEN=1`, термопрофиль `sconfig=20` и `vm.swappiness=20`.
 - **Выбор игр и буст:** список игр для `GameManager (performance)`, AOT-компиляция выбранных игр в `speed` и кнопка **«Игровой буст сейчас»** с очисткой фона и отчётом об освобождённой ОЗУ.
-- **Фикс падения FPS при вращении камеры:** убран ограничивающий `Fixed Performance`, включены `auto_latch_unsignaled=1`, `max_events_per_sec=120` без `disable_backpressure`, мягкий `KGSL idle_timer=1000` / `bus_split=0` и **безопасный сброс кэша лимитов `Joyose`** без удаления пакета.
+- **Плавное управление камерой и стабильный FPS:** сбалансированный фреймпейсинг SurfaceFlinger (`auto_latch_unsignaled=1`), точный отклик тача **1:1** (`max_events_per_sec=120`), мягкие параметры GPU Adreno (`idle_timer=1000` / `bus_split=0`) без ограничения пиковых частот и **безопасный сброс кэша лимитов `Joyose`** без удаления пакета.
 
 ### **Плавность, CPU/GPU, анимации и 120 Гц (вкладка «Твики»)**
 - **Рендеринг и отклик:** **ADPF CPU Hint**, **Threaded RenderEngine**, выбор **SkiaGL / SkiaVK (Vulkan)**, **низкая задержка тача** и плавная инерция скроллинга.
