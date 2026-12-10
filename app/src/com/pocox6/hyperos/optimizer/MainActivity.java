@@ -267,6 +267,7 @@ public class MainActivity extends Activity {
                     String body = new String(baos.toByteArray(), StandardCharsets.UTF_8);
                     result.put("ok", code >= 200 && code < 300);
                     result.put("code", code);
+                    result.put("out", body);
                     result.put("body", body);
                     result.put("err", code >= 400 ? ("HTTP " + code) : "");
                 } catch (Exception e) {
@@ -352,8 +353,10 @@ public class MainActivity extends Activity {
                                 + "else\n"
                                 + "  cp -f \"$ZIP\" /sdcard/Download/poco-x6-hyperos3-smooth-ota.zip 2>/dev/null || true\n"
                                 + "  echo \"CLI менеджера (magisk/ksud/apd) не найден. Архив сохранён в Загрузки: poco-x6-hyperos3-smooth-ota.zip\"\n"
+                                + "  echo \"__OTA_SAVED=/sdcard/Download/poco-x6-hyperos3-smooth-ota.zip\"\n"
                                 + "  RC=2\n"
                                 + "fi\n"
+                                + "[ \"$RC\" -eq 0 ] && echo \"__OTA_INSTALLED=1\"\n"
                                 + "rm -f /data/adb/poco_x6_smooth_state/skip_live_apk_install\n"
                                 + "exit $RC\n";
 
