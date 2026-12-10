@@ -352,6 +352,9 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
+    .preset-grid.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
     .preset-pill {
       height: 40px;
       padding: 0 10px;
@@ -943,9 +946,10 @@
     <div class="tab-pane active" id="tab-opt">
       <div class="small-title">Быстрые пресеты</div>
       <div class="miuix-card card-pad">
-        <div class="preset-grid">
+        <div class="preset-grid cols-2">
           <button class="preset-pill" id="preSmooth" onclick="applyPreset('smooth', this)">Макс. FPS</button>
           <button class="preset-pill" id="preBalanced" onclick="applyPreset('balanced', this)">Плавность</button>
+          <button class="preset-pill" id="preCool" onclick="applyPreset('cool', this)">Холодный / Автономность</button>
           <button class="preset-pill" id="preStock" onclick="applyPreset('stock', this)">Сток</button>
         </div>
       </div>
@@ -2071,6 +2075,30 @@
       setCheck("CACHED_APPS_FREEZER", false);
       setCheck("GAME_MODE", false);
       showToast("Пресет «Плавность» выбран. Нажмите галочку.");
+    } else if (name === "cool") {
+      state.CPU_GOVERNOR = "stock";
+      setCheck("SMOOTH_SCROLL_RENDER", true);
+      state.HWUI_RENDERER = "skiagl";
+      setCheck("UI_THREAD_BOOST", false);
+      setCheck("FAST_CPU_RESPONSE", false);
+      setCheck("GPU_BOOST_FLOOR", false);
+      setCheck("BYPASS_POWERKEEPER_60HZ", false);
+      state.HOME_ANIM_RATE = "1";
+      setCheck("OPTIMIZE_POCO_LAUNCHER", true);
+      state.ANIMATION_SCALE = "0.75";
+      setCheck("DISABLE_WINDOW_BLURS", true);
+      state.UI_RENDER_LEVEL = "light";
+      setCheck("ENABLE_120HZ_TWEAK", true);
+      setCheck("FORCE_MIN_120HZ", false);
+      state.PHANTOM_PROCESS_LIMIT = "64";
+      setCheck("TUNE_VM_AND_IO", true);
+      setCheck("AUTO_ART_COMPILE", true);
+      setCheck("AUTO_FSTRIM", true);
+      setCheck("DEBLOAT_TELEMETRY", true);
+      setCheck("DISABLE_APP_PRELOAD", true);
+      setCheck("CACHED_APPS_FREEZER", true);
+      setCheck("GAME_MODE", false);
+      showToast("Пресет «Холодный / Автономность» выбран. Нажмите галочку.");
     } else if (name === "stock") {
       state.CPU_GOVERNOR = "stock";
       setCheck("SMOOTH_SCROLL_RENDER", false);
