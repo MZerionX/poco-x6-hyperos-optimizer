@@ -1361,6 +1361,7 @@
           <button class="miuix-btn tertiary" id="btnCheckOta" onclick="checkOtaUpdate(false)">Проверить обновления (OTA)</button>
           <button class="miuix-btn primary" id="btnInstallOta" style="display:none;" onclick="installOtaUpdate()">Скачать и установить обновление</button>
         </div>
+        <pre class="log-box" id="otaLog" style="display:none;margin-top:12px;max-height:180px;"></pre>
       </div>
 
       <div class="small-title">Что делает модуль и приложение</div>
@@ -3255,8 +3256,10 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
       async () => {
         const btn = document.getElementById("btnInstallOta");
         const chkBtn = document.getElementById("btnCheckOta");
+        const otaLogEl = document.getElementById("otaLog");
         if (btn) { btn.disabled = true; btn.textContent = "Загрузка и установка..."; }
         if (chkBtn) chkBtn.disabled = true;
+        if (otaLogEl) { otaLogEl.style.display = "block"; otaLogEl.textContent = "Скачивание архива OTA...\n" + zipUrl; }
         showToast("Загрузка OTA-архива...");
 
         try {
@@ -3267,7 +3270,10 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
           });
 
           const out = ((res.out || "") + "\n" + (res.err || "")).trim();
-          if (out) document.getElementById("logBox").textContent = out;
+          if (out) {
+            document.getElementById("logBox").textContent = out;
+            if (otaLogEl) { otaLogEl.style.display = "block"; otaLogEl.textContent = out; }
+          }
 
           if (res.ok && (out.includes("__OTA_INSTALLED=1") || res.code === 0)) {
             document.getElementById("otaStatus").textContent = `Обновление ${verLabel} установлено! Перезагрузите устройство.`;
@@ -3282,11 +3288,13 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
               }
             );
           } else if (out.includes("__OTA_SAVED=")) {
-            showToast("Архив сохранён в Download — прошейте вручную в Root-менеджере");
+            document.getElementById("otaStatus").textContent = "Архив сохранён в Загрузки (/sdcard/Download/poco-x6-hyperos3-smooth-ota.zip). Прошейте его в Magisk / KernelSU / APatch.";
+            showToast("Архив сохранён в Загрузки");
           } else {
-            showToast("Ошибка установки OTA: " + (res.err || "проверьте лог"));
+            showToast("Ошибка установки OTA — см. лог ниже");
           }
         } catch (err) {
+          if (otaLogEl) { otaLogEl.style.display = "block"; otaLogEl.textContent = String(err); }
           showToast("Ошибка установки OTA: " + err);
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = "Установить обновление ещё раз"; }
