@@ -50,8 +50,8 @@ if [ -f "$STATE_DIR/backup_settings.txt" ]; then
 fi
 
 # Сброс лимита фантомных процессов, Freezer и Игрового режима
-device_config delete activity_manager max_phantom_processes 2>/dev/null
-device_config delete activity_manager_native_boot use_freezer 2>/dev/null
+device_config delete activity_manager max_phantom_processes >/dev/null 2>&1
+device_config delete activity_manager_native_boot use_freezer >/dev/null 2>&1
 cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
 [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
 if [ -f "$STATE_DIR/game_pkgs.txt" ]; then

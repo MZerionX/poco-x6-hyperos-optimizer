@@ -387,7 +387,7 @@ fi
 
 # 7. Лимит фантомных процессов
 if [ "$PHANTOM_PROCESS_LIMIT" != "keep" ] && [ -n "$PHANTOM_PROCESS_LIMIT" ]; then
-  device_config put activity_manager max_phantom_processes "$PHANTOM_PROCESS_LIMIT" 2>/dev/null
+  device_config put activity_manager max_phantom_processes "$PHANTOM_PROCESS_LIMIT" >/dev/null 2>&1
   log_msg "Лимит фантомных процессов: $PHANTOM_PROCESS_LIMIT"
 fi
 
@@ -454,12 +454,12 @@ fi
 # 10. Заморозка кэшированных приложений (cgroup v2 Freezer) и точечный стоп-фон
 backup_setting global cached_apps_freezer
 if [ "$CACHED_APPS_FREEZER" = "1" ]; then
-  settings put global cached_apps_freezer enabled 2>/dev/null
-  device_config put activity_manager_native_boot use_freezer true 2>/dev/null
+  settings put global cached_apps_freezer enabled >/dev/null 2>&1
+  device_config put activity_manager_native_boot use_freezer true >/dev/null 2>&1
   log_msg "Заморозка кэшированных приложений (Freezer) включена"
 else
   restore_one_setting global cached_apps_freezer
-  device_config delete activity_manager_native_boot use_freezer 2>/dev/null
+  device_config delete activity_manager_native_boot use_freezer >/dev/null 2>&1
 fi
 
 bg_restricted_file="$STATE_DIR/bg_restricted_pkgs.txt"

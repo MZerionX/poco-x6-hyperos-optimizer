@@ -2373,7 +2373,7 @@ ${cfgText}
 EOF
 chmod 0644 "${CFG_PATH}"
 am kill-all >/dev/null 2>&1 || true
-if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh"; fi
+if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh" >/dev/null 2>&1; fi
 AFTER_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
 DIFF_MB=$(( (AFTER_KB - BEFORE_KB) / 1024 ))
 [ "$DIFF_MB" -lt 0 ] && DIFF_MB=0
