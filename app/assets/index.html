@@ -532,6 +532,37 @@
     }
     .miuix-search::placeholder { color: var(--text-muted); }
 
+    /* App Icons */
+    .app-ico-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-high);
+    }
+    .app-ico {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .app-ico-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+      font-size: 16px;
+      font-weight: 600;
+      user-select: none;
+    }
+
     /* Badges & Package Items */
     .badge {
       display: inline-block;
@@ -1787,6 +1818,7 @@
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
     gamePkgs: new Set(),
+    appLabels: {},
     localModVer: "v2.0",
     localModVerCode: 200,
     otaData: null,
@@ -2185,6 +2217,33 @@
     updateValueLabels();
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getAppDisplayName(pkg, known) {
+    if (known && known.name) return known.name;
+    if (state.appLabels && state.appLabels[pkg]) return state.appLabels[pkg];
+    return pkg;
+  }
+
+  function renderAppIcon(pkg, label) {
+    const cleanChar = (label || pkg || "?").replace(/^(com|org|ru|net|io|me)\./i, "")[0] || "?";
+    const letter = escapeHtml(cleanChar.toUpperCase());
+    if (window.AndroidBridge) {
+      return `<div class="app-ico-wrap">
+        <img class="app-ico" src="https://appicon.poco.local/${encodeURIComponent(pkg)}" loading="lazy" decoding="async" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <div class="app-ico-fallback" style="display:none">${letter}</div>
+      </div>`;
+    }
+    return `<div class="app-ico-wrap"><div class="app-ico-fallback">${letter}</div></div>`;
+  }
+
   function getCatalogBadge(item) {
     if (item.care) return `<span class="badge care">Осторожно</span>`;
     if (item.cat === "safe") return `<span class="badge safe">Безопасно</span>`;
@@ -2199,7 +2258,9 @@
       .filter(x => {
         if (state.bgFilter === "running" && !state.runningProcs.has(x.pkg)) return false;
         if (state.bgFilter === "restricted" && !state.bgRestrictedPkgs.has(x.pkg)) return false;
-        if (q && !x.pkg.toLowerCase().includes(q) && !x.path.toLowerCase().includes(q)) return false;
+        const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+        const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+        if (q && !x.pkg.toLowerCase().includes(q) && !disp.includes(q) && !x.path.toLowerCase().includes(q)) return false;
         return true;
       })
       .slice()
@@ -2210,7 +2271,7 @@
         const aRes = state.bgRestrictedPkgs.has(a.pkg) ? 0 : 1;
         const bRes = state.bgRestrictedPkgs.has(b.pkg) ? 0 : 1;
         if (aRes !== bRes) return aRes - bRes;
-        return a.pkg.localeCompare(b.pkg);
+        return getAppDisplayName(a.pkg).localeCompare(getAppDisplayName(b.pkg), "ru");
       });
     document.getElementById("lblBgApps").textContent = `Приложения пользователя (${bgItems.length})`;
     const bgEl = document.getElementById("listBgApps");
@@ -2225,16 +2286,18 @@
       const restricted = state.bgRestrictedPkgs.has(item.pkg);
       const running = state.runningProcs.has(item.pkg);
       const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+      const dispName = getAppDisplayName(item.pkg, known);
       const row = document.createElement("div");
       row.className = "pref-row";
       row.innerHTML = `
+        ${renderAppIcon(item.pkg, dispName)}
         <div class="pref-text">
           <div class="pref-title">
-            ${known ? known.name : item.pkg}
+            ${escapeHtml(dispName)}
             ${running ? `<span class="badge opt">В фоне сейчас</span>` : ""}
             ${restricted ? `<span class="badge care">Ограничен</span>` : ""}
           </div>
-          <div class="pkg-id">${item.pkg}</div>
+          <div class="pkg-id">${escapeHtml(item.pkg)}</div>
         </div>
         ${prot
           ? `<button class="pkg-action locked" disabled>Защищён</button>`
@@ -2262,7 +2325,8 @@
       const items = BLOAT_CATALOG.filter(item => {
         if (item.cat !== state.activeSubtab) return false;
         if (!state.allUserPkgs.has(item.pkg) && !state.activePkgs.has(item.pkg)) return false;
-        if (q && !item.name.toLowerCase().includes(q) && !item.pkg.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) return false;
+        const sysName = (state.appLabels && state.appLabels[item.pkg] || "").toLowerCase();
+        if (q && !item.name.toLowerCase().includes(q) && !sysName.includes(q) && !item.pkg.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -2281,10 +2345,11 @@
         const row = document.createElement("div");
         row.className = "pref-row";
         row.innerHTML = `
+          ${renderAppIcon(item.pkg, item.name)}
           <div class="pref-text">
-            <div class="pref-title">${item.name}${getCatalogBadge(item)}</div>
-            <div class="pref-desc">${item.desc}</div>
-            <div class="pkg-id">${item.pkg}</div>
+            <div class="pref-title">${escapeHtml(item.name)}${getCatalogBadge(item)}</div>
+            <div class="pref-desc">${escapeHtml(item.desc)}</div>
+            <div class="pkg-id">${escapeHtml(item.pkg)}</div>
           </div>
           ${prot
             ? `<button class="pkg-action locked" disabled>Защищён</button>`
@@ -2296,56 +2361,72 @@
       return;
     }
 
-    const panguFiltered = state.panguList.filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q));
+    const panguFiltered = state.panguList.filter(x => {
+      const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+      const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+      return !q || x.pkg.toLowerCase().includes(q) || disp.includes(q) || x.path.toLowerCase().includes(q);
+    });
     document.getElementById("lblPangu").textContent = `Разделы /pangu (${panguFiltered.length})`;
     const pEl = document.getElementById("listPangu");
     if (panguFiltered.length === 0) {
       pEl.innerHTML = `<div class="card-pad pref-desc">Пакеты в /pangu не найдены или скрыты фильтром.</div>`;
     } else {
       pEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
       panguFiltered.forEach(item => {
         const prot = PROTECTED_PKGS.has(item.pkg);
         const isInst = state.activePkgs.has(item.pkg);
         const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const dispName = getAppDisplayName(item.pkg, known);
         const row = document.createElement("div");
         row.className = "pref-row";
         row.innerHTML = `
+          ${renderAppIcon(item.pkg, dispName)}
           <div class="pref-text">
-            <div class="pref-title">${known ? known.name : item.pkg}</div>
-            <div class="pref-desc">${known ? known.desc : "Пакет из раздела /pangu"}</div>
-            <div class="pkg-id">${item.pkg} • ${item.path}</div>
+            <div class="pref-title">${escapeHtml(dispName)}</div>
+            <div class="pref-desc">${known ? escapeHtml(known.desc) : "Пакет из раздела /pangu"}</div>
+            <div class="pkg-id">${escapeHtml(item.pkg)} • ${escapeHtml(item.path)}</div>
           </div>
           ${prot
             ? `<button class="pkg-action locked" disabled>Защищён</button>`
             : `<button class="pkg-action ${isInst ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInst ? "true" : "false"})">${isInst ? "Удалить" : "Вернуть"}</button>`}
         `;
-        pEl.appendChild(row);
+        frag.appendChild(row);
       });
+      pEl.appendChild(frag);
     }
 
-    const dataFiltered = state.dataAppList.filter(x => !q || x.pkg.toLowerCase().includes(q) || x.path.toLowerCase().includes(q));
+    const dataFiltered = state.dataAppList.filter(x => {
+      const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+      const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+      return !q || x.pkg.toLowerCase().includes(q) || disp.includes(q) || x.path.toLowerCase().includes(q);
+    });
     document.getElementById("lblDataApp").textContent = `Папка /data/app (${dataFiltered.length})`;
     const dEl = document.getElementById("listDataApp");
     if (dataFiltered.length === 0) {
       dEl.innerHTML = `<div class="card-pad pref-desc">Приложения в /data/app не найдены.</div>`;
     } else {
       dEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
       dataFiltered.forEach(item => {
         const prot = PROTECTED_PKGS.has(item.pkg);
         const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const dispName = getAppDisplayName(item.pkg, known);
         const row = document.createElement("div");
         row.className = "pref-row";
         row.innerHTML = `
+          ${renderAppIcon(item.pkg, dispName)}
           <div class="pref-text">
-            <div class="pref-title">${known ? known.name : item.pkg}</div>
-            <div class="pkg-id">${item.pkg} • ${item.path}</div>
+            <div class="pref-title">${escapeHtml(dispName)}</div>
+            <div class="pkg-id">${escapeHtml(item.pkg)} • ${escapeHtml(item.path)}</div>
           </div>
           ${prot
             ? `<button class="pkg-action locked" disabled>Защищён</button>`
             : `<button class="pkg-action" onclick="uninstallDataApp('${item.pkg}')">Удалить</button>`}
         `;
-        dEl.appendChild(row);
+        frag.appendChild(row);
       });
+      dEl.appendChild(frag);
     }
   }
 
@@ -2382,7 +2463,9 @@
       .filter(x => {
         if (PROTECTED_PKGS.has(x.pkg)) return false;
         if (state.gameFilter === "selected" && !state.gamePkgs.has(x.pkg)) return false;
-        if (q && !x.pkg.toLowerCase().includes(q)) return false;
+        const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+        const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+        if (q && !x.pkg.toLowerCase().includes(q) && !disp.includes(q)) return false;
         return true;
       })
       .slice()
@@ -2390,7 +2473,7 @@
         const aSel = state.gamePkgs.has(a.pkg) ? 0 : 1;
         const bSel = state.gamePkgs.has(b.pkg) ? 0 : 1;
         if (aSel !== bSel) return aSel - bSel;
-        return a.pkg.localeCompare(b.pkg);
+        return getAppDisplayName(a.pkg).localeCompare(getAppDisplayName(b.pkg), "ru");
       });
     if (items.length === 0) {
       listEl.innerHTML = `<div class="card-pad pref-desc">Приложения не найдены.</div>`;
@@ -2401,15 +2484,17 @@
     items.forEach(item => {
       const selected = state.gamePkgs.has(item.pkg);
       const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+      const dispName = getAppDisplayName(item.pkg, known);
       const row = document.createElement("div");
       row.className = "pref-row";
       row.innerHTML = `
+        ${renderAppIcon(item.pkg, dispName)}
         <div class="pref-text">
           <div class="pref-title">
-            ${known ? known.name : item.pkg}
+            ${escapeHtml(dispName)}
             ${selected ? `<span class="badge game">В бусте</span>` : ""}
           </div>
-          <div class="pkg-id">${item.pkg}</div>
+          <div class="pkg-id">${escapeHtml(item.pkg)}</div>
         </div>
         <button class="pkg-action ${selected ? "removed" : ""}" onclick="toggleGamePkg('${item.pkg}')">${selected ? "Убрать" : "Выбрать"}</button>
       `;
@@ -2542,9 +2627,27 @@ echo "ART speed для игр завершён: $ok"
     showToast(res.ok ? "Игры скомпилированы (ART speed)" : "Ошибка компиляции");
   }
 
+  function loadAppLabels() {
+    return new Promise(resolve => {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getAppLabels === "function") {
+        const id = "lbl_" + (++cbCounter);
+        pending[id] = res => resolve((res && res.ok && res.labels) ? res.labels : {});
+        try {
+          window.AndroidBridge.getAppLabels(id);
+        } catch (e) {
+          delete pending[id];
+          resolve({});
+        }
+      } else {
+        resolve({});
+      }
+    });
+  }
+
   async function refreshPackages() {
     if (!state.hasRoot) return;
-    const res = await runRoot(`
+    const [res, labels] = await Promise.all([
+      runRoot(`
 echo "===ACTIVE==="
 pm list packages --user 0 2>/dev/null | sed 's/^package://'
 echo "===ALL==="
@@ -2559,7 +2662,12 @@ echo "===RUNNING==="
 ps -A -o NAME 2>/dev/null | grep '\.' | cut -d: -f1 | sort -u
 echo "===PROMO==="
 ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
-`);
+`),
+      loadAppLabels()
+    ]);
+    if (labels && typeof labels === "object") {
+      state.appLabels = labels;
+    }
     if (!res.ok) return;
     state.activePkgs.clear();
     state.allUserPkgs.clear();

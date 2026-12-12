@@ -3,13 +3,19 @@ package com.pocox6.hyperos.optimizer;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.LruCache;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -18,6 +24,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,6 +33,7 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,6 +43,9 @@ import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -44,6 +55,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private final ExecutorService rootExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService netExecutor = Executors.newCachedThreadPool();
+    private final LruCache<String, byte[]> appIconCache = new LruCache<>(300);
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -97,6 +109,29 @@ public class MainActivity extends Activity {
                 }
                 return false;
             }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request != null ? request.getUrl() : null;
+                if (uri != null
+                        && "https".equalsIgnoreCase(uri.getScheme())
+                        && "appicon.poco.local".equalsIgnoreCase(uri.getHost())) {
+                    String pkg = uri.getLastPathSegment();
+                    byte[] png = (pkg != null && !pkg.isEmpty()) ? getAppIconPng(pkg) : null;
+                    if (png != null && png.length > 0) {
+                        Map<String, String> headers = new HashMap<>();
+                        headers.put("Access-Control-Allow-Origin", "*");
+                        headers.put("Cache-Control", "max-age=3600");
+                        return new WebResourceResponse(
+                                "image/png", null, 200, "OK", headers, new ByteArrayInputStream(png)
+                        );
+                    }
+                    return new WebResourceResponse(
+                            "text/plain", "UTF-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0])
+                    );
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
         });
         webView.addJavascriptInterface(new RootBridge(), "AndroidBridge");
 
@@ -109,6 +144,34 @@ public class MainActivity extends Activity {
         rootLayout.requestApplyInsets();
         applySystemBars(isDark);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private byte[] getAppIconPng(String pkg) {
+        synchronized (appIconCache) {
+            byte[] cached = appIconCache.get(pkg);
+            if (cached != null) return cached;
+        }
+        try {
+            PackageManager pm = getPackageManager();
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES);
+            Drawable d = pm.getApplicationIcon(ai);
+            if (d == null) return null;
+            int size = 96;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 90, baos);
+            bmp.recycle();
+            byte[] bytes = baos.toByteArray();
+            synchronized (appIconCache) {
+                appIconCache.put(pkg, bytes);
+            }
+            return bytes;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private void openUriExternally(Uri uri) {
@@ -416,6 +479,36 @@ public class MainActivity extends Activity {
                     }
                     deliverResult(callbackId, installRes);
                 });
+            });
+        }
+
+        @JavascriptInterface
+        public void getAppLabels(final String callbackId) {
+            netExecutor.submit(() -> {
+                JSONObject result = new JSONObject();
+                JSONObject labels = new JSONObject();
+                try {
+                    PackageManager pm = getPackageManager();
+                    List<ApplicationInfo> apps = pm.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES);
+                    for (ApplicationInfo ai : apps) {
+                        if (ai == null || ai.packageName == null) continue;
+                        CharSequence lbl = pm.getApplicationLabel(ai);
+                        if (lbl != null) {
+                            String name = lbl.toString().trim();
+                            if (!name.isEmpty()) {
+                                labels.put(ai.packageName, name);
+                            }
+                        }
+                    }
+                    result.put("ok", true);
+                    result.put("labels", labels);
+                } catch (Throwable e) {
+                    try {
+                        result.put("ok", false);
+                        result.put("labels", labels);
+                    } catch (Exception ignored) {}
+                }
+                deliverResult(callbackId, result);
             });
         }
 
