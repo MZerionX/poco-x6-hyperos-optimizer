@@ -230,6 +230,7 @@
     #debloatList .pref-row,
     #listPangu .pref-row,
     #listDataApp .pref-row,
+    #listAllPkgs .pref-row,
     #listBgApps .pref-row,
     #listGameApps .pref-row {
       content-visibility: auto;
@@ -1325,7 +1326,7 @@
       <div class="small-title">Быстрая очистка HyperOS 3/4</div>
       <div class="miuix-card card-pad">
         <div class="pref-desc" style="margin-bottom:14px;">
-          Отключает мусор прошивки и предустановленные игры обратимо для пользователя. PowerKeeper, Безопасность, Лаунчер, GMS и MiuiDaemon защищены.
+          Отключает мусор прошивки и предустановленные игры обратимо для пользователя. Критические системные компоненты (PowerKeeper, Безопасность, Лаунчер, GMS) защищены от случайного сноса.
         </div>
         <div class="btn-stack">
           <button class="miuix-btn primary" id="btnDebloatSafe" onclick="removeAllSafeAndGames()">Удалить безопасный хлам + промо-игры</button>
@@ -1339,6 +1340,7 @@
         <button class="sub-chip" onclick="switchSubtab('google', this)">Google</button>
         <button class="sub-chip" onclick="switchSubtab('xiaomi', this)">Xiaomi</button>
         <button class="sub-chip" onclick="switchSubtab('scan', this)">/pangu и /data</button>
+        <button class="sub-chip" onclick="switchSubtab('allpkgs', this)">Все пакеты</button>
       </div>
 
       <div class="miuix-search-wrap">
@@ -1352,6 +1354,20 @@
       <div id="debloatCatalogWrap">
         <div class="small-title" id="debloatCardTitle">Список пакетов</div>
         <div class="miuix-card" id="debloatList"><div class="card-pad pref-desc">Загрузка списка пакетов...</div></div>
+      </div>
+
+      <div id="allPkgsContainer" style="display:none;">
+        <div class="miuix-tabrow" id="allPkgsFilterTabs">
+          <button class="sub-chip active" onclick="switchAllPkgsFilter('all', this)">Все</button>
+          <button class="sub-chip" onclick="switchAllPkgsFilter('system', this)">Системные</button>
+          <button class="sub-chip" onclick="switchAllPkgsFilter('user', this)">Пользовательские</button>
+          <button class="sub-chip" onclick="switchAllPkgsFilter('removed', this)">Удалённые</button>
+        </div>
+        <div class="small-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="lblAllPkgs">Все пакеты устройства (0)</span>
+          <span style="color:var(--primary);cursor:pointer;" onclick="refreshPackages()">Обновить</span>
+        </div>
+        <div class="miuix-card" id="listAllPkgs"><div class="card-pad pref-desc">Загрузка списка пакетов...</div></div>
       </div>
 
       <div id="scannerContainer" style="display:none;">
@@ -1811,12 +1827,15 @@
     CPU_GOVERNOR: "stock",
     availGovs: [],
     activeSubtab: "safe",
+    allPkgsFilter: "all",
     bgFilter: "all",
     gameFilter: "games",
     activePkgs: new Set(),
     allUserPkgs: new Set(),
+    systemPkgs: new Set(),
     panguList: [],
     dataAppList: [],
+    allPkgList: [],
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
     gamePkgs: new Set(),
@@ -1993,6 +2012,13 @@
   function switchSubtab(sub, btn) {
     state.activeSubtab = sub;
     document.querySelectorAll("#debloatSubtabs .sub-chip").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderDebloatView();
+  }
+
+  function switchAllPkgsFilter(filter, btn) {
+    state.allPkgsFilter = filter;
+    document.querySelectorAll("#allPkgsFilterTabs .sub-chip").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     renderDebloatView();
   }
@@ -2314,9 +2340,72 @@
   function renderDebloatView() {
     const q = (document.getElementById("debloatSearch").value || "").trim().toLowerCase();
     const isScan = state.activeSubtab === "scan";
+    const isAllPkgs = state.activeSubtab === "allpkgs";
 
-    document.getElementById("debloatCatalogWrap").style.display = !isScan ? "block" : "none";
+    document.getElementById("debloatCatalogWrap").style.display = (!isScan && !isAllPkgs) ? "block" : "none";
     document.getElementById("scannerContainer").style.display = isScan ? "block" : "none";
+    document.getElementById("allPkgsContainer").style.display = isAllPkgs ? "block" : "none";
+
+    if (isAllPkgs) {
+      const allFiltered = state.allPkgList
+        .filter(x => {
+          const isInst = state.activePkgs.has(x.pkg);
+          const isSys = state.systemPkgs.has(x.pkg);
+          if (state.allPkgsFilter === "system" && !isSys) return false;
+          if (state.allPkgsFilter === "user" && isSys) return false;
+          if (state.allPkgsFilter === "removed" && isInst) return false;
+          if (!q) return true;
+          const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+          const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+          return x.pkg.toLowerCase().includes(q)
+            || disp.includes(q)
+            || x.path.toLowerCase().includes(q)
+            || (known && known.desc.toLowerCase().includes(q));
+        })
+        .slice()
+        .sort((a, b) => {
+          const kA = BLOAT_CATALOG.find(k => k.pkg === a.pkg);
+          const kB = BLOAT_CATALOG.find(k => k.pkg === b.pkg);
+          return getAppDisplayName(a.pkg, kA).localeCompare(getAppDisplayName(b.pkg, kB), "ru");
+        });
+      document.getElementById("lblAllPkgs").textContent = `Все пакеты устройства (${allFiltered.length})`;
+      const allEl = document.getElementById("listAllPkgs");
+      if (allFiltered.length === 0) {
+        allEl.innerHTML = `<div class="card-pad pref-desc">Пакеты не найдены.</div>`;
+        return;
+      }
+      allEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      allFiltered.forEach(item => {
+        const prot = PROTECTED_PKGS.has(item.pkg);
+        const isInst = state.activePkgs.has(item.pkg);
+        const isSys = state.systemPkgs.has(item.pkg);
+        const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+        const dispName = getAppDisplayName(item.pkg, known);
+        let badge = isSys ? `<span class="badge opt">Система</span>` : `<span class="badge safe">Пользователь</span>`;
+        if (!isInst) badge = `<span class="badge care">Удалён</span>`;
+        else if (known) badge = getCatalogBadge(known);
+        const btnHtml = prot
+          ? `<button class="pkg-action locked" disabled>Защищён</button>`
+          : (isSys
+              ? `<button class="pkg-action ${isInst ? "" : "removed"}" onclick="toggleSystemPkg('${item.pkg}', ${isInst ? "true" : "false"})">${isInst ? "Удалить" : "Вернуть"}</button>`
+              : `<button class="pkg-action" onclick="uninstallDataApp('${item.pkg}')">Удалить</button>`);
+        const row = document.createElement("div");
+        row.className = "pref-row";
+        row.innerHTML = `
+          ${renderAppIcon(item.pkg, dispName)}
+          <div class="pref-text">
+            <div class="pref-title">${escapeHtml(dispName)}${badge}</div>
+            ${known ? `<div class="pref-desc">${escapeHtml(known.desc)}</div>` : ""}
+            <div class="pkg-id">${escapeHtml(item.pkg)} • ${escapeHtml(item.path)}</div>
+          </div>
+          ${btnHtml}
+        `;
+        frag.appendChild(row);
+      });
+      allEl.appendChild(frag);
+      return;
+    }
 
     if (!isScan) {
       const titles = {
@@ -2669,8 +2758,10 @@ echo "===ACTIVE==="
 pm list packages --user 0 2>/dev/null | sed 's/^package://'
 echo "===ALL==="
 pm list packages -u 2>/dev/null | sed 's/^package://'
+echo "===SYS==="
+pm list packages -s -u 2>/dev/null | sed 's/^package://'
 echo "===PATHS==="
-pm list packages -f -u 2>/dev/null | grep -E "(/pangu/|/data/app/)"
+pm list packages -f -u 2>/dev/null
 echo "===BG_RESTRICTED==="
 [ -f "${BG_RESTRICTED_FILE}" ] && cat "${BG_RESTRICTED_FILE}" 2>/dev/null
 echo "===GAMES==="
@@ -2689,8 +2780,10 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     if (!res.ok) return;
     state.activePkgs.clear();
     state.allUserPkgs.clear();
+    state.systemPkgs.clear();
     state.panguList = [];
     state.dataAppList = [];
+    state.allPkgList = [];
     state.bgRestrictedPkgs.clear();
     state.gamePkgs.clear();
     state.runningProcs.clear();
@@ -2701,6 +2794,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       const t = line.trim();
       if (t === "===ACTIVE===") { mode = "active"; return; }
       if (t === "===ALL===") { mode = "all"; return; }
+      if (t === "===SYS===") { mode = "sys"; return; }
       if (t === "===PATHS===") { mode = "paths"; return; }
       if (t === "===BG_RESTRICTED===") { mode = "bg"; return; }
       if (t === "===GAMES===") { mode = "games"; return; }
@@ -2710,6 +2804,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
 
       if (mode === "active") state.activePkgs.add(t);
       else if (mode === "all") state.allUserPkgs.add(t);
+      else if (mode === "sys") state.systemPkgs.add(t);
       else if (mode === "bg") state.bgRestrictedPkgs.add(t);
       else if (mode === "games") state.gamePkgs.add(t);
       else if (mode === "run") state.runningProcs.add(t);
@@ -2719,6 +2814,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
         if (eqIdx > 0) {
           const apkPath = raw.slice(0, eqIdx);
           const pkg = raw.slice(eqIdx + 1);
+          state.allPkgList.push({ pkg, path: apkPath });
           if (apkPath.includes("/pangu/")) state.panguList.push({ pkg, path: apkPath });
           else if (apkPath.startsWith("/data/app/")) state.dataAppList.push({ pkg, path: apkPath });
         }
@@ -2865,14 +2961,14 @@ echo "Фоновые ограничения сброшены"
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     if (PROTECTED_PKGS.has(pkg)) { showToast("Этот пакет защищён"); return; }
     openConfirm(
-      "Удалить из /data/app?",
-      `Пакет ${pkg} будет полностью удалён. Продолжить?`,
+      "Удалить приложение?",
+      `Пакет ${pkg} будет полностью удалён с устройства. Продолжить?`,
       "Удалить",
       true,
       async () => {
         const res = await runRoot(`pm uninstall "${pkg}" 2>&1`);
         if (res.ok) {
-          showToast("Удалено из /data/app");
+          showToast("Приложение удалено");
           await refreshPackages();
         } else {
           showToast(res.out || res.err || "Не удалось удалить");
