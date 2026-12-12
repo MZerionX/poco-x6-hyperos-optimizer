@@ -30,6 +30,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -483,10 +484,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        @SuppressWarnings("deprecation")
         public void getAppLabels(final String callbackId) {
             netExecutor.submit(() -> {
                 JSONObject result = new JSONObject();
                 JSONObject labels = new JSONObject();
+                JSONArray games = new JSONArray();
                 try {
                     PackageManager pm = getPackageManager();
                     List<ApplicationInfo> apps = pm.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES);
@@ -499,13 +502,22 @@ public class MainActivity extends Activity {
                                 labels.put(ai.packageName, name);
                             }
                         }
+                        boolean isGame = (ai.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ai.category == ApplicationInfo.CATEGORY_GAME) {
+                            isGame = true;
+                        }
+                        if (isGame) {
+                            games.put(ai.packageName);
+                        }
                     }
                     result.put("ok", true);
                     result.put("labels", labels);
+                    result.put("games", games);
                 } catch (Throwable e) {
                     try {
                         result.put("ok", false);
                         result.put("labels", labels);
+                        result.put("games", games);
                     } catch (Exception ignored) {}
                 }
                 deliverResult(callbackId, result);

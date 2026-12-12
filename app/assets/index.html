@@ -1212,8 +1212,9 @@
       </div>
 
       <div class="miuix-tabrow" id="gameFilterTabs">
-        <button class="sub-chip active" onclick="switchGameFilter('all', this)">Все приложения</button>
+        <button class="sub-chip active" onclick="switchGameFilter('games', this)">Только игры</button>
         <button class="sub-chip" onclick="switchGameFilter('selected', this)">Выбранные</button>
+        <button class="sub-chip" onclick="switchGameFilter('all', this)">Все программы</button>
       </div>
 
       <div class="miuix-search-wrap">
@@ -1810,7 +1811,7 @@
     availGovs: [],
     activeSubtab: "safe",
     bgFilter: "all",
-    gameFilter: "all",
+    gameFilter: "games",
     activePkgs: new Set(),
     allUserPkgs: new Set(),
     panguList: [],
@@ -1818,6 +1819,7 @@
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
     gamePkgs: new Set(),
+    detectedGames: new Set(),
     appLabels: {},
     localModVer: "v2.0",
     localModVerCode: 200,
@@ -2456,12 +2458,20 @@
     renderGameView();
   }
 
+  const GAME_PKG_REGEX = /^(com\.(tencent\.ig|pubg|mobile\.legends|miHoYo|HoYoverse|supercell|dts\.freefire|roblox|mojang|activision\.callofduty|garena|riotgames|ea\.game|gameloft|rockstargames|innersloth|axlebolt|nekki|kurogame|plarium|netease|epicgames|valvesoftware|winlator|citra)|org\.(ppsspp|dolphinemu|yuzu|vita3k)|xyz\.aethersx2|com\.retroarch)/i;
+
+  function isDetectedGame(pkg) {
+    if (state.detectedGames.has(pkg) || state.gamePkgs.has(pkg)) return true;
+    return GAME_PKG_REGEX.test(pkg);
+  }
+
   function renderGameView() {
     const q = (document.getElementById("gameSearchInput").value || "").trim().toLowerCase();
     const listEl = document.getElementById("listGameApps");
     const items = state.dataAppList
       .filter(x => {
         if (PROTECTED_PKGS.has(x.pkg)) return false;
+        if (state.gameFilter === "games" && !isDetectedGame(x.pkg)) return false;
         if (state.gameFilter === "selected" && !state.gamePkgs.has(x.pkg)) return false;
         const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
         const disp = getAppDisplayName(x.pkg, known).toLowerCase();
@@ -2476,7 +2486,10 @@
         return getAppDisplayName(a.pkg).localeCompare(getAppDisplayName(b.pkg), "ru");
       });
     if (items.length === 0) {
-      listEl.innerHTML = `<div class="card-pad pref-desc">Приложения не найдены.</div>`;
+      const emptyMsg = state.gameFilter === "games"
+        ? "Игры не найдены. Если игра не определилась автоматически, перейдите на фильтр «Все программы»."
+        : "Приложения не найдены.";
+      listEl.innerHTML = `<div class="card-pad pref-desc">${emptyMsg}</div>`;
       return;
     }
     listEl.innerHTML = "";
@@ -2631,22 +2644,25 @@ echo "ART speed для игр завершён: $ok"
     return new Promise(resolve => {
       if (window.AndroidBridge && typeof window.AndroidBridge.getAppLabels === "function") {
         const id = "lbl_" + (++cbCounter);
-        pending[id] = res => resolve((res && res.ok && res.labels) ? res.labels : {});
+        pending[id] = res => resolve({
+          labels: (res && res.ok && res.labels) ? res.labels : {},
+          games: (res && res.ok && Array.isArray(res.games)) ? res.games : []
+        });
         try {
           window.AndroidBridge.getAppLabels(id);
         } catch (e) {
           delete pending[id];
-          resolve({});
+          resolve({ labels: {}, games: [] });
         }
       } else {
-        resolve({});
+        resolve({ labels: {}, games: [] });
       }
     });
   }
 
   async function refreshPackages() {
     if (!state.hasRoot) return;
-    const [res, labels] = await Promise.all([
+    const [res, meta] = await Promise.all([
       runRoot(`
 echo "===ACTIVE==="
 pm list packages --user 0 2>/dev/null | sed 's/^package://'
@@ -2665,9 +2681,10 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
 `),
       loadAppLabels()
     ]);
-    if (labels && typeof labels === "object") {
-      state.appLabels = labels;
+    if (meta && meta.labels) {
+      state.appLabels = meta.labels;
     }
+    state.detectedGames = new Set(meta && Array.isArray(meta.games) ? meta.games : []);
     if (!res.ok) return;
     state.activePkgs.clear();
     state.allUserPkgs.clear();
