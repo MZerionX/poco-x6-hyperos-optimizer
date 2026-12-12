@@ -68,6 +68,9 @@ if [ -f "$STATE_DIR/bg_restricted_pkgs.txt" ]; then
     [ -z "$pkg" ] && continue
     cmd appops set "$pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1
     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+    cmd appops set "$pkg" 10008 default >/dev/null 2>&1
+    cmd appops set "$pkg" BOOT_COMPLETED default >/dev/null 2>&1
+    cmd appops set "$pkg" WAKE_LOCK default >/dev/null 2>&1
     am set-standby-bucket "$pkg" active >/dev/null 2>&1
   done < "$STATE_DIR/bg_restricted_pkgs.txt"
 fi

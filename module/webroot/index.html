@@ -1262,7 +1262,7 @@
       <div class="small-title">Точечный запрет фоновой активности («Стоп-фон»)</div>
       <div class="miuix-card card-pad">
         <div class="pref-desc" style="margin-bottom:12px;">
-          Останавливает и переводит выбранные программы в режим <b>Restricted + ignore background</b>, чтобы они не запускались сами без вашего открытия. Не блокируйте мессенджеры, будильники и VPN.
+          Останавливает процесс и блокирует фон, автозапуск HyperOS (<code>10008</code>), <code>BOOT_COMPLETED</code> и <code>WAKE_LOCK</code> (режим <b>Restricted</b>). Не блокируйте мессенджеры, будильники и VPN — пуши придут только после открытия.
         </div>
         <button class="miuix-btn tertiary" onclick="restoreAllBgRestricted()">Разрешить фон всем ограниченным приложениям</button>
       </div>
@@ -2627,12 +2627,18 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       ? `mkdir -p /data/adb/poco_x6_smooth_state
          cmd appops set "${pkg}" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
          cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+         cmd appops set "${pkg}" 10008 ignore >/dev/null 2>&1
+         cmd appops set "${pkg}" BOOT_COMPLETED ignore >/dev/null 2>&1
+         cmd appops set "${pkg}" WAKE_LOCK ignore >/dev/null 2>&1
          am set-standby-bucket "${pkg}" restricted >/dev/null 2>&1
          am force-stop "${pkg}" >/dev/null 2>&1
          grep -qx "${pkg}" "${BG_RESTRICTED_FILE}" 2>/dev/null || echo "${pkg}" >> "${BG_RESTRICTED_FILE}"
          exit 0`
       : `cmd appops set "${pkg}" RUN_IN_BACKGROUND allow >/dev/null 2>&1
          cmd appops set "${pkg}" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+         cmd appops set "${pkg}" 10008 default >/dev/null 2>&1
+         cmd appops set "${pkg}" BOOT_COMPLETED default >/dev/null 2>&1
+         cmd appops set "${pkg}" WAKE_LOCK default >/dev/null 2>&1
          am set-standby-bucket "${pkg}" active >/dev/null 2>&1
          if [ -f "${BG_RESTRICTED_FILE}" ]; then
            grep -vx "${pkg}" "${BG_RESTRICTED_FILE}" > "${BG_RESTRICTED_FILE}.tmp" 2>/dev/null || true
@@ -2659,6 +2665,9 @@ if [ -f "${BG_RESTRICTED_FILE}" ]; then
     [ -z "$p" ] && continue
     cmd appops set "$p" RUN_IN_BACKGROUND allow >/dev/null 2>&1
     cmd appops set "$p" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
+    cmd appops set "$p" 10008 default >/dev/null 2>&1
+    cmd appops set "$p" BOOT_COMPLETED default >/dev/null 2>&1
+    cmd appops set "$p" WAKE_LOCK default >/dev/null 2>&1
     am set-standby-bucket "$p" active >/dev/null 2>&1
   done < "${BG_RESTRICTED_FILE}"
   : > "${BG_RESTRICTED_FILE}"

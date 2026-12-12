@@ -518,7 +518,11 @@ if [ -f "$bg_restricted_file" ]; then
     if pm list packages 2>/dev/null | grep -qx "package:$bg_pkg"; then
       cmd appops set "$bg_pkg" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
       cmd appops set "$bg_pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+      cmd appops set "$bg_pkg" 10008 ignore >/dev/null 2>&1
+      cmd appops set "$bg_pkg" BOOT_COMPLETED ignore >/dev/null 2>&1
+      cmd appops set "$bg_pkg" WAKE_LOCK ignore >/dev/null 2>&1
       am set-standby-bucket "$bg_pkg" restricted >/dev/null 2>&1
+      am force-stop "$bg_pkg" >/dev/null 2>&1
     fi
   done < "$bg_restricted_file"
   log_msg "Применены ограничения фона для выбранных приложений"
