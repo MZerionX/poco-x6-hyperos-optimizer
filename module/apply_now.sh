@@ -465,19 +465,8 @@ if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
   log_msg "Тюнинг VM, MGLRU и UFS I/O применён"
 fi
 
-# 9. Безопасная очистка базовой телеметрии и системной рекламы (без com.miui.daemon!)
+# 9. Безопасная очистка базовой телеметрии и системной рекламы (не трогает com.miui.daemon и com.xiaomi.joyose автоматически)
 removed_file="$STATE_DIR/removed_pkgs.txt"
-# Если com.miui.daemon или com.xiaomi.joyose ранее были отключены — возвращаем их обратно,
-# так как без них падает FPS в играх и возникают перегрев/лаги
-for critical_pkg in com.miui.daemon com.xiaomi.joyose; do
-  if [ -f "$removed_file" ] && grep -qx "$critical_pkg" "$removed_file" 2>/dev/null; then
-    cmd package install-existing "$critical_pkg" >/dev/null 2>&1
-    pm enable "$critical_pkg" >/dev/null 2>&1
-    grep -vx "$critical_pkg" "$removed_file" > "${removed_file}.tmp" 2>/dev/null || true
-    mv -f "${removed_file}.tmp" "$removed_file" 2>/dev/null || true
-    log_msg "Автовосстановлен $critical_pkg (для стабильного FPS и предотвращения лагов)"
-  fi
-done
 
 if [ "$DEBLOAT_TELEMETRY" = "1" ]; then
   for pkg in com.miui.analytics com.miui.msa.global com.xiaomi.glgm; do

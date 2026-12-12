@@ -1474,7 +1474,7 @@
             </div>
             <div>
               <div class="feat-title">Контроль фона и безопасный Debloater</div>
-              <div class="feat-desc">Вкладка «Фон» (отключение предзагрузки HyperOS, cgroup v2 Freezer, Стоп-фон) и обратимая очистка мусора с защитой com.miui.daemon и com.xiaomi.joyose.</div>
+              <div class="feat-desc">Вкладка «Фон» (отключение предзагрузки HyperOS, cgroup v2 Freezer, Стоп-фон) и обратимая очистка мусора с ручным контролем com.miui.daemon и com.xiaomi.joyose.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -1626,7 +1626,7 @@
     "com.xiaomi.finddevice", "com.xiaomi.xmsf", "com.miui.micloudsync",
     "com.android.updater", "com.miui.miwallpaper", "com.google.android.gms",
     "com.google.android.gsf", "com.android.vending", "com.google.android.webview",
-    "com.miui.daemon", "com.xiaomi.joyose", "com.pocox6.hyperos.optimizer"
+    "com.pocox6.hyperos.optimizer"
   ]);
 
   const GOV_DESCS = {
@@ -1792,7 +1792,8 @@
     { pkg: "com.miui.weather2", name: "Погода Xiaomi", desc: "Встроенная погода", cat: "xiaomi" },
     { pkg: "com.miui.notes", name: "Заметки Xiaomi", desc: "Встроенные заметки", cat: "xiaomi" },
     { pkg: "com.miui.cleaner", name: "Очистка MIUI", desc: "Плитка «Очистка» в Безопасности", cat: "xiaomi" },
-    { pkg: "com.miui.daemon", name: "MIUI Daemon (защищён)", desc: "⚠️ Содержит MiuiPerfService и SysoptService — отключение вызывает нагрев и лаги", cat: "xiaomi", care: true },
+    { pkg: "com.miui.daemon", name: "MIUI Daemon", desc: "⚠️ Содержит MiuiPerfService и SysoptService — удаление может вызывать нагрев и лаги", cat: "xiaomi", care: true },
+    { pkg: "com.xiaomi.joyose", name: "Joyose", desc: "⚠️ Облачные лимиты FPS и Game Turbo — перед удалением можно попробовать сброс кэша во вкладке «Игры»", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudservice", name: "Mi Cloud", desc: "⚠️ Облачное хранилище Xiaomi", cat: "xiaomi", care: true },
     { pkg: "com.miui.cloudbackup", name: "Облачный бэкап Xiaomi", desc: "⚠️ Резервные копии в Mi Cloud", cat: "xiaomi", care: true }
   ];
