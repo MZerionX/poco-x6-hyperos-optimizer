@@ -1031,7 +1031,7 @@
       <strong>Требуется Root-доступ:</strong> разрешите права суперпользователя в Magisk / KernelSU / APatch.
     </div>
     <div class="miuix-banner warn" id="bannerNoMod">
-      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v2.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
+      <strong>Модуль не активен:</strong> установите <b>poco-x6-hyperos3-smooth-v3.0.zip</b> в Magisk, чтобы настройки применялись автоматически при загрузке.
     </div>
     <div class="miuix-banner" id="bannerOta" style="background:var(--tertiary);color:var(--on-tertiary);cursor:pointer;" onclick="switchTab('about', document.getElementById('nav-about'))">
       <strong>Доступно OTA-обновление:</strong> <span id="bannerOtaText"></span> — нажмите, чтобы обновить.
@@ -1551,7 +1551,7 @@
           </svg>
         </div>
         <div class="about-name">Poco X6 Optimizer</div>
-        <div class="about-ver">Версия v2.0 • HyperOS 3/4 • Android 16/17</div>
+        <div class="about-ver">Версия v3.0 • HyperOS 3/4 • Android 16/17</div>
         <div class="about-tagline">
           Полностью обратимый центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
         </div>
@@ -1561,7 +1561,7 @@
       <div class="miuix-card card-pad">
         <div class="pref-title" id="otaTitle">Обновление модуля и приложения</div>
         <div class="pref-desc" id="otaStatus" style="margin-top:4px;margin-bottom:12px;">
-          Текущая версия: v2.0 (200) • Совместимо с Magisk / KernelSU / APatch
+          Текущая версия: v3.0 (300) • Совместимо с Magisk / KernelSU / APatch
         </div>
         <div class="log-box" id="otaChangelog" style="display:none;margin-bottom:12px;max-height:340px;font-family:inherit;font-size:13px;line-height:1.5;white-space:normal;"></div>
         <div class="btn-stack">
@@ -2065,8 +2065,8 @@
     gamePkgs: new Set(),
     detectedGames: new Set(),
     appLabels: {},
-    localModVer: "v2.0",
-    localModVerCode: 200,
+    localModVer: "v3.0",
+    localModVerCode: 300,
     otaData: null,
     themeMode: localStorage.getItem("miuix_theme") || "auto",
     pickerKey: null,
@@ -3291,7 +3291,7 @@ echo "Восстановлено пакетов: $cnt"
     document.getElementById("subInfo").textContent = dev + " • " + andVer + (ver ? " • " + ver : "");
 
     state.hasModule = map["__HAS_MOD"] === "1";
-    const cleanModVer = (map["__MOD_VER"] || "v2.0").replace(/-dev$/i, "");
+    const cleanModVer = (map["__MOD_VER"] || "v3.0").replace(/-dev$/i, "");
     const modCode = parseInt(map["__MOD_CODE"] || "0", 10);
     state.localModVer = cleanModVer;
     if (modCode > 0) state.localModVerCode = modCode;
@@ -3452,7 +3452,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
 
   function buildConfigText() {
     return [
-      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0",
+      "# Конфигурация Poco X6 HyperOS 3/4 Smoothness Optimizer v3.0",
       "CPU_GOVERNOR=" + state.CPU_GOVERNOR,
       "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
       "HWUI_RENDERER=" + state.HWUI_RENDERER,
@@ -3879,7 +3879,7 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
       state.otaData = data;
       const remoteCode = parseInt(data.versionCode || "0", 10);
       const remoteVer = data.version || ("build " + remoteCode);
-      const localCode = state.localModVerCode || 200;
+      const localCode = state.localModVerCode || 300;
       const hasUpdate = remoteCode > localCode && !!data.zipUrl;
 
       if (data.changelog) {

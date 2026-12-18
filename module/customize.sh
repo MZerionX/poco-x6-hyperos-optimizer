@@ -2,7 +2,7 @@
 SKIPUNZIP=0
 
 ui_print "***********************************************"
-ui_print " Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0 "
+ui_print " Poco X6 HyperOS 3/4 Smoothness Optimizer v3.0 "
 ui_print "***********************************************"
 
 if [ "$ARCH" != "arm64" ]; then
@@ -40,7 +40,7 @@ set_perm "$MODPATH/action.sh" 0 0 0755
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 APK_PATH="$MODPATH/app/PocoX6Optimizer.apk"
 BUNDLED_APP_VER=$(grep -m1 '^versionCode=' "$MODPATH/module.prop" 2>/dev/null | cut -d= -f2)
-[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="200"
+[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="300"
 
 if [ -f "$STATE_DIR/skip_live_apk_install" ]; then
   rm -f "$STATE_DIR/app_installed"

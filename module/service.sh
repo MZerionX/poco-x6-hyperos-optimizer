@@ -3,7 +3,7 @@ MODDIR=${0%/*}
 STATE_DIR="/data/adb/poco_x6_smooth_state"
 LOG_FILE="$MODDIR/module.log"
 BUNDLED_APP_VER=$(grep -m1 '^versionCode=' "$MODDIR/module.prop" 2>/dev/null | cut -d= -f2)
-[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="200"
+[ -z "$BUNDLED_APP_VER" ] && BUNDLED_APP_VER="300"
 
 mkdir -p "$STATE_DIR"
 
@@ -20,7 +20,7 @@ done
 sleep 10
 
 : > "$LOG_FILE"
-log_msg "Запуск модуля Poco X6 HyperOS 3/4 Smoothness Optimizer v2.0"
+log_msg "Запуск модуля Poco X6 HyperOS 3/4 Smoothness Optimizer v3.0"
 
 # Авто-установка/обновление встроенного приложения
 APK_PATH="$MODDIR/app/PocoX6Optimizer.apk"
@@ -30,12 +30,12 @@ if [ -f "$APK_PATH" ] && [ "$INSTALLED_VER" != "$BUNDLED_APP_VER" ]; then
   if [ -n "$APK_SIZE" ]; then
     if pm install -r -d -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
       printf '%s' "$BUNDLED_APP_VER" > "$STATE_DIR/app_installed"
-      log_msg "Встроенное приложение Poco X6 Optimizer v2.0 установлено/обновлено"
+      log_msg "Встроенное приложение Poco X6 Optimizer v3.0 установлено/обновлено"
     else
       pm uninstall com.pocox6.hyperos.optimizer >/dev/null 2>&1
       if pm install -S "$APK_SIZE" < "$APK_PATH" >/dev/null 2>&1; then
         printf '%s' "$BUNDLED_APP_VER" > "$STATE_DIR/app_installed"
-        log_msg "Встроенное приложение Poco X6 Optimizer v2.0 переустановлено"
+        log_msg "Встроенное приложение Poco X6 Optimizer v3.0 переустановлено"
       else
         log_msg "Не удалось автоустановить APK (можно установить вручную)"
       fi

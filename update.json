@@ -1,6 +1,6 @@
 {
-  "version": "v2.0",
-  "versionCode": 200,
-  "zipUrl": "https://github.com/MZerionX/poco-x6-hyperos-optimizer/releases/download/v2.0/poco-x6-hyperos3-smooth-v2.0.zip",
+  "version": "v3.0",
+  "versionCode": 300,
+  "zipUrl": "https://github.com/MZerionX/poco-x6-hyperos-optimizer/releases/download/v3.0/poco-x6-hyperos3-smooth-v3.0.zip",
   "changelog": "https://raw.githubusercontent.com/MZerionX/poco-x6-hyperos-optimizer/main/CHANGELOG.md"
 }

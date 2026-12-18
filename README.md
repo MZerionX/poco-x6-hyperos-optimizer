@@ -1,24 +1,39 @@
 <div align="center">
   <img src="assets/logo.svg" alt="Poco X6 Optimizer Logo" width="128" height="128" />
-  <h1>Poco X6 HyperOS 3/4 Smoothness Optimizer (v2.0)</h1>
+  <h1>Poco X6 HyperOS 3/4 Smoothness Optimizer (v3.0)</h1>
   <p>
-    <strong>Обратимый модуль Magisk / KernelSU / APatch и лёгкое приложение в стиле Miuix Compose HyperOS для максимальной плавности, игрового FPS, контроля фона и чистоты HyperOS 3/4 (Android 16/17) на Poco X6 5G (<code>garnet</code>)</strong>
+    <strong>Гибридный модуль Magisk / KernelSU / APatch + LSPosed и лёгкое приложение в стиле Miuix Compose HyperOS для максимальной плавности, ускорения Folme/папок/жестов, игрового FPS, контроля фона и чистоты HyperOS 3/4 (Android 16/17) на Poco X6 5G (<code>garnet</code>)</strong>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v2.0-3482FF?style=for-the-badge" alt="Version v2.0" />
+    <img src="https://img.shields.io/badge/Version-v3.0-3482FF?style=for-the-badge" alt="Version v3.0" />
     <img src="https://img.shields.io/badge/HyperOS-3%20%2F%204-1D4ED8?style=for-the-badge" alt="HyperOS 3/4" />
     <img src="https://img.shields.io/badge/Android-16%20%2F%2017-0F172A?style=for-the-badge" alt="Android 16/17" />
     <img src="https://img.shields.io/badge/Device-POCO%20X6%20(garnet)-38BDF8?style=for-the-badge" alt="Device garnet" />
-    <a href="https://t.me/mzerionx_project"><img src="https://img.shields.io/badge/Telegram-Обсуждение%20проектов-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram" /></a>
+    <a href="https://t.me/mzerionx_project_channel"><img src="https://img.shields.io/badge/Telegram-Канал%20проектов-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Channel" /></a>
+    <a href="https://t.me/mzerionx_project"><img src="https://img.shields.io/badge/Telegram-Чат%20проектов-1A8CD8?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Chat" /></a>
   </p>
 </div>
 
 ---
 
-## Что нового в v2.0
+## Что нового в v3.0
 
-- **Интерфейс в стиле Miuix Compose HyperOS (7 вкладок):** *Твики*, *Игры*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*. Карточки `16dp`, плавающая капсульная панель навигации, круглая `FAB`, `WindowDialog`-окна и авто/светлая/тёмная темы при размере APK ~49 КБ.
+- **Гибридный Magisk + LSPosed модуль (вкладка «Лаунчер»):**
+  - Управление скоростью движка анимаций **Folme** (`0.5x – Мгновенно`), `SpringForce`, `RectFSpringAnim` и `ValueAnimator` + режим **`zero-delay`**.
+  - Независимая скорость анимаций **папок** (`Сток`, `0.5x`, `0.75x`, `1.25x`, `1.5x`, `2.0x`, `3.0x`) без зависаний и чёрных кадров.
+  - Точная калибровка **удержания жеста «Недавние»** в HyperOS 3/4 (`20 / 40 / 70 / 120 / 180 мс`) через `NavStubView` с рабочего стола и из приложений.
+  - Просмотр, **копирование** и **очистка** компактных диагностических логов LSPosed прямо в приложении.
+- **Пресет «Холодный / Автономность» и Размытие (Blur):** отдельный низкотемпературный профиль и карточка **`BLUR_MODE` (`Лёгкое / Откл. / Сток`)** с тонкими настройками эффектов.
+- **Стабильные 120 Гц после перезагрузки:** синхронизация системных и `secure`-ключей частоты экрана с повторной фиксацией после `BOOT_COMPLETED` + подсказка по Reels на `SkiaVK`.
+- **Настоящие иконки, умный фильтр игр и Debloater «Все пакеты»:** иконки и локализованные названия приложений во всех списках, фильтр игр по умолчанию, усиленный «Стоп-фон» (`Autostart`, `WAKE_LOCK`, `force-stop`) и обратимый контроль `Joyose` / `MIUI Daemon`.
+- **Стартовое окно сообщества:** быстрый доступ к каналу **`MZerionX-Project-Channel`** (`@mzerionx_project_channel`) и чату **`MZerionX-Project-Chat`** (`@mzerionx_project`).
+
+---
+
+## Что было добавлено в v2.0
+
+- **Интерфейс в стиле Miuix Compose HyperOS (7 вкладок):** *Твики*, *Игры*, *Лаунчер*, *Фон*, *Очистка*, *Система*, *О модуле*. Карточки `16dp`, плавающая капсульная панель навигации, круглая `FAB`, `WindowDialog`-окна и авто/светлая/тёмная темы.
 - **Быстрый 120 Гц UI:** аппаратное ускорение `WebView` (`LAYER_TYPE_HARDWARE`), отключение дорогостоящего `backdrop-filter`, `content-visibility: auto`, мгновенная загрузка из кэша, объединение стартовых `su`-запросов и ленивая подгрузка списков пакетов.
 - **Отдельная вкладка «Игры» (Макс. FPS):** `uclamp.min=35%`, `schedtune.boost=20`, `WALT/schedutil` (`hispeed ~80%`, `down=20ms`), порог GPU Adreno ~50% + `idle_timer=1000` + `bus_split=0`, `speed_mode=1`, `POWER_PERFORMANCE_MODE_OPEN=1`, термопрофиль `sconfig=20`, выбор игр для `GameManager (performance)` прямо на вкладке, кнопка **«Игровой буст сейчас»** (очистка ОЗУ + макс. FPS), **ART `speed`** для игр и сброс облачного кэша лимитов `Joyose` без удаления пакета.
 - **Отдельная вкладка «Фон»:**
@@ -59,9 +74,9 @@
 
 ## Установка
 
-1. Прошейте **`poco-x6-hyperos3-smooth-v2.0.zip`** в **Magisk / KernelSU / APatch → Модули → Установить из хранилища**.
-2. Встроенное приложение **Poco X6 Optimizer v2.0** установится автоматически.
-3. Перезагрузите смартфон и предоставьте приложению Root-права.
+1. Прошейте **`poco-x6-hyperos3-smooth-v3.0.zip`** в **Magisk / KernelSU / APatch → Модули → Установить из хранилища**.
+2. Встроенное приложение **Poco X6 Optimizer v3.0** установится автоматически.
+3. Перезагрузите смартфон, предоставьте приложению Root-права и при необходимости включите модуль в **LSPosed** для лаунчера.
 
 > **Откат:** при удалении модуля в Magisk и перезагрузке скрипт `uninstall.sh` автоматически восстановит исходные значения CPU Governor, GPU, `Fixed Performance`, системных настроек, ограничений фона, отключённых пакетов и удалит приложение-компаньон.
 
@@ -69,4 +84,5 @@
 
 ## Обсуждение и обратная связь
 
-- **Telegram:** [t.me/mzerionx_project](https://t.me/mzerionx_project) — обсуждение проектов, отзывы, багрепорты и обновления.
+- **Telegram-канал:** [MZerionX-Project-Channel](https://t.me/mzerionx_project_channel) (`@mzerionx_project_channel`) — релизы, модули и обновления.
+- **Telegram-чат:** [MZerionX-Project-Chat](https://t.me/mzerionx_project) (`@mzerionx_project`) — обсуждение проектов, отзывы, багрепорты и тесты.

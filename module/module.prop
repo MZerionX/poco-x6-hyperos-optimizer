@@ -1,8 +1,8 @@
 id=poco_x6_hyperos3_smooth
 name=Poco X6 HyperOS 3/4 Smoothness Optimizer
-version=v2.0
-versionCode=200
+version=v3.0
+versionCode=300
 author=MZerionX
-description=Обратимый модуль и приложение в стиле Miuix Compose для POCO X6 (garnet) на HyperOS 3/4 (Android 16/17): ADPF, SkiaGL/SkiaVK, WALT hispeed, GPU floor, Игровой режим, контроль фона, POCO Launcher, обход 60 Гц PowerKeeper, ZRAM/MGLRU/UFS 2.2, ART, Debloater и OTA.
+description=Гибридный Magisk + LSPosed модуль и приложение в стиле Miuix Compose для POCO X6 (garnet) на HyperOS 3/4 (Android 16/17): ускорение Folme/папок/жеста Недавних (LSPosed), ADPF, SkiaGL/SkiaVK, Blur, WALT/GPU, Игры, контроль фона, обход 60 Гц PowerKeeper, Debloater и OTA.
 updateJson=https://raw.githubusercontent.com/MZerionX/poco-x6-hyperos-optimizer/main/update.json
 
