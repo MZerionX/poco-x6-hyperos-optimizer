@@ -383,13 +383,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean testOtaNotification() {
-            if (!OtaCheckJobService.hasNotificationPermission(MainActivity.this)) return false;
-            OtaCheckJobService.showUpdateNotification(MainActivity.this, "v3.0 (тест)", 300);
-            return true;
-        }
-
-        @JavascriptInterface
         public boolean setOtaNotifyEnabled(boolean enabled) {
             OtaCheckJobService.setEnabled(MainActivity.this, enabled);
             if (enabled && Build.VERSION.SDK_INT >= 33 && !OtaCheckJobService.hasNotificationPermission(MainActivity.this)) {
