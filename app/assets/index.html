@@ -1262,12 +1262,73 @@
         </div>
       </div>
 
+      <div class="small-title">LSPosed: Folme и «Недавние»</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Статус LSPosed-моста <span class="badge opt" id="badgeXposed">Проверка...</span></div>
+            <div class="pref-desc" id="descXposed">Включите «Poco X6 Optimizer» в LSPosed (область: только POCO Launcher / Рабочий стол)</div>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Убрать задержки Folme (delay = 0)</div>
+            <div class="pref-desc">Сбрасывает задержку старта и minDuration в движке miuix.animation.Folme</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="XPOSED_FOLME_ZERO_DELAY" onchange="saveXposedPrefs()" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('FOLME_SPEED')">
+          <div class="pref-text">
+            <div class="pref-title">Скорость физики Folme (общая)</div>
+            <div class="pref-desc">Ускоряет пружины открытия/закрытия приложений, иконок и карточек в лаунчере</div>
+          </div>
+          <div class="pref-value"><span id="val_FOLME_SPEED">2.0x</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('FOLDER_SPEED')">
+          <div class="pref-text">
+            <div class="pref-title">Скорость анимации папок</div>
+            <div class="pref-desc">Отдельная скорость открытия/закрытия папок (независимо от общего эффекта)</div>
+          </div>
+          <div class="pref-value"><span id="val_FOLDER_SPEED">Как общая</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Быстрый свайп в «Недавних» (Recents)</div>
+            <div class="pref-desc">Режет задержку входа в Recents и уменьшает порог начала свайпа в лаунчере</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="XPOSED_RECENTS_FAST" onchange="saveXposedPrefs()" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row clickable" onclick="openPicker('RECENTS_HOLD_MS')">
+          <div class="pref-text">
+            <div class="pref-title">Задержка удержания «Недавних»</div>
+            <div class="pref-desc">Сколько мс удерживать свайп снизу до открытия карточек (сток ~250–300 мс)</div>
+          </div>
+          <div class="pref-value"><span id="val_RECENTS_HOLD_MS">120 мс</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+
       <div class="small-title">Обслуживание рабочего стола</div>
       <div class="miuix-card card-pad">
         <div class="pref-desc" style="margin-bottom:14px;">
           Очищает кэш иконок и шейдеров POCO Launcher, компилирует рабочий стол, плагин SystemUI и живые обои в ART speed, затем перезапускает рабочий стол.
         </div>
-        <button class="miuix-btn primary" id="btnOptimizeLauncher" onclick="runLauncherOptimize()">Ускорить и перезапустить лаунчер</button>
+        <div class="btn-stack">
+          <button class="miuix-btn primary" id="btnOptimizeLauncher" onclick="runLauncherOptimize()">Ускорить и перезапустить лаунчер</button>
+          <button class="miuix-btn tertiary" onclick="restartLauncherOnly()">Быстрый перезапуск лаунчера (применить LSPosed)</button>
+          <button class="miuix-btn" onclick="readXposedLogs()">Проверить лог LSPosed</button>
+        </div>
+        <div class="log-box" id="xposedLogBox" style="display:none;margin-top:12px;"></div>
       </div>
     </div>
 
@@ -1693,6 +1754,42 @@
         { val: "0", label: "Вертикально (сетка)", desc: "Стандартная 2-колоночная сетка POCO" }
       ]
     },
+    FOLME_SPEED: {
+      title: "Скорость физики Folme (общая)",
+      sub: "Действует только в POCO Launcher / Рабочем столе",
+      options: [
+        { val: "stock", label: "Сток (1.0x)", desc: "Стандартная физика Xiaomi без ускорения" },
+        { val: "1.5", label: "1.5x (Мягко и быстро)", desc: "Пружины быстрее на 50% с сохранением плавности" },
+        { val: "2.0", label: "2.0x (Быстро)", desc: "Оптимальная отзывчивость без ощущения рывков" },
+        { val: "3.0", label: "3.0x (Турбо)", desc: "Резкие и сверхбыстрые переходы Folme" },
+        { val: "instant", label: "Мгновенно", desc: "Минимальное время отклика пружин (~10 мс)" }
+      ]
+    },
+    FOLDER_SPEED: {
+      title: "Скорость анимации папок (LSPosed)",
+      sub: "Отдельная настройка открытия и закрытия папок",
+      options: [
+        { val: "same", label: "Как общая", desc: "Использовать общую скорость физики Folme" },
+        { val: "0.5", label: "0.5x (Медленно)", desc: "Плавное замедленное открытие и закрытие папок" },
+        { val: "0.75", label: "0.75x (Плавно)", desc: "Чуть мягче и плавнее стандартной скорости" },
+        { val: "stock", label: "Сток (1.0x)", desc: "Оставить стандартную плавную анимацию папок" },
+        { val: "1.5", label: "1.5x (Мягко и быстро)", desc: "Плавное ускорение папок" },
+        { val: "2.0", label: "2.0x (Быстро)", desc: "Быстрое открытие и закрытие папок" },
+        { val: "3.0", label: "3.0x (Турбо)", desc: "Очень быстрые папки" },
+        { val: "instant", label: "Мгновенно", desc: "Сверхбыстрое открытие/закрытие без замираний" }
+      ]
+    },
+    RECENTS_HOLD_MS: {
+      title: "Задержка удержания «Недавних» (LSPosed)",
+      sub: "Порог срабатывания при свайпе вверх и удержании",
+      options: [
+        { val: "40", label: "40 мс (Мгновенно)", desc: "Почти нулевая пауза при остановке пальца" },
+        { val: "80", label: "80 мс (Ультра-быстро)", desc: "Резкое открытие Recents с минимальной паузой" },
+        { val: "120", label: "120 мс (Оптимально)", desc: "Быстрее стока в 2+ раза, без ложных срабатываний" },
+        { val: "160", label: "160 мс (Сбалансировано)", desc: "Комфортная пауза между «Домой» и «Недавними»" },
+        { val: "220", label: "220 мс (Мягко)", desc: "Ближе к стоку (~300 мс)" }
+      ]
+    },
     ANIMATION_SCALE: {
       title: "Масштаб системных анимаций",
       sub: "Влияет на окна, переходы и аниматор Android",
@@ -1821,6 +1918,10 @@
     ANIMATION_SCALE: "0.75",
     HOME_ANIM_RATE: "1",
     RECENTS_STYLE: "keep",
+    FOLME_SPEED: "2.0",
+    FOLDER_SPEED: "same",
+    RECENTS_HOLD_MS: "120",
+    xposedActive: false,
     BLUR_MODE: "lite",
     HWUI_RENDERER: "skiagl",
     PHANTOM_PROCESS_LIMIT: "128",
@@ -2086,6 +2187,9 @@
         }
         updateValueLabels();
         closePicker();
+        if (key === "FOLME_SPEED" || key === "FOLDER_SPEED" || key === "RECENTS_HOLD_MS") {
+          saveXposedPrefs();
+        }
       };
       listEl.appendChild(btn);
     });
@@ -3316,6 +3420,95 @@ echo "Настройки применены напрямую."`;
     }
   }
 
+  function loadXposedPrefs() {
+    const badge = document.getElementById("badgeXposed");
+    const desc = document.getElementById("descXposed");
+    if (!window.AndroidBridge || typeof window.AndroidBridge.getXposedPrefs !== "function") {
+      if (badge) { badge.className = "badge opt"; badge.textContent = "Только в APK"; }
+      if (desc) desc.textContent = "Откройте приложение Poco X6 Optimizer (не WebUI), чтобы управлять настройками LSPosed.";
+      setCheck("XPOSED_FOLME_ZERO_DELAY", true);
+      setCheck("XPOSED_RECENTS_FAST", true);
+      updateValueLabels();
+      return;
+    }
+    try {
+      const xp = JSON.parse(window.AndroidBridge.getXposedPrefs());
+      state.xposedActive = !!xp.xposedActive;
+      setCheck("XPOSED_FOLME_ZERO_DELAY", xp.folme_zero_delay !== false);
+      state.FOLME_SPEED = xp.folme_speed || "2.0";
+      state.FOLDER_SPEED = xp.folder_speed || "same";
+      setCheck("XPOSED_RECENTS_FAST", xp.recents_fast_swipe !== false);
+      state.RECENTS_HOLD_MS = String(xp.recents_hold_ms || 120);
+      if (badge) {
+        badge.className = state.xposedActive ? "badge safe" : "badge care";
+        badge.textContent = state.xposedActive ? "LSPosed активен" : "Не включён в LSPosed";
+      }
+      if (desc) {
+        desc.textContent = state.xposedActive
+          ? "Работает только в лаунчере. Настройки подхватываются за ~2 сек или после перезапуска рабочего стола."
+          : "Включите «Poco X6 Optimizer» в LSPosed Manager (область: только POCO Launcher / Рабочий стол).";
+      }
+      updateValueLabels();
+    } catch (e) {}
+  }
+
+  function saveXposedPrefs() {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.setXposedPrefs !== "function") return;
+    const payload = {
+      folme_zero_delay: getCheck("XPOSED_FOLME_ZERO_DELAY") === "1",
+      folme_speed: state.FOLME_SPEED || "2.0",
+      folder_speed: state.FOLDER_SPEED || "same",
+      recents_fast_swipe: getCheck("XPOSED_RECENTS_FAST") === "1",
+      recents_hold_ms: parseInt(state.RECENTS_HOLD_MS || "120", 10) || 120
+    };
+    const ok = window.AndroidBridge.setXposedPrefs(JSON.stringify(payload));
+    if (ok) {
+      showToast(state.xposedActive ? "Сохранено для LSPosed (~2 сек или перезапуск)" : "Сохранено (включите модуль в LSPosed)");
+    }
+  }
+
+  async function restartLauncherOnly() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const res = await runRoot(`
+killall com.mi.android.globallauncher 2>/dev/null || am force-stop com.mi.android.globallauncher 2>/dev/null || true
+killall com.miui.home 2>/dev/null || am force-stop com.miui.home 2>/dev/null || true
+echo "Рабочий стол перезапущен."
+`);
+    showToast(res.ok ? "Лаунчер перезапущен" : "Ошибка перезапуска");
+  }
+
+  async function readXposedLogs() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const box = document.getElementById("xposedLogBox");
+    box.style.display = "block";
+    box.textContent = "Чтение логов LSPosed...";
+    const res = await runRoot(`
+FOUND=""
+for f in $(ls -t /data/adb/lspd/log/modules*.log /data/adb/lspd/log.old/modules*.log /data/adb/lspd/log/all*.log 2>/dev/null | head -n 4); do
+  OUT=$(grep -i "PocoX6Optimizer-Xposed" "$f" 2>/dev/null | tail -n 35)
+  if [ -n "$OUT" ]; then
+    FOUND="$FOUND\n=== $f ===\n$OUT"
+  fi
+done
+if [ -z "$FOUND" ]; then
+  LC=$(logcat -d 2>/dev/null | grep -i "PocoX6Optimizer-Xposed" | tail -n 35)
+  if [ -n "$LC" ]; then
+    FOUND="=== logcat ===\n$LC"
+  fi
+fi
+if [ -z "$FOUND" ]; then
+  echo "Записи PocoX6Optimizer-Xposed не найдены."
+  echo "Проверьте в LSPosed Manager: включён ли модуль и отмечен ли POCO Launcher, затем нажмите «Быстрый перезапуск лаунчера»."
+  ls -la /data/adb/lspd/log/ 2>/dev/null | head -n 10
+else
+  printf '%b\n' "$FOUND"
+fi
+`);
+    const txt = (res.out || res.err || "Пусто").trim();
+    box.textContent = txt;
+    document.getElementById("logBox").textContent = txt;
+  }
+
   async function runLauncherOptimize() {
     if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
     const btn = document.getElementById("btnOptimizeLauncher");
@@ -3632,6 +3825,7 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
   }
 
   applyTheme();
+  loadXposedPrefs();
   const cachedCfg = localStorage.getItem("pocox6_cached_cfg");
   if (cachedCfg) {
     try { parseConfigAndState(cachedCfg); } catch (e) {}
@@ -3643,4 +3837,3 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
 </script>
 </body>
 </html>
-l>

@@ -2,7 +2,9 @@ package com.pocox6.hyperos.optimizer;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -522,6 +524,71 @@ public class MainActivity extends Activity {
                 }
                 deliverResult(callbackId, result);
             });
+        }
+
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public String getXposedPrefs() {
+            JSONObject obj = new JSONObject();
+            boolean xposedActive = false;
+            SharedPreferences sp;
+            try {
+                sp = getSharedPreferences("xposed_prefs", Context.MODE_WORLD_READABLE);
+                xposedActive = true;
+            } catch (Throwable ignored) {
+                sp = getSharedPreferences("xposed_prefs", Context.MODE_PRIVATE);
+            }
+            try {
+                if (!sp.contains("folme_speed")) {
+                    sp.edit()
+                            .putBoolean("folme_zero_delay", true)
+                            .putString("folme_speed", "2.0")
+                            .putString("folder_speed", "same")
+                            .putBoolean("recents_fast_swipe", true)
+                            .putInt("recents_hold_ms", 120)
+                            .commit();
+                }
+                obj.put("xposedActive", xposedActive);
+                obj.put("folme_zero_delay", sp.getBoolean("folme_zero_delay", true));
+                obj.put("folme_speed", sp.getString("folme_speed", "2.0"));
+                obj.put("folder_speed", sp.getString("folder_speed", "same"));
+                obj.put("recents_fast_swipe", sp.getBoolean("recents_fast_swipe", true));
+                obj.put("recents_hold_ms", sp.getInt("recents_hold_ms", 120));
+            } catch (Exception ignored) {}
+            return obj.toString();
+        }
+
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public boolean setXposedPrefs(final String jsonStr) {
+            try {
+                JSONObject obj = new JSONObject(jsonStr);
+                SharedPreferences sp;
+                try {
+                    sp = getSharedPreferences("xposed_prefs", Context.MODE_WORLD_READABLE);
+                } catch (Throwable ignored) {
+                    sp = getSharedPreferences("xposed_prefs", Context.MODE_PRIVATE);
+                }
+                SharedPreferences.Editor ed = sp.edit();
+                if (obj.has("folme_zero_delay")) {
+                    ed.putBoolean("folme_zero_delay", obj.optBoolean("folme_zero_delay", true));
+                }
+                if (obj.has("folme_speed")) {
+                    ed.putString("folme_speed", obj.optString("folme_speed", "2.0"));
+                }
+                if (obj.has("folder_speed")) {
+                    ed.putString("folder_speed", obj.optString("folder_speed", "same"));
+                }
+                if (obj.has("recents_fast_swipe")) {
+                    ed.putBoolean("recents_fast_swipe", obj.optBoolean("recents_fast_swipe", true));
+                }
+                if (obj.has("recents_hold_ms")) {
+                    ed.putInt("recents_hold_ms", obj.optInt("recents_hold_ms", 120));
+                }
+                return ed.commit();
+            } catch (Throwable ignored) {
+                return false;
+            }
         }
 
         @JavascriptInterface

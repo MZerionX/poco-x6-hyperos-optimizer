@@ -18,6 +18,21 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Poco X6 Optimizer"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="HyperOS 3/4 Folme &amp; Recents gesture acceleration + Poco X6 Optimizer" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
