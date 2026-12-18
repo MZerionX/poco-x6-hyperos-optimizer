@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(20000);
-            conn.setRequestProperty("User-Agent", "PocoX6Optimizer/2.0");
+            conn.setRequestProperty("User-Agent", "PocoX6Optimizer/3.0");
             conn.setRequestProperty("Cache-Control", "no-cache");
             int code = conn.getResponseCode();
             if (code == HttpURLConnection.HTTP_MOVED_TEMP
