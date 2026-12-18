@@ -3309,6 +3309,8 @@ echo "Восстановлено пакетов: $cnt"
     state.hasModule = map["__HAS_MOD"] === "1";
     const cleanModVer = (map["__MOD_VER"] || "v3.0").replace(/-dev$/i, "");
     const modCode = parseInt(map["__MOD_CODE"] || "0", 10);
+    const updModVer = (map["__UPD_MOD_VER"] || "").replace(/-dev$/i, "");
+    const updModCode = parseInt(map["__UPD_MOD_CODE"] || "0", 10);
     let appVer = "v3.0";
     let appCode = 300;
     if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceSummary === "function") {
@@ -3328,8 +3330,18 @@ echo "Восстановлено пакетов: $cnt"
     if (otaStatusEl && !state.otaData) {
       otaStatusEl.textContent = "Приложение: " + appVer + " (" + appCode + ")" + (state.hasModule ? (" • Модуль: " + cleanModVer + " (" + state.localModVerCode + ")") : "") + " • Magisk / KernelSU / APatch";
     }
-    document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
-    document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + cleanModVer) : "Модуль: не активен";
+    const modMismatch = state.hasModule && modCode > 0 && modCode < appCode;
+    const pendingReboot = updModCode >= appCode && updModCode > modCode;
+    document.getElementById("dotMod").className = !state.hasModule ? "dot warn" : (modMismatch ? "dot warn" : "dot ok");
+    if (!state.hasModule) {
+      document.getElementById("lblMod").textContent = "Модуль: не активен";
+    } else if (pendingReboot) {
+      document.getElementById("lblMod").textContent = "Модуль: " + cleanModVer + " → " + updModVer + " (перезагрузка)";
+    } else if (modMismatch) {
+      document.getElementById("lblMod").textContent = "Модуль: " + cleanModVer + " (прошейте ZIP " + appVer + ")";
+    } else {
+      document.getElementById("lblMod").textContent = "Модуль: " + cleanModVer;
+    }
     document.getElementById("bannerNoMod").classList.toggle("show", !state.hasModule);
 
     document.getElementById("stTemp").textContent = map["__TEMP"] || "—";
@@ -3401,6 +3413,11 @@ if [ -d "${MOD_DIR}" ]; then
   echo "__HAS_MOD=1"
   echo "__MOD_VER=$(grep -m1 "^version=" "${MOD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
   echo "__MOD_CODE=$(grep -m1 "^versionCode=" "${MOD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
+  UPD_DIR="/data/adb/modules_update/poco_x6_hyperos3_smooth"
+  if [ -f "${UPD_DIR}/module.prop" ]; then
+    echo "__UPD_MOD_VER=$(grep -m1 "^version=" "${UPD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
+    echo "__UPD_MOD_CODE=$(grep -m1 "^versionCode=" "${UPD_DIR}/module.prop" 2>/dev/null | cut -d= -f2)"
+  fi
   [ -f "${CFG_PATH}" ] && grep -E "^[A-Z0-9_]+=" "${CFG_PATH}"
 else
   echo "__HAS_MOD=0"
