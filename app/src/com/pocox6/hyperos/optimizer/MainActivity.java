@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout rootLayout;
     private WebView webView;
+    private volatile String pendingOpenTab = "";
     private final ExecutorService rootExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService netExecutor = Executors.newCachedThreadPool();
     private final LruCache<String, byte[]> appIconCache = new LruCache<>(300);
@@ -66,6 +67,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getIntent() != null) {
+            String t = getIntent().getStringExtra("open_tab");
+            if (t != null && !t.isEmpty()) pendingOpenTab = t;
+        }
+        OtaCheckJobService.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33 && OtaCheckJobService.isEnabled(this)
+                && !OtaCheckJobService.hasNotificationPermission(this)) {
+            SharedPreferences osp = getSharedPreferences(OtaCheckJobService.PREFS_OTA, MODE_PRIVATE);
+            if (!osp.getBoolean("notif_asked", false)) {
+                osp.edit().putBoolean("notif_asked", true).apply();
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+            }
+        }
 
         int nightModeFlags = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         boolean isDark = (nightModeFlags == Configuration.UI_MODE_NIGHT_YES);
@@ -225,6 +239,38 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null) {
+            String t = intent.getStringExtra("open_tab");
+            if (t != null && !t.isEmpty()) {
+                pendingOpenTab = t;
+                if (webView != null) {
+                    final String jsCall = "window.__openTab && window.__openTab(" + JSONObject.quote(t) + ");";
+                    runOnUiThread(() -> webView.evaluateJavascript(jsCall, null));
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 1001) {
+            boolean granted = grantResults != null && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                OtaCheckJobService.schedule(this);
+            }
+            if (webView != null) {
+                final String jsCall = "window.__onOtaPermResult && window.__onOtaPermResult(" + granted + ");";
+                runOnUiThread(() -> webView.evaluateJavascript(jsCall, null));
+            }
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript("window.handleBack && window.handleBack()", res -> {
@@ -309,6 +355,38 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) {
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public String getInitialTab() {
+            String t = pendingOpenTab;
+            pendingOpenTab = "";
+            return t != null ? t : "";
+        }
+
+        @JavascriptInterface
+        public void syncInstalledModuleCode(int modCode) {
+            OtaCheckJobService.syncInstalledModuleCode(MainActivity.this, modCode);
+        }
+
+        @JavascriptInterface
+        public String getOtaNotifyPrefs() {
+            JSONObject obj = new JSONObject();
+            try {
+                obj.put("enabled", OtaCheckJobService.isEnabled(MainActivity.this));
+                obj.put("hasPermission", OtaCheckJobService.hasNotificationPermission(MainActivity.this));
+            } catch (Exception ignored) {}
+            return obj.toString();
+        }
+
+        @JavascriptInterface
+        public boolean setOtaNotifyEnabled(boolean enabled) {
+            OtaCheckJobService.setEnabled(MainActivity.this, enabled);
+            if (enabled && Build.VERSION.SDK_INT >= 33 && !OtaCheckJobService.hasNotificationPermission(MainActivity.this)) {
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001));
+                return false;
+            }
+            return true;
         }
 
         @JavascriptInterface

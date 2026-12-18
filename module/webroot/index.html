@@ -1576,8 +1576,15 @@
       <div class="small-title">OTA-обновления</div>
       <div class="miuix-card card-pad">
         <div class="pref-title" id="otaTitle">Обновление модуля и приложения</div>
-        <div class="pref-desc" id="otaStatus" style="margin-top:4px;margin-bottom:12px;">
+        <div class="pref-desc" id="otaStatus" style="margin-top:4px;margin-bottom:10px;">
           Текущая версия: v3.0 (300) • Совместимо с Magisk / KernelSU / APatch
+        </div>
+        <div class="pref-row" style="padding:10px 0 12px;margin-bottom:10px;border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);">
+          <div class="pref-text">
+            <div class="pref-title">Уведомления о новых версиях</div>
+            <div class="pref-desc" id="otaNotifyDesc">Фоновая проверка каждые 6 часов с системным уведомлением</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="OTA_NOTIFY_ENABLED" onchange="toggleOtaNotify(this.checked)" /><span class="miuix-track"></span></label>
         </div>
         <div class="log-box" id="otaChangelog" style="display:none;margin-bottom:12px;max-height:340px;font-family:inherit;font-size:13px;line-height:1.5;white-space:normal;"></div>
         <div class="btn-stack">
@@ -3322,6 +3329,9 @@ echo "Восстановлено пакетов: $cnt"
     }
     state.localModVer = state.hasModule ? cleanModVer : appVer;
     state.localModVerCode = modCode > 0 ? modCode : appCode;
+    if (modCode > 0 && window.AndroidBridge && typeof window.AndroidBridge.syncInstalledModuleCode === "function") {
+      try { window.AndroidBridge.syncInstalledModuleCode(modCode); } catch (e) {}
+    }
     const aboutVerEl = document.getElementById("aboutVer");
     if (aboutVerEl) {
       aboutVerEl.textContent = "Приложение " + appVer + " (" + appCode + ")" + (state.hasModule ? (" • Модуль " + cleanModVer) : "") + " • HyperOS 3/4";
@@ -4066,8 +4076,53 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     }
   }
 
+  function loadOtaNotifyPrefs() {
+    const chk = document.getElementById("OTA_NOTIFY_ENABLED");
+    const desc = document.getElementById("otaNotifyDesc");
+    if (!window.AndroidBridge || typeof window.AndroidBridge.getOtaNotifyPrefs !== "function") {
+      if (chk) chk.disabled = true;
+      if (desc) desc.textContent = "Доступно в APK Poco X6 Optimizer (проверка в фоне каждые 6 часов)";
+      return;
+    }
+    try {
+      const p = JSON.parse(window.AndroidBridge.getOtaNotifyPrefs());
+      if (chk) chk.checked = !!p.enabled;
+      if (desc) {
+        if (!p.enabled) {
+          desc.textContent = "Фоновые уведомления об обновлениях отключены";
+        } else if (!p.hasPermission) {
+          desc.textContent = "Разрешите уведомления для приложения в настройках Android, чтобы получать оповещения";
+        } else {
+          desc.textContent = "Фоновая проверка каждые 6 часов с системным уведомлением";
+        }
+      }
+    } catch (e) {}
+  }
+
+  function toggleOtaNotify(enabled) {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.setOtaNotifyEnabled !== "function") return;
+    try {
+      const ok = !!window.AndroidBridge.setOtaNotifyEnabled(!!enabled);
+      loadOtaNotifyPrefs();
+      if (enabled && ok) showToast("Уведомления об обновлениях включены");
+      else if (!enabled) showToast("Уведомления об обновлениях отключены");
+    } catch (e) {}
+  }
+
+  window.__onOtaPermResult = function(granted) {
+    loadOtaNotifyPrefs();
+    showToast(granted ? "Уведомления об обновлениях разрешены" : "Нет разрешения на уведомления");
+  };
+
+  window.__openTab = function(tabName) {
+    const navBtn = document.getElementById("nav-" + tabName);
+    if (navBtn) switchTab(tabName, navBtn);
+    if (tabName === "about") checkOtaUpdate(false);
+  };
+
   applyTheme();
   loadXposedPrefs();
+  loadOtaNotifyPrefs();
   toggleXposedLogTools(localStorage.getItem("pocox6_xposed_logs_open") === "1");
   const cachedCfg = localStorage.getItem("pocox6_cached_cfg");
   if (cachedCfg) {
@@ -4076,9 +4131,15 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     updateValueLabels();
   }
   refreshAll();
-  setTimeout(() => checkOtaUpdate(true), 1200);
-  if (localStorage.getItem("pocox6_hide_tg_promo") !== "1") {
-    setTimeout(() => openTgPromo(), 450);
+  const initTab = (window.AndroidBridge && typeof window.AndroidBridge.getInitialTab === "function")
+    ? window.AndroidBridge.getInitialTab() : "";
+  if (initTab) {
+    window.__openTab(initTab);
+  } else {
+    setTimeout(() => checkOtaUpdate(true), 1200);
+    if (localStorage.getItem("pocox6_hide_tg_promo") !== "1") {
+      setTimeout(() => openTgPromo(), 450);
+    }
   }
 </script>
 </body>
