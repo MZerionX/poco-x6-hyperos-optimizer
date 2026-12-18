@@ -1389,11 +1389,27 @@
         <div class="btn-stack">
           <button class="miuix-btn primary" id="btnOptimizeLauncher" onclick="runLauncherOptimize()">Ускорить и перезапустить лаунчер</button>
           <button class="miuix-btn tertiary" onclick="restartLauncherOnly()">Быстрый перезапуск лаунчера (применить LSPosed)</button>
-          <button class="miuix-btn" onclick="readXposedLogs()">Проверить лог LSPosed</button>
-          <button class="miuix-btn" id="btnCopyXposedLog" onclick="copyXposedLogs()">Скопировать лог LSPosed</button>
-          <button class="miuix-btn" id="btnClearXposedLog" onclick="clearXposedLogs()">Очистить лог LSPosed</button>
         </div>
-        <div class="log-box" id="xposedLogBox" style="display:none;margin-top:12px;"></div>
+      </div>
+
+      <div class="miuix-card" style="margin-top:12px;">
+        <div class="pref-row clickable" onclick="toggleXposedLogTools()">
+          <div class="pref-text">
+            <div class="pref-title">Диагностика и логи LSPosed</div>
+            <div class="pref-desc">Проверить, скопировать или очистить лог</div>
+          </div>
+          <div class="pref-value"><span id="val_XPOSED_LOG_TOOLS">Показать</span>
+            <svg class="chevron" id="chevXposedLogTools" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.18s;"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div id="xposedLogToolsBody" style="display:none;padding:2px 16px 16px;">
+          <div class="btn-stack">
+            <button class="miuix-btn" onclick="readXposedLogs()">Проверить лог LSPosed</button>
+            <button class="miuix-btn" id="btnCopyXposedLog" onclick="copyXposedLogs()">Скопировать лог LSPosed</button>
+            <button class="miuix-btn" id="btnClearXposedLog" onclick="clearXposedLogs()">Очистить лог LSPosed</button>
+          </div>
+          <div class="log-box" id="xposedLogBox" style="display:none;margin-top:12px;"></div>
+        </div>
       </div>
     </div>
 
@@ -4013,8 +4029,23 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     openExternal(url);
   }
 
+  function toggleXposedLogTools(forceOpen) {
+    const body = document.getElementById("xposedLogToolsBody");
+    const lbl = document.getElementById("val_XPOSED_LOG_TOOLS");
+    const chev = document.getElementById("chevXposedLogTools");
+    if (!body) return;
+    const isOpen = typeof forceOpen === "boolean" ? forceOpen : body.style.display === "none";
+    body.style.display = isOpen ? "block" : "none";
+    if (lbl) lbl.textContent = isOpen ? "Скрыть" : "Показать";
+    if (chev) chev.style.transform = isOpen ? "rotate(180deg)" : "rotate(0deg)";
+    if (typeof forceOpen !== "boolean") {
+      localStorage.setItem("pocox6_xposed_logs_open", isOpen ? "1" : "0");
+    }
+  }
+
   applyTheme();
   loadXposedPrefs();
+  toggleXposedLogTools(localStorage.getItem("pocox6_xposed_logs_open") === "1");
   const cachedCfg = localStorage.getItem("pocox6_cached_cfg");
   if (cachedCfg) {
     try { parseConfigAndState(cachedCfg); } catch (e) {}
