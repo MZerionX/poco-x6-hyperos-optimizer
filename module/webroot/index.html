@@ -805,6 +805,69 @@
       gap: 10px;
     }
 
+    /* Telegram Startup Promo Dialog */
+    .dialog-backdrop.center {
+      align-items: center;
+    }
+    .tg-promo-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      margin: 0 auto 14px;
+      background: linear-gradient(135deg, #2AABEE 0%, #1682C4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(42, 171, 238, 0.34);
+    }
+    .tg-promo-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: var(--surface-high);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .tg-promo-chip-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .tg-promo-handle {
+      font-size: 14px;
+      font-weight: 620;
+      color: var(--text);
+    }
+    .tg-promo-tag {
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+    .tg-promo-btn {
+      background: linear-gradient(135deg, #2AABEE 0%, #1A8CD8 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(42, 171, 238, 0.28);
+    }
+    .tg-promo-optout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tg-promo-optout input {
+      width: 16px;
+      height: 16px;
+      accent-color: #2AABEE;
+    }
+
     /* About Showcase */
     .about-hero {
       padding: 24px 16px 20px;
@@ -1570,10 +1633,19 @@
 
       <div class="small-title">Обсуждение и ссылки</div>
       <div class="miuix-card">
+        <div class="pref-row clickable" onclick="openExternal('https://t.me/mzerionx_project_channel')">
+          <div class="pref-text">
+            <div class="pref-title">Telegram-канал: MZerionX-Project-Channel</div>
+            <div class="pref-desc">Релизы Magisk-модулей, LSPosed и системных твиков (@mzerionx_project_channel)</div>
+          </div>
+          <div class="pref-value"><span>Открыть</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
         <div class="pref-row clickable" onclick="openExternal('https://t.me/mzerionx_project')">
           <div class="pref-text">
-            <div class="pref-title">Telegram: обсуждение проектов</div>
-            <div class="pref-desc">Отзывы, багрепорты, тестовые сборки и обновления (@mzerionx_project)</div>
+            <div class="pref-title">Telegram-чат: MZerionX-Project-Chat</div>
+            <div class="pref-desc">Отзывы, багрепорты, тестовые сборки и общение (@mzerionx_project)</div>
           </div>
           <div class="pref-value"><span>Открыть</span>
             <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -1683,6 +1755,55 @@
         <button class="miuix-btn" onclick="closeConfirm()">Отмена</button>
         <button class="miuix-btn primary" id="confirmOkBtn" onclick="acceptConfirm()">Продолжить</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Telegram Community Startup Dialog -->
+  <div class="dialog-backdrop center" id="tgPromoBackdrop" onclick="if(event.target===this) closeTgPromo()">
+    <div class="miuix-dialog">
+      <div class="tg-promo-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+          <path d="M21.2 4.6L2.9 11.7c-1.25.5-1.24 1.2-.23 1.5l4.7 1.47 10.88-6.86c.51-.31.98-.14.6.2L10.03 16l-.34 4.86c.5 0 .72-.23.99-.49l2.38-2.31 4.95 3.65c.91.5 1.57.24 1.8-.84L22.9 6.06c.33-1.33-.5-1.93-1.7-1.46z" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="dialog-title">Не проходите мимо!</div>
+      <div class="dialog-sub" style="margin-bottom:14px;">
+        Присоединяйтесь к сообществу по кастомизации HyperOS — <b>MZerionX-Project</b>! Разработка и тестирование Magisk-модулей, LSPosed, системных твиков, тем и шрифтов. Делаем HyperOS удобнее, быстрее и красивее.
+      </div>
+      <div class="tg-promo-chip" onclick="joinTgUrl('https://t.me/mzerionx_project_channel')">
+        <div class="tg-promo-chip-left">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="11" fill="#2AABEE"/>
+            <path d="M17.2 7.6L6.2 11.9c-.75.3-.74.72-.14.9l2.82.88 6.53-4.12c.31-.19.59-.09.36.12l-5.29 4.78-.2 2.91c.3 0 .43-.14.6-.29l1.42-1.39 2.97 2.19c.55.3.94.15 1.08-.5l1.95-9.19c.2-.8-.3-1.16-1.1-.59z" fill="#ffffff"/>
+          </svg>
+          <div>
+            <div class="tg-promo-handle">MZerionX-Project-Channel</div>
+            <div class="tg-promo-tag">@mzerionx_project_channel · Канал и релизы</div>
+          </div>
+        </div>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="tg-promo-chip" style="margin-bottom:14px;" onclick="joinTgUrl('https://t.me/mzerionx_project')">
+        <div class="tg-promo-chip-left">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="11" fill="#1A8CD8"/>
+            <path d="M17.2 7.6L6.2 11.9c-.75.3-.74.72-.14.9l2.82.88 6.53-4.12c.31-.19.59-.09.36.12l-5.29 4.78-.2 2.91c.3 0 .43-.14.6-.29l1.42-1.39 2.97 2.19c.55.3.94.15 1.08-.5l1.95-9.19c.2-.8-.3-1.16-1.1-.59z" fill="#ffffff"/>
+          </svg>
+          <div>
+            <div class="tg-promo-handle">MZerionX-Project-Chat</div>
+            <div class="tg-promo-tag">@mzerionx_project · Чат, тесты и помощь</div>
+          </div>
+        </div>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="dialog-actions">
+        <button class="miuix-btn" onclick="closeTgPromo()">Позже</button>
+        <button class="miuix-btn tg-promo-btn" onclick="joinTgUrl('https://t.me/mzerionx_project')">Перейти в чат</button>
+      </div>
+      <label class="tg-promo-optout">
+        <input type="checkbox" id="tgPromoDontShow" />
+        <span>Больше не показывать при запуске</span>
+      </label>
     </div>
   </div>
 
@@ -3873,6 +3994,25 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     );
   }
 
+  function openTgPromo() {
+    const el = document.getElementById("tgPromoBackdrop");
+    if (el) el.classList.add("open");
+  }
+
+  function closeTgPromo() {
+    const chk = document.getElementById("tgPromoDontShow");
+    if (chk && chk.checked) {
+      localStorage.setItem("pocox6_hide_tg_promo", "1");
+    }
+    const el = document.getElementById("tgPromoBackdrop");
+    if (el) el.classList.remove("open");
+  }
+
+  function joinTgUrl(url) {
+    closeTgPromo();
+    openExternal(url);
+  }
+
   applyTheme();
   loadXposedPrefs();
   const cachedCfg = localStorage.getItem("pocox6_cached_cfg");
@@ -3883,6 +4023,9 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
   }
   refreshAll();
   setTimeout(() => checkOtaUpdate(true), 1200);
+  if (localStorage.getItem("pocox6_hide_tg_promo") !== "1") {
+    setTimeout(() => openTgPromo(), 450);
+  }
 </script>
 </body>
 </html>
