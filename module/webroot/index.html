@@ -1567,9 +1567,9 @@
           </svg>
         </div>
         <div class="about-name">Poco X6 Optimizer</div>
-        <div class="about-ver">Версия v3.0 • HyperOS 3/4 • Android 16/17</div>
+        <div class="about-ver" id="aboutVer">Версия v3.0 (300) • HyperOS 3/4 • Android 16/17</div>
         <div class="about-tagline">
-          Полностью обратимый центр управления производительностью, плавностью и чистотой HyperOS 3/4 (Android 16/17) для POCO X6 5G (garnet).
+          Гибридный Magisk + LSPosed модуль и нативное Miuix-приложение для плавного интерфейса, ускорения Folme/папок/жестов, стабильного FPS и чистоты HyperOS 3/4 (Android 16/17) на POCO X6 5G (garnet).
         </div>
       </div>
 
@@ -1595,8 +1595,17 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
             <div>
-              <div class="feat-title">Плавность SurfaceFlinger, ADPF и HWUI</div>
-              <div class="feat-desc">Ранний resetprop в post-fs-data.sh: auto_latch_unsignaled, ADPF CPU Hint, Threaded RenderEngine, выбор SkiaGL / SkiaVK (Vulkan), низкая задержка тача и плавная инерция.</div>
+              <div class="feat-title">Плавность, пресеты, Blur и 120 Гц</div>
+              <div class="feat-desc">4 профиля (включая «Холодный / Автономность»), ранний resetprop (SurfaceFlinger, ADPF CPU Hint, SkiaGL / SkiaVK, низкая задержка тача), управление размытием Blur (Оптимизирован / Откл. / Сток), фиксация 120 Гц после перезагрузки и обход 60 Гц PowerKeeper.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <div>
+              <div class="feat-title">Лаунчер и LSPosed (Folme, папки, «Недавние»)</div>
+              <div class="feat-desc">Ускорение анимаций Folme (0.5x–Мгновенно), режим zero-delay, независимая скорость папок (0.5x–3.0x), калибровка удержания жеста «Недавние» (20–180 мс) через NavStubView, закрепление лаунчера в ОЗУ, 3 потока аниматора и компактные логи LSPosed.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -1605,16 +1614,7 @@
             </div>
             <div>
               <div class="feat-title">Игровой режим (вкладка «Игры»)</div>
-              <div class="feat-desc">Приоритет uclamp 35% / schedtune 20, Adreno ~50%, speed_mode, термопрофиль sconfig=20, GameManager (performance), буст ОЗУ, ART speed и сброс кэша лимитов Joyose.</div>
-            </div>
-          </div>
-          <div class="feat-item">
-            <div class="feat-ico">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            </div>
-            <div>
-              <div class="feat-title">POCO Launcher, анимации и 120 Гц</div>
-              <div class="feat-desc">Вкладка «Лаунчер» (ОЗУ, Doze, 3 потока аниматора, стиль «Недавних», темп рабочего стола), масштаб 0.25x–1.0x в «Твиках» и обход 60 Гц PowerKeeper.</div>
+              <div class="feat-desc">Умный фильтр игр с иконками, uclamp 35% / schedtune 20, порог Adreno ~50%, speed_mode, термопрофиль sconfig=20, GameManager (performance), буст ОЗУ, ART speed и безопасный сброс кэша лимитов Joyose.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -1622,8 +1622,8 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
             </div>
             <div>
-              <div class="feat-title">CPU Governor, WALT, GPU и UFS 2.2</div>
-              <div class="feat-desc">WALT hispeed_freq (~70% / ~80%), порог GPU Adreno 710, выбор CPU Governor с бэкапом, тюнинг ZRAM/MGLRU, авто-ART (speed / speed-profile) и плановый fstrim.</div>
+              <div class="feat-title">CPU Governor, WALT, GPU, память и UFS 2.2</div>
+              <div class="feat-desc">WALT hispeed_freq (~70% / ~80%), нижний порог GPU Adreno 710, выбор CPU Governor с откатом, тюнинг ZRAM/VM/MGLRU, read_ahead 128 КБ, авто-ART (speed / speed-profile) и плановый fstrim.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -1632,7 +1632,7 @@
             </div>
             <div>
               <div class="feat-title">Контроль фона и безопасный Debloater</div>
-              <div class="feat-desc">Вкладка «Фон» (отключение предзагрузки HyperOS, cgroup v2 Freezer, Стоп-фон) и обратимая очистка мусора с ручным контролем com.miui.daemon и com.xiaomi.joyose.</div>
+              <div class="feat-desc">Отключение предзагрузки HyperOS, ядерная заморозка cgroup v2 Freezer, усиленный «Стоп-фон» (Autostart 10008, BOOT_COMPLETED, WAKE_LOCK, force-stop), вкладка «Все пакеты» с иконками и обратимый контроль com.miui.daemon и com.xiaomi.joyose.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -1641,7 +1641,7 @@
             </div>
             <div>
               <div class="feat-title">OTA-обновления и KsuWebUI</div>
-              <div class="feat-desc">Поддержка updateJson для Magisk / KernelSU / APatch, встроенный OTA-установщик, безопасное обновление APK при перезагрузке и совместимость с WebUI.</div>
+              <div class="feat-desc">Поддержка updateJson для Magisk / KernelSU / APatch, встроенный OTA-установщик с безопасным обновлением APK после перезагрузки и полная совместимость с WebUI.</div>
             </div>
           </div>
         </div>
@@ -3309,18 +3309,24 @@ echo "Восстановлено пакетов: $cnt"
     state.hasModule = map["__HAS_MOD"] === "1";
     const cleanModVer = (map["__MOD_VER"] || "v3.0").replace(/-dev$/i, "");
     const modCode = parseInt(map["__MOD_CODE"] || "0", 10);
-    state.localModVer = cleanModVer;
-    if (modCode > 0) state.localModVerCode = modCode;
-    else if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceSummary === "function") {
+    let appVer = "v3.0";
+    let appCode = 300;
+    if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceSummary === "function") {
       try {
         const d = JSON.parse(window.AndroidBridge.getDeviceSummary());
-        if (d.appVersionCode) state.localModVerCode = d.appVersionCode;
-        if (d.appVersion) state.localModVer = d.appVersion;
+        if (d.appVersionCode) appCode = parseInt(d.appVersionCode, 10) || 300;
+        if (d.appVersion) appVer = d.appVersion.startsWith("v") ? d.appVersion : ("v" + d.appVersion);
       } catch (e) {}
+    }
+    state.localModVer = state.hasModule ? cleanModVer : appVer;
+    state.localModVerCode = modCode > 0 ? modCode : appCode;
+    const aboutVerEl = document.getElementById("aboutVer");
+    if (aboutVerEl) {
+      aboutVerEl.textContent = "Приложение " + appVer + " (" + appCode + ")" + (state.hasModule ? (" • Модуль " + cleanModVer) : "") + " • HyperOS 3/4";
     }
     const otaStatusEl = document.getElementById("otaStatus");
     if (otaStatusEl && !state.otaData) {
-      otaStatusEl.textContent = "Текущая версия: " + state.localModVer + " (" + state.localModVerCode + ") • Совместимо с Magisk / KernelSU / APatch";
+      otaStatusEl.textContent = "Приложение: " + appVer + " (" + appCode + ")" + (state.hasModule ? (" • Модуль: " + cleanModVer + " (" + state.localModVerCode + ")") : "") + " • Magisk / KernelSU / APatch";
     }
     document.getElementById("dotMod").className = state.hasModule ? "dot ok" : "dot warn";
     document.getElementById("lblMod").textContent = state.hasModule ? ("Модуль: " + cleanModVer) : "Модуль: не активен";
