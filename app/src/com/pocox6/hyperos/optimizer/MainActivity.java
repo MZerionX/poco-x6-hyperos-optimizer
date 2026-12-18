@@ -371,12 +371,22 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getOtaNotifyPrefs() {
+            OtaCheckJobService.schedule(MainActivity.this);
             JSONObject obj = new JSONObject();
             try {
                 obj.put("enabled", OtaCheckJobService.isEnabled(MainActivity.this));
                 obj.put("hasPermission", OtaCheckJobService.hasNotificationPermission(MainActivity.this));
+                obj.put("scheduled", OtaCheckJobService.isJobScheduled(MainActivity.this));
+                obj.put("error", OtaCheckJobService.lastScheduleError);
             } catch (Exception ignored) {}
             return obj.toString();
+        }
+
+        @JavascriptInterface
+        public boolean testOtaNotification() {
+            if (!OtaCheckJobService.hasNotificationPermission(MainActivity.this)) return false;
+            OtaCheckJobService.showUpdateNotification(MainActivity.this, "v3.0 (тест)", 300);
+            return true;
         }
 
         @JavascriptInterface

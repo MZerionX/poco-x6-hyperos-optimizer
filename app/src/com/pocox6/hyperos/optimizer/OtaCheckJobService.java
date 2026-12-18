@@ -72,27 +72,74 @@ public class OtaCheckJobService extends JobService {
         return true;
     }
 
+    public static String lastScheduleError = "";
+
+    public static boolean isJobScheduled(Context ctx) {
+        try {
+            JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            return js != null && js.getPendingJob(JOB_ID) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void schedule(Context ctx) {
         try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREFS_OTA, MODE_PRIVATE);
+            if (!sp.contains("ota_notify_enabled")) {
+                sp.edit().putBoolean("ota_notify_enabled", true).apply();
+            }
             if (!isEnabled(ctx)) return;
             JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (js == null) return;
-            if (js.getPendingJob(JOB_ID) != null) return;
-
-            JobInfo.Builder b = new JobInfo.Builder(
-                    JOB_ID,
-                    new ComponentName(ctx, OtaCheckJobService.class)
-            )
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true);
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                b.setPeriodic(CHECK_INTERVAL_MS, 60L * 60L * 1000L);
-            } else {
-                b.setPeriodic(CHECK_INTERVAL_MS);
+            if (js == null) {
+                lastScheduleError = "JobScheduler=null";
+                return;
             }
-            js.schedule(b.build());
-        } catch (Throwable ignored) {}
+            if (js.getPendingJob(JOB_ID) != null) {
+                lastScheduleError = "";
+                return;
+            }
+
+            int res = JobScheduler.RESULT_FAILURE;
+            try {
+                JobInfo.Builder b = new JobInfo.Builder(
+                        JOB_ID,
+                        new ComponentName(ctx, OtaCheckJobService.class)
+                )
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .setPersisted(true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    b.setPeriodic(CHECK_INTERVAL_MS, 60L * 60L * 1000L);
+                } else {
+                    b.setPeriodic(CHECK_INTERVAL_MS);
+                }
+                res = js.schedule(b.build());
+            } catch (Throwable t1) {
+                lastScheduleError = "persisted: " + t1.getClass().getSimpleName() + ": " + t1.getMessage();
+            }
+
+            if (res != JobScheduler.RESULT_SUCCESS) {
+                JobInfo.Builder b2 = new JobInfo.Builder(
+                        JOB_ID,
+                        new ComponentName(ctx, OtaCheckJobService.class)
+                ).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    b2.setPeriodic(CHECK_INTERVAL_MS, 60L * 60L * 1000L);
+                } else {
+                    b2.setPeriodic(CHECK_INTERVAL_MS);
+                }
+                res = js.schedule(b2.build());
+                if (res == JobScheduler.RESULT_SUCCESS) {
+                    lastScheduleError = "";
+                } else if (lastScheduleError.isEmpty()) {
+                    lastScheduleError = "RESULT_FAILURE";
+                }
+            } else {
+                lastScheduleError = "";
+            }
+        } catch (Throwable t) {
+            lastScheduleError = t.getClass().getSimpleName() + ": " + t.getMessage();
+        }
     }
 
     public static void cancel(Context ctx) {

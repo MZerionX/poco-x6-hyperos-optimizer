@@ -1589,6 +1589,7 @@
         <div class="log-box" id="otaChangelog" style="display:none;margin-bottom:12px;max-height:340px;font-family:inherit;font-size:13px;line-height:1.5;white-space:normal;"></div>
         <div class="btn-stack">
           <button class="miuix-btn tertiary" id="btnCheckOta" onclick="checkOtaUpdate(false)">Проверить обновления (OTA)</button>
+          <button class="miuix-btn" id="btnTestOtaNotif" onclick="testOtaNotif()">Проверить уведомление (тест)</button>
           <button class="miuix-btn primary" id="btnInstallOta" style="display:none;" onclick="installOtaUpdate()">Скачать и установить обновление</button>
         </div>
         <pre class="log-box" id="otaLog" style="display:none;margin-top:12px;max-height:180px;"></pre>
@@ -4091,12 +4092,23 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
         if (!p.enabled) {
           desc.textContent = "Фоновые уведомления об обновлениях отключены";
         } else if (!p.hasPermission) {
-          desc.textContent = "Разрешите уведомления для приложения в настройках Android, чтобы получать оповещения";
+          desc.textContent = "Нет разрешения на уведомления — разрешите в настройках Android";
+        } else if (p.scheduled) {
+          desc.textContent = "Фоновая проверка каждые 6 часов активна (Job #3001)";
         } else {
-          desc.textContent = "Фоновая проверка каждые 6 часов с системным уведомлением";
+          desc.textContent = "Фоновая задача не запланирована" + (p.error ? (" (" + p.error + ")") : "");
         }
       }
     } catch (e) {}
+  }
+
+  function testOtaNotif() {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.testOtaNotification !== "function") {
+      showToast("Доступно только в APK");
+      return;
+    }
+    const ok = !!window.AndroidBridge.testOtaNotification();
+    showToast(ok ? "Тестовое уведомление отправлено" : "Нет разрешения на уведомления");
   }
 
   function toggleOtaNotify(enabled) {
