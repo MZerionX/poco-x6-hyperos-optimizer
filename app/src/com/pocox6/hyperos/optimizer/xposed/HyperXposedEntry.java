@@ -5,6 +5,7 @@ import android.animation.ValueAnimator;
 import android.os.Handler;
 import android.os.Message;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewParent;
@@ -42,11 +43,25 @@ public class HyperXposedEntry implements IXposedHookLoadPackage {
     private static volatile boolean folderInstant = false;
     private static volatile boolean splitFolderSpeed = false;
     private static volatile boolean recentsFastSwipe = true;
-    private static volatile int recentsHoldMs = 120;
+    private static volatile int recentsHoldMs = 40;
 
     private static volatile String lastPrefSignature = "";
     private static volatile long lastFolderTransitionAt = 0L;
-    private static volatile int handlerTraceCount = 0;
+    private static volatile long recentsGestureDownAt = 0L;
+    private static volatile long lastMotionDownTime = -1L;
+    private static volatile String activeTouchMethod = "";
+    private static volatile float gestureDownX = 0f;
+    private static volatile float gestureDownY = 0f;
+    private static volatile float gestureSampleX = 0f;
+    private static volatile float gestureSampleY = 0f;
+    private static volatile long gestureSampleAt = 0L;
+    private static volatile float gestureLastY = 0f;
+    private static volatile long gesturePauseStartAt = 0L;
+    private static volatile boolean gestureActive = false;
+    private static volatile int recentsEventTraceCount = 0;
+    private static volatile int recentsGestureIdx = 0;
+    private static volatile int predFalseMask = 0;
+    private static volatile int predTrueMask = 0;
     private static volatile int springForceHits = 0;
     private static volatile int valAnimHits = 0;
     private static volatile int folderHits = 0;
@@ -135,7 +150,7 @@ public class HyperXposedEntry implements IXposedHookLoadPackage {
             }
 
             recentsFastSwipe = prefs.getBoolean("recents_fast_swipe", true);
-            recentsHoldMs = Math.max(20, Math.min(350, prefs.getInt("recents_hold_ms", 120)));
+            recentsHoldMs = Math.max(15, Math.min(350, prefs.getInt("recents_hold_ms", 40)));
 
             String sig = folmeZeroDelay + "|" + speedStr + "|" + folderStr + "|" + splitFolderSpeed + "|" + recentsFastSwipe + "|" + recentsHoldMs;
             if (!sig.equals(lastPrefSignature)) {
@@ -948,85 +963,206 @@ public class HyperXposedEntry implements IXposedHookLoadPackage {
         } catch (Throwable ignored) {}
     }
 
-    private static boolean isRecentsClass(String name) {
-        if (name == null || name.isEmpty()) return false;
-        return name.contains("NavStubView")
-                || name.contains("RecentsImpl")
-                || name.contains("FsGesture")
-                || name.contains("RecentsContainer");
+    private static void traceRecentsCall(String label) {
+        if (recentsGestureIdx > 6 || recentsEventTraceCount >= 24) return;
+        recentsEventTraceCount++;
+        long dt = (recentsGestureDownAt > 0L) ? (SystemClock.uptimeMillis() - recentsGestureDownAt) : -1L;
+        XposedBridge.log(TAG + "[RecentsTrace] g" + recentsGestureIdx + " +" + dt + "ms " + label);
     }
 
     private static void hookRecentsLatency(ClassLoader cl) {
-        try {
-            XposedBridge.hookAllMethods(Handler.class, "sendMessageDelayed", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (param.args == null || param.args.length < 2) return;
-                    if (!(param.args[1] instanceof Long)) return;
-                    long delay = (Long) param.args[1];
-                    if (delay < 140L || delay > 380L) return;
+        Class<?> navCls = XposedHelpers.findClassIfExists("com.miui.home.recents.NavStubView", cl);
+        if (navCls == null) {
+            XposedBridge.log(TAG + "NavStubView not found for Recents hook");
+            return;
+        }
 
-                    refreshPrefsIfNeeded();
-                    if (!recentsFastSwipe) return;
-
-                    Message msg = (param.args[0] instanceof Message) ? (Message) param.args[0] : null;
-                    int what = (msg != null) ? msg.what : -1;
-                    Runnable cb = (msg != null) ? msg.getCallback() : null;
-                    String cbName = (cb != null) ? cb.getClass().getName() : "";
-                    String hName = (param.thisObject != null) ? param.thisObject.getClass().getName() : "";
-
-                    if (isRecentsClass(cbName) || isRecentsClass(hName)) {
-                        long clamped = Math.min(delay, (long) recentsHoldMs);
-                        if (clamped < delay) {
-                            param.args[1] = clamped;
-                            if (handlerTraceCount < 15) {
-                                handlerTraceCount++;
-                                XposedBridge.log(TAG + "Clamped Recents delay " + delay + "ms -> " + clamped + "ms (what=" + what + " h=" + hName + ")");
+        int touchHooks = 0;
+        for (String touchM : new String[]{"onTouchEvent", "onPointerEvent", "onInputConsumerEvent"}) {
+            final String tm = touchM;
+            try {
+                touchHooks += XposedBridge.hookAllMethods(navCls, touchM, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof MotionEvent)) return;
+                        MotionEvent ev = (MotionEvent) param.args[0];
+                        int act = ev.getActionMasked();
+                        long now = SystemClock.uptimeMillis();
+                        if (act == MotionEvent.ACTION_DOWN) {
+                            if (ev.getDownTime() != lastMotionDownTime) {
+                                refreshPrefsIfNeeded();
+                                lastMotionDownTime = ev.getDownTime();
+                                activeTouchMethod = tm;
+                                recentsGestureDownAt = now;
+                                gestureDownX = ev.getRawX();
+                                gestureDownY = ev.getRawY();
+                                gestureSampleX = gestureDownX;
+                                gestureSampleY = gestureDownY;
+                                gestureSampleAt = now;
+                                gestureLastY = gestureDownY;
+                                gesturePauseStartAt = now;
+                                gestureActive = true;
+                                recentsGestureIdx++;
+                                recentsEventTraceCount = 0;
+                                predFalseMask = 0;
+                                predTrueMask = 0;
+                                traceRecentsCall(tm + "(DOWN)");
                             }
+                        } else if (act == MotionEvent.ACTION_MOVE) {
+                            if (!gestureActive || !tm.equals(activeTouchMethod)) return;
+                            float x = ev.getRawX();
+                            float y = ev.getRawY();
+                            gestureLastY = y;
+                            long dt = now - gestureSampleAt;
+                            if (dt >= 20L) {
+                                float dx = x - gestureSampleX;
+                                float dy = y - gestureSampleY;
+                                double dist = Math.hypot(dx, dy);
+                                if ((dist / dt) > 2.0) {
+                                    gesturePauseStartAt = now;
+                                }
+                                gestureSampleX = x;
+                                gestureSampleY = y;
+                                gestureSampleAt = now;
+                            }
+                        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                            if (!tm.equals(activeTouchMethod)) return;
+                            gestureActive = false;
+                            traceRecentsCall(tm + (act == MotionEvent.ACTION_UP ? "(UP)" : "(CANCEL)"));
                         }
                     }
-                }
-            });
-        } catch (Throwable t) {
-            XposedBridge.log(TAG + "Handler hook warning: " + t.getMessage());
+                }).size();
+            } catch (Throwable ignored) {}
         }
 
+        int pauseHooks = 0;
         try {
-            Class<?> navStubCls = XposedHelpers.findClassIfExists("com.miui.home.recents.NavStubView", cl);
-            if (navStubCls != null) {
-                for (String mName : new String[]{"getHoldDuration", "getRecentsHoldDelay", "getEnterRecentsDelay"}) {
-                    XposedBridge.hookAllMethods(navStubCls, mName, new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            refreshPrefsIfNeeded();
-                            if (!recentsFastSwipe) return;
-                            Object res = param.getResult();
-                            if (res instanceof Integer) {
-                                param.setResult(Math.min((Integer) res, recentsHoldMs));
-                            } else if (res instanceof Long) {
-                                param.setResult(Math.min((Long) res, (long) recentsHoldMs));
-                            }
-                        }
-                    });
-                }
-            }
-        } catch (Throwable t) {
-            XposedBridge.log(TAG + "NavStubView hook warning: " + t.getMessage());
-        }
-
-        try {
-            XposedBridge.hookAllMethods(ViewConfiguration.class, "getScaledPagingTouchSlop", new XC_MethodHook() {
+            pauseHooks = XposedBridge.hookAllMethods(navCls, "isPauseWhileSwipeUp", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     refreshPrefsIfNeeded();
-                    if (!recentsFastSwipe) return;
-                    Object res = param.getResult();
-                    if (res instanceof Integer) {
-                        int v = (Integer) res;
-                        param.setResult(Math.max(4, Math.round(v * 0.75f)));
+                    Object r = param.getResult();
+                    if (!(r instanceof Boolean)) return;
+                    boolean orig = (Boolean) r;
+
+                    if (recentsFastSwipe) {
+                        long now = SystemClock.uptimeMillis();
+                        long pauseElapsed = now - gesturePauseStartAt;
+                        long totalElapsed = now - recentsGestureDownAt;
+                        float totalDy = gestureDownY - gestureLastY;
+                        if (!orig && gestureActive && totalDy >= 110.0f
+                                && pauseElapsed >= recentsHoldMs && totalElapsed >= recentsHoldMs + 15L) {
+                            param.setResult(Boolean.TRUE);
+                            if ((predTrueMask & 1) == 0) {
+                                predTrueMask |= 1;
+                                traceRecentsCall("isPauseWhileSwipeUp -> FORCED true (pause=" + pauseElapsed + "ms dy=" + Math.round(totalDy) + ")");
+                            }
+                            return;
+                        } else if (orig && recentsHoldMs >= 75 && gestureActive
+                                && pauseElapsed < recentsHoldMs && totalElapsed < recentsHoldMs + 120L) {
+                            param.setResult(Boolean.FALSE);
+                            return;
+                        }
+                    }
+
+                    if (orig) {
+                        if ((predTrueMask & 1) == 0) {
+                            predTrueMask |= 1;
+                            long pauseElapsed = SystemClock.uptimeMillis() - gesturePauseStartAt;
+                            float totalDy = gestureDownY - gestureLastY;
+                            traceRecentsCall("isPauseWhileSwipeUp -> true (pause=" + pauseElapsed + "ms dy=" + Math.round(totalDy) + ")");
+                        }
+                    } else if ((predFalseMask & 1) == 0) {
+                        predFalseMask |= 1;
+                        traceRecentsCall("isPauseWhileSwipeUp -> false");
                     }
                 }
-            });
+            }).size();
         } catch (Throwable ignored) {}
+
+        final String[] predNames = new String[]{"isToHomeHoldState", "isToRecentsHoldState", "isToAppHoldState", "isAllowToAppHoldState"};
+        for (int pi = 0; pi < predNames.length; pi++) {
+            final String pm = predNames[pi];
+            final int bit = 1 << (pi + 1);
+            final boolean isAppHoldPred = "isToAppHoldState".equals(pm);
+            try {
+                XposedBridge.hookAllMethods(navCls, pm, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        if (isAppHoldPred) refreshPrefsIfNeeded();
+                        Object r = param.getResult();
+                        if (!(r instanceof Boolean)) return;
+                        boolean val = (Boolean) r;
+                        long now = SystemClock.uptimeMillis();
+                        long pauseElapsed = now - gesturePauseStartAt;
+                        long totalElapsed = now - recentsGestureDownAt;
+                        float totalDy = gestureDownY - gestureLastY;
+
+                        if (isAppHoldPred && recentsFastSwipe && gestureActive) {
+                            if (!val && totalDy >= 150.0f
+                                    && pauseElapsed >= recentsHoldMs
+                                    && totalElapsed >= recentsHoldMs + 25L) {
+                                param.setResult(Boolean.TRUE);
+                                if ((predTrueMask & bit) == 0) {
+                                    predTrueMask |= bit;
+                                    traceRecentsCall(pm + " -> FORCED true (pause=" + pauseElapsed + "ms dy=" + Math.round(totalDy) + ")");
+                                }
+                                return;
+                            } else if (val && recentsHoldMs >= 75
+                                    && pauseElapsed < recentsHoldMs
+                                    && totalElapsed < recentsHoldMs + 120L) {
+                                param.setResult(Boolean.FALSE);
+                                return;
+                            }
+                        }
+
+                        String extra = "";
+                        if (param.args != null && param.args.length > 0) {
+                            extra = " (arg=" + param.args[0] + " pause=" + pauseElapsed + "ms dy=" + Math.round(totalDy) + ")";
+                        }
+                        if (val) {
+                            if ((predTrueMask & bit) == 0) {
+                                predTrueMask |= bit;
+                                traceRecentsCall(pm + " -> true" + extra);
+                            }
+                        } else if ((predFalseMask & bit) == 0) {
+                            predFalseMask |= bit;
+                            traceRecentsCall(pm + " -> false" + extra);
+                        }
+                    }
+                });
+            } catch (Throwable ignored) {}
+        }
+
+        for (String stepM : new String[]{
+                "enterHomeHoldState", "enterRecentsHoldState", "enterAppHoldState",
+                "performHomeToRecents", "performAppToRecents"
+        }) {
+            final String sm = stepM;
+            try {
+                XposedBridge.hookAllMethods(navCls, stepM, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        traceRecentsCall(sm + "()");
+                    }
+                });
+            } catch (Throwable ignored) {}
+        }
+
+        Class<?> gsmCls = XposedHelpers.findClassIfExists("com.miui.home.recents.GestureStateMachine", cl);
+        if (gsmCls != null) {
+            try {
+                XposedBridge.hookAllMethods(gsmCls, "transitionStateTo", new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        Object st = (param.args != null && param.args.length > 0) ? param.args[0] : null;
+                        String sn = (st != null) ? st.getClass().getSimpleName() : "null";
+                        traceRecentsCall("GSM -> " + sn);
+                    }
+                });
+            } catch (Throwable ignored) {}
+        }
+
+        XposedBridge.log(TAG + "NavStubView Recents hooks: touch=" + touchHooks + ", isPauseWhileSwipeUp=" + pauseHooks);
     }
 }

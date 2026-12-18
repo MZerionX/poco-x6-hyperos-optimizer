@@ -2,6 +2,8 @@ package com.pocox6.hyperos.optimizer;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -298,6 +300,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean copyToClipboard(final String text) {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null) return false;
+                cm.setPrimaryClip(ClipData.newPlainText("PocoX6Optimizer", text != null ? text : ""));
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public String getDeviceSummary() {
             JSONObject obj = new JSONObject();
             try {
@@ -545,7 +559,7 @@ public class MainActivity extends Activity {
                             .putString("folme_speed", "2.0")
                             .putString("folder_speed", "same")
                             .putBoolean("recents_fast_swipe", true)
-                            .putInt("recents_hold_ms", 120)
+                            .putInt("recents_hold_ms", 40)
                             .commit();
                 }
                 obj.put("xposedActive", xposedActive);
@@ -553,7 +567,7 @@ public class MainActivity extends Activity {
                 obj.put("folme_speed", sp.getString("folme_speed", "2.0"));
                 obj.put("folder_speed", sp.getString("folder_speed", "same"));
                 obj.put("recents_fast_swipe", sp.getBoolean("recents_fast_swipe", true));
-                obj.put("recents_hold_ms", sp.getInt("recents_hold_ms", 120));
+                obj.put("recents_hold_ms", sp.getInt("recents_hold_ms", 40));
             } catch (Exception ignored) {}
             return obj.toString();
         }
@@ -583,7 +597,7 @@ public class MainActivity extends Activity {
                     ed.putBoolean("recents_fast_swipe", obj.optBoolean("recents_fast_swipe", true));
                 }
                 if (obj.has("recents_hold_ms")) {
-                    ed.putInt("recents_hold_ms", obj.optInt("recents_hold_ms", 120));
+                    ed.putInt("recents_hold_ms", obj.optInt("recents_hold_ms", 40));
                 }
                 return ed.commit();
             } catch (Throwable ignored) {
