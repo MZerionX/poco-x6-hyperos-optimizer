@@ -1642,7 +1642,7 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Отключить предзагрузку приложений</div>
-            <div class="pref-desc">Блокирует HyperOS Preload/Precache — не запущенные программы не лезут сами в фон (нужна перезагрузка)</div>
+            <div class="pref-desc">Блокирует HyperOS Preload/Precache (нужна перезагрузка)</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DISABLE_APP_PRELOAD" /><span class="miuix-track"></span></label>
         </div>
@@ -1650,16 +1650,16 @@
         <div class="pref-row">
           <div class="pref-text">
             <div class="pref-title">Заморозка фона (Freezer) <span class="badge opt">По желанию</span></div>
-            <div class="pref-desc">Через ~10 секунд после ухода в кэш процесс «замораживается» на уровне ядра (cgroup v2): не ест CPU и батарею, но мгновенно размораживается, когда вы открываете приложение. У редких программ возможна задержка пушей</div>
+            <div class="pref-desc">Заморозка кэша в ядре (cgroup v2): экономит заряд и CPU; возможна задержка пушей</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="CACHED_APPS_FREEZER" /><span class="miuix-track"></span></label>
         </div>
       </div>
 
-      <div class="small-title">Точечный запрет фоновой активности («Стоп-фон»)</div>
+      <div class="small-title">Точечный запрет («Стоп-фон»)</div>
       <div class="miuix-card card-pad">
-        <div class="pref-desc" style="margin-bottom:12px;">
-          Останавливает процесс и блокирует фон, автозапуск HyperOS (<code>10008</code>), <code>BOOT_COMPLETED</code> и <code>WAKE_LOCK</code> (режим <b>Restricted</b>). Не блокируйте мессенджеры, будильники и VPN — пуши придут только после открытия.
+        <div class="pref-desc" style="margin-bottom:10px;">
+          Блокирует фон, автозапуск и wakelock (<b>Restricted</b>). Не ограничивайте мессенджеры, будильники и VPN.
         </div>
         <button class="miuix-btn tertiary" onclick="restoreAllBgRestricted()">Разрешить фон всем ограниченным приложениям</button>
       </div>
@@ -1804,7 +1804,7 @@
         <div class="pref-row" style="padding:10px 0 12px;margin-bottom:10px;border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);">
           <div class="pref-text">
             <div class="pref-title">Уведомления о новых версиях</div>
-            <div class="pref-desc" id="otaNotifyDesc">Фоновая проверка каждые 6 часов с системным уведомлением</div>
+            <div class="pref-desc" id="otaNotifyDesc">Проверка обновлений каждые 6 часов</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="OTA_NOTIFY_ENABLED" onchange="toggleOtaNotify(this.checked)" /><span class="miuix-track"></span></label>
         </div>
@@ -4469,7 +4469,7 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     const desc = document.getElementById("otaNotifyDesc");
     if (!window.AndroidBridge || typeof window.AndroidBridge.getOtaNotifyPrefs !== "function") {
       if (chk) chk.disabled = true;
-      if (desc) desc.textContent = "Доступно в APK Poco X6 Optimizer (проверка в фоне каждые 6 часов)";
+      if (desc) desc.textContent = "Доступно в APK (проверка каждые 6 ч)";
       return;
     }
     try {
@@ -4477,13 +4477,13 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
       if (chk) chk.checked = !!p.enabled;
       if (desc) {
         if (!p.enabled) {
-          desc.textContent = "Фоновые уведомления об обновлениях отключены";
+          desc.textContent = "Отключены";
         } else if (!p.hasPermission) {
-          desc.textContent = "Нет разрешения на уведомления — разрешите в настройках Android";
+          desc.textContent = "Нет разрешения — включите в настройках Android";
         } else if (p.scheduled) {
-          desc.textContent = "Фоновая проверка каждые 6 часов активна";
+          desc.textContent = "Проверка каждые 6 часов";
         } else {
-          desc.textContent = "Фоновая проверка каждые 6 часов" + (p.error ? (" (" + p.error + ")") : "");
+          desc.textContent = "Проверка каждые 6 часов" + (p.error ? (" (" + p.error + ")") : "");
         }
       }
     } catch (e) {}
