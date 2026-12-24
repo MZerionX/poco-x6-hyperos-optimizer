@@ -4480,10 +4480,8 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
           desc.textContent = "Отключены";
         } else if (!p.hasPermission) {
           desc.textContent = "Нет разрешения — включите в настройках Android";
-        } else if (p.scheduled) {
-          desc.textContent = "Проверка каждые 6 часов";
         } else {
-          desc.textContent = "Проверка каждые 6 часов" + (p.error ? (" (" + p.error + ")") : "");
+          desc.textContent = "Проверка каждые 6 часов";
         }
       }
     } catch (e) {}
