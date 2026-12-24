@@ -629,26 +629,37 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Miuix Circular FloatingActionButton */
+    /* Smart Miuix Pill FloatingActionButton */
     .fab-apply {
       position: fixed;
-      right: 18px;
-      bottom: 90px;
+      right: 16px;
+      bottom: 88px;
       z-index: 45;
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 999px;
       border: none;
       background: var(--primary);
       color: var(--on-primary);
+      font-size: 14px;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 22px rgba(39, 122, 247, 0.38);
+      gap: 7px;
+      box-shadow: 0 10px 24px rgba(39, 122, 247, 0.42);
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      opacity: 0;
+      transform: translateY(16px) scale(0.94);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s ease;
     }
-    .fab-apply:active { transform: scale(0.92); }
+    .fab-apply.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .fab-apply.show:active { transform: scale(0.95); }
     .fab-apply:disabled { opacity: 0.6; }
 
     /* Miuix FloatingNavigationBar */
@@ -1739,11 +1750,12 @@
     </div>
   </main>
 
-  <!-- Miuix Circular FloatingActionButton -->
+  <!-- Smart Miuix Pill FloatingActionButton -->
   <button class="fab-apply" id="fabApply" onclick="saveAndApply()" title="Сохранить и применить">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="20 6 9 17 4 12"/>
     </svg>
+    <span id="fabApplyLabel">Применить</span>
   </button>
 
   <!-- Miuix FloatingNavigationBar -->
@@ -2247,7 +2259,7 @@
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
     if (btn) btn.classList.add("active");
     document.getElementById("tab-" + tabName).classList.add("active");
-    document.getElementById("fabApply").style.display = (tabName === "opt" || tabName === "game" || tabName === "launcher" || tabName === "bg") ? "inline-flex" : "none";
+    updateDirtyFab();
     window.scrollTo(0, 0);
     if ((tabName === "debloat" || tabName === "bg" || tabName === "game") && !packagesLoaded && state.hasRoot) {
       refreshPackages();
@@ -2370,6 +2382,8 @@
         closePicker();
         if (key === "FOLME_SPEED" || key === "FOLDER_SPEED" || key === "RECENTS_HOLD_MS") {
           saveXposedPrefs();
+        } else {
+          updateDirtyFab();
         }
       };
       listEl.appendChild(btn);
@@ -2556,9 +2570,10 @@
       setCheck("BATTERY_RADIO_SCAN", false);
       setCheck("BATTERY_CPU_ECO", false);
       setCheck("BATTERY_SYS_SAVERS", false);
-      showToast("Пресет «Сток» выбран. Нажмите галочку.");
+      showToast("Пресет «Сток» выбран. Нажмите «Применить».");
     }
     updateValueLabels();
+    updateDirtyFab();
   }
 
   function escapeHtml(str) {
@@ -3477,6 +3492,8 @@ echo "Восстановлено пакетов: $cnt"
     }
 
     updateValueLabels();
+    savedConfigMap = getConfigMap();
+    updateDirtyFab();
   }
 
   async function refreshAll() {
@@ -3566,6 +3583,46 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
     if (!state.hasRoot) return;
     const res = await runRoot(`if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else echo "Файл лога пока пуст."; fi`);
     document.getElementById("logBox").textContent = res.out || res.err || "Нет данных";
+  }
+
+  let savedConfigMap = null;
+
+  function getConfigMap() {
+    const m = {};
+    buildConfigText().split("\n").forEach(line => {
+      if (!line || line.startsWith("#")) return;
+      const idx = line.indexOf("=");
+      if (idx > 0) {
+        const k = line.slice(0, idx).trim();
+        if (k === "DISABLE_WINDOW_BLURS") return;
+        m[k] = line.slice(idx + 1).trim();
+      }
+    });
+    return m;
+  }
+
+  function updateDirtyFab() {
+    const fab = document.getElementById("fabApply");
+    const lbl = document.getElementById("fabApplyLabel");
+    if (!fab) return;
+    const activeTab = document.querySelector(".tab-pane.active");
+    const tabId = activeTab ? activeTab.id : "tab-opt";
+    const allowed = tabId === "tab-opt" || tabId === "tab-game" || tabId === "tab-launcher" || tabId === "tab-bg";
+    if (!allowed || !savedConfigMap) {
+      fab.classList.remove("show");
+      return;
+    }
+    const cur = getConfigMap();
+    let dirty = 0;
+    Object.keys(cur).forEach(k => {
+      if (cur[k] !== savedConfigMap[k]) dirty++;
+    });
+    if (dirty > 0) {
+      if (lbl) lbl.textContent = "Применить (" + dirty + ")";
+      fab.classList.add("show");
+    } else {
+      fab.classList.remove("show");
+    }
   }
 
   function buildConfigText() {
@@ -3682,6 +3739,8 @@ echo "Настройки применены напрямую."`;
     const res = await runRoot(script);
     btn.disabled = false;
     if (res.ok) {
+      savedConfigMap = getConfigMap();
+      updateDirtyFab();
       showToast("Применено! Для SurfaceFlinger/HWUI нужна перезагрузка.");
       document.getElementById("logBox").textContent = res.out || "Готово";
       refreshAll();
@@ -4221,6 +4280,13 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     if (tabName === "about") checkOtaUpdate(false);
   };
 
+  document.addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (t && t.tagName === "INPUT" && t.type === "checkbox" && t.id && /^[A-Z0-9_]+$/.test(t.id) && !t.id.startsWith("XPOSED_") && t.id !== "OTA_NOTIFY_ENABLED") {
+      updateDirtyFab();
+    }
+  });
+
   applyTheme();
   loadXposedPrefs();
   loadOtaNotifyPrefs();
@@ -4230,6 +4296,8 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     try { parseConfigAndState(cachedCfg); } catch (e) {}
   } else {
     updateValueLabels();
+    savedConfigMap = getConfigMap();
+    updateDirtyFab();
   }
   refreshAll();
   const initTab = (window.AndroidBridge && typeof window.AndroidBridge.getInitialTab === "function")
