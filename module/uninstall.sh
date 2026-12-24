@@ -50,9 +50,24 @@ if [ -f "$STATE_DIR/backup_settings.txt" ]; then
   done < "$STATE_DIR/backup_settings.txt"
 fi
 
-# Сброс лимита фантомных процессов, Freezer и Игрового режима
+# Сброс лимита фантомных процессов, Freezer, Doze/Location и Игрового режима
 device_config delete activity_manager max_phantom_processes >/dev/null 2>&1
 device_config delete activity_manager_native_boot use_freezer >/dev/null 2>&1
+device_config delete device_idle light_after_inactive_to >/dev/null 2>&1
+device_config delete device_idle inactive_to >/dev/null 2>&1
+device_config delete device_idle sensing_to >/dev/null 2>&1
+device_config delete device_idle locating_to >/dev/null 2>&1
+device_config delete location background_throttle_interval_ms >/dev/null 2>&1
+if [ -f "$STATE_DIR/backup_uclamp.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_uclamp.txt"
+fi
+if [ -f "$STATE_DIR/backup_sysctl.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_sysctl.txt"
+fi
 cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
 [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
 if [ -f "$STATE_DIR/game_pkgs.txt" ]; then

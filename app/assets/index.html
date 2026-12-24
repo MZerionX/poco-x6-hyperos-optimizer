@@ -1083,7 +1083,7 @@
             <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
             <div class="pref-desc">hispeed_freq ~70% + up_rate_limit_us=0 для резкого старта при касании</div>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" /><span class="miuix-track"></span></label>
+          <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
         </div>
 
         <div class="pref-row">
@@ -1091,7 +1091,7 @@
             <div class="pref-title">Минимальный порог GPU Adreno</div>
             <div class="pref-desc">Не сбрасывает GPU в глубокий сон при скролле + adrenoboost</div>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" /><span class="miuix-track"></span></label>
+          <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
         </div>
 
         <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
@@ -1241,6 +1241,41 @@
             <div class="pref-desc">analytics, msa, glgm (daemon, Joyose и PowerKeeper не затрагивает)</div>
           </div>
           <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
+        </div>
+      </div>
+
+      <div class="small-title">Экономия батареи и автономность</div>
+      <div class="miuix-card">
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Ускоренный Doze и глубокий сон <span class="badge safe">Экономия</span></div>
+            <div class="pref-desc">Вход в Deep Doze через 5 мин вместо 30, без лишнего опроса датчиков + троттлинг фоновой геолокации</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BATTERY_DOZE_TUNE" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Отключить фоновое сканирование Wi-Fi / BLE</div>
+            <div class="pref-desc">Убирает скрытый поиск сетей и маяков при выключенном Wi-Fi/BT и отключает автопробуждение Wi-Fi</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BATTERY_RADIO_SCAN" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Экономные пороги CPU/GPU + лимит фона</div>
+            <div class="pref-desc">hispeed ~40%, быстрый сон Adreno GPU (64 мс) и удержание фоновых процессов на малых ядрах (uclamp)</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BATTERY_CPU_ECO" onchange="onEcoCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <div class="pref-title">Снизить системный расход и логи ядра</div>
+            <div class="pref-desc">Убирает избыточную статистику ядра (schedstats, stat_interval=15) и фоновые отчёты Android</div>
+          </div>
+          <label class="miuix-switch"><input type="checkbox" id="BATTERY_SYS_SAVERS" /><span class="miuix-track"></span></label>
         </div>
       </div>
     </div>
@@ -1629,8 +1664,8 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
             </div>
             <div>
-              <div class="feat-title">CPU Governor, WALT, GPU, память и UFS 2.2</div>
-              <div class="feat-desc">WALT hispeed_freq (~70% / ~80%), нижний порог GPU Adreno 710, выбор CPU Governor с откатом, тюнинг ZRAM/VM/MGLRU, read_ahead 128 КБ, авто-ART (speed / speed-profile) и плановый fstrim.</div>
+              <div class="feat-title">CPU Governor, WALT, GPU, батарея и UFS 2.2</div>
+              <div class="feat-desc">WALT hispeed_freq, пороги GPU Adreno 710, твики экономии батареи (ускоренный Doze, отключение фонового скана Wi-Fi/BLE, экономный uclamp фона, снижение логов ядра), тюнинг ZRAM/VM/MGLRU, read_ahead 128 КБ, авто-ART и плановый fstrim.</div>
             </div>
           </div>
           <div class="feat-item">
@@ -2380,6 +2415,20 @@
     return el && el.checked ? "1" : "0";
   }
 
+  function onEcoCpuToggle(enabled) {
+    if (enabled) {
+      setCheck("FAST_CPU_RESPONSE", false);
+      setCheck("GPU_BOOST_FLOOR", false);
+      showToast("Выбран экономный профиль CPU/GPU");
+    }
+  }
+
+  function onPerfCpuToggle(enabled) {
+    if (enabled) {
+      setCheck("BATTERY_CPU_ECO", false);
+    }
+  }
+
   function applyPreset(name, btnEl) {
     document.querySelectorAll("#tab-opt .preset-pill").forEach(b => b.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
@@ -2409,6 +2458,10 @@
       setCheck("DEBLOAT_TELEMETRY", true);
       setCheck("DISABLE_APP_PRELOAD", true);
       setCheck("CACHED_APPS_FREEZER", false);
+      setCheck("BATTERY_DOZE_TUNE", false);
+      setCheck("BATTERY_RADIO_SCAN", false);
+      setCheck("BATTERY_CPU_ECO", false);
+      setCheck("BATTERY_SYS_SAVERS", false);
       showToast("Пресет «Макс. FPS» выбран. Нажмите галочку.");
     } else if (name === "balanced") {
       state.CPU_GOVERNOR = "stock";
@@ -2436,6 +2489,10 @@
       setCheck("DISABLE_APP_PRELOAD", true);
       setCheck("CACHED_APPS_FREEZER", false);
       setCheck("GAME_MODE", false);
+      setCheck("BATTERY_DOZE_TUNE", false);
+      setCheck("BATTERY_RADIO_SCAN", false);
+      setCheck("BATTERY_CPU_ECO", false);
+      setCheck("BATTERY_SYS_SAVERS", false);
       showToast("Пресет «Плавность» выбран. Нажмите галочку.");
     } else if (name === "cool") {
       state.CPU_GOVERNOR = "stock";
@@ -2463,6 +2520,10 @@
       setCheck("DISABLE_APP_PRELOAD", true);
       setCheck("CACHED_APPS_FREEZER", true);
       setCheck("GAME_MODE", false);
+      setCheck("BATTERY_DOZE_TUNE", true);
+      setCheck("BATTERY_RADIO_SCAN", true);
+      setCheck("BATTERY_CPU_ECO", true);
+      setCheck("BATTERY_SYS_SAVERS", true);
       showToast("Пресет «Холодный / Автономность» выбран. Нажмите галочку.");
     } else if (name === "stock") {
       state.CPU_GOVERNOR = "stock";
@@ -2491,6 +2552,10 @@
       setCheck("DISABLE_APP_PRELOAD", false);
       setCheck("CACHED_APPS_FREEZER", false);
       setCheck("GAME_MODE", false);
+      setCheck("BATTERY_DOZE_TUNE", false);
+      setCheck("BATTERY_RADIO_SCAN", false);
+      setCheck("BATTERY_CPU_ECO", false);
+      setCheck("BATTERY_SYS_SAVERS", false);
       showToast("Пресет «Сток» выбран. Нажмите галочку.");
     }
     updateValueLabels();
@@ -3402,6 +3467,10 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("DISABLE_APP_PRELOAD", (map["DISABLE_APP_PRELOAD"] ?? "1") === "1");
     setCheck("CACHED_APPS_FREEZER", map["CACHED_APPS_FREEZER"] === "1");
     setCheck("GAME_MODE", map["GAME_MODE"] === "1");
+    setCheck("BATTERY_DOZE_TUNE", map["BATTERY_DOZE_TUNE"] === "1");
+    setCheck("BATTERY_RADIO_SCAN", map["BATTERY_RADIO_SCAN"] === "1");
+    setCheck("BATTERY_CPU_ECO", map["BATTERY_CPU_ECO"] === "1");
+    setCheck("BATTERY_SYS_SAVERS", map["BATTERY_SYS_SAVERS"] === "1");
     if (map["__GAME_PKGS"] !== undefined) {
       state.gamePkgs = new Set(map["__GAME_PKGS"].split(",").filter(Boolean));
       updateGameCountLabel();
@@ -3528,7 +3597,11 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "DEBLOAT_TELEMETRY=" + getCheck("DEBLOAT_TELEMETRY"),
       "DISABLE_APP_PRELOAD=" + getCheck("DISABLE_APP_PRELOAD"),
       "CACHED_APPS_FREEZER=" + getCheck("CACHED_APPS_FREEZER"),
-      "GAME_MODE=" + getCheck("GAME_MODE")
+      "GAME_MODE=" + getCheck("GAME_MODE"),
+      "BATTERY_DOZE_TUNE=" + getCheck("BATTERY_DOZE_TUNE"),
+      "BATTERY_RADIO_SCAN=" + getCheck("BATTERY_RADIO_SCAN"),
+      "BATTERY_CPU_ECO=" + getCheck("BATTERY_CPU_ECO"),
+      "BATTERY_SYS_SAVERS=" + getCheck("BATTERY_SYS_SAVERS")
     ].join("\n");
   }
 
@@ -3577,6 +3650,32 @@ if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
   settings put global window_animation_scale ${state.ANIMATION_SCALE}
   settings put global transition_animation_scale ${state.ANIMATION_SCALE}
   settings put global animator_duration_scale ${state.ANIMATION_SCALE}
+fi
+if [ "${getCheck("BATTERY_DOZE_TUNE")}" = "1" ]; then
+  device_config put device_idle light_after_inactive_to 60000 >/dev/null 2>&1
+  device_config put device_idle inactive_to 300000 >/dev/null 2>&1
+  device_config put device_idle sensing_to 0 >/dev/null 2>&1
+  device_config put device_idle locating_to 0 >/dev/null 2>&1
+  device_config put location background_throttle_interval_ms 1800000 >/dev/null 2>&1
+  settings put global adaptive_battery_management_enabled 1
+  settings put global app_standby_enabled 1
+else
+  device_config delete device_idle light_after_inactive_to >/dev/null 2>&1
+  device_config delete device_idle inactive_to >/dev/null 2>&1
+  device_config delete device_idle sensing_to >/dev/null 2>&1
+  device_config delete device_idle locating_to >/dev/null 2>&1
+  device_config delete location background_throttle_interval_ms >/dev/null 2>&1
+fi
+if [ "${getCheck("BATTERY_RADIO_SCAN")}" = "1" ]; then
+  settings put global wifi_scan_always_enabled 0
+  settings put global ble_scan_always_enabled 0
+  settings put global wifi_wakeup_enabled 0
+  settings put global network_recommendations_enabled 0
+else
+  settings delete global wifi_scan_always_enabled >/dev/null 2>&1
+  settings delete global ble_scan_always_enabled >/dev/null 2>&1
+  settings delete global wifi_wakeup_enabled >/dev/null 2>&1
+  settings delete global network_recommendations_enabled >/dev/null 2>&1
 fi
 echo "Настройки применены напрямую."`;
 

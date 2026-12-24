@@ -73,6 +73,10 @@ DEBLOAT_TELEMETRY=1
 DISABLE_APP_PRELOAD=1
 CACHED_APPS_FREEZER=0
 GAME_MODE=0
+BATTERY_DOZE_TUNE=0
+BATTERY_RADIO_SCAN=0
+BATTERY_CPU_ECO=0
+BATTERY_SYS_SAVERS=0
 
 if [ -f "$MODDIR/config.conf" ]; then
   . "$MODDIR/config.conf"
@@ -165,15 +169,59 @@ for pol in /sys/devices/system/cpu/cpufreq/policy*; do
   done
 done
 
-if [ "$FAST_CPU_RESPONSE" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+if [ "$GAME_MODE" = "1" ]; then
+  hs_pct=80
+  down_us=20000
+  hs_load=65
+  for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    target_hs=""
+    if [ -r "$pol/scaling_available_frequencies" ]; then
+      freqs=$(tr ' ' '\n' < "$pol/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      cnt=$(printf '%s\n' "$freqs" | wc -l)
+      if [ "$cnt" -gt 2 ]; then
+        idx=$((cnt * hs_pct / 100))
+        [ "$idx" -lt 1 ] && idx=1
+        target_hs=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
+      fi
+    fi
+    for sub in walt schedutil; do
+      [ -d "$pol/$sub" ] || continue
+      write_val "$pol/$sub/up_rate_limit_us" 0
+      write_val "$pol/$sub/down_rate_limit_us" "$down_us"
+      [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
+      write_val "$pol/$sub/hispeed_load" "$hs_load"
+    done
+  done
+  log_msg "Планировщик CPU настроен для игры (down=${down_us}us, hispeed~${hs_pct}%, load=${hs_load})"
+elif [ "$BATTERY_CPU_ECO" = "1" ]; then
+  hs_pct=40
+  up_us=4000
+  down_us=1000
+  hs_load=90
+  for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    target_hs=""
+    if [ -r "$pol/scaling_available_frequencies" ]; then
+      freqs=$(tr ' ' '\n' < "$pol/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      cnt=$(printf '%s\n' "$freqs" | wc -l)
+      if [ "$cnt" -gt 2 ]; then
+        idx=$((cnt * hs_pct / 100))
+        [ "$idx" -lt 1 ] && idx=1
+        target_hs=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
+      fi
+    fi
+    for sub in walt schedutil; do
+      [ -d "$pol/$sub" ] || continue
+      write_val "$pol/$sub/up_rate_limit_us" "$up_us"
+      write_val "$pol/$sub/down_rate_limit_us" "$down_us"
+      [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
+      write_val "$pol/$sub/hispeed_load" "$hs_load"
+    done
+  done
+  log_msg "Экономный профиль CPU включён (up=${up_us}us, down=${down_us}us, hispeed~${hs_pct}%, load=${hs_load})"
+elif [ "$FAST_CPU_RESPONSE" = "1" ]; then
   hs_pct=70
   down_us=10000
   hs_load=75
-  if [ "$GAME_MODE" = "1" ]; then
-    hs_pct=80
-    down_us=20000
-    hs_load=65
-  fi
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
     # Вычисляем целевую hispeed_freq из реального списка доступных частот ядра
     target_hs=""
@@ -232,6 +280,14 @@ if [ -d "$gpu_dir" ]; then
     write_val "$gpu_root/idle_timer" 1000
     write_val "$gpu_root/bus_split" 0
     log_msg "Игровой GPU буст Adreno включён (~50% + adrenoboost=2, idle_timer=1000, bus_split=0)"
+  elif [ "$BATTERY_CPU_ECO" = "1" ]; then
+    if [ -r "$gpu_dir/available_frequencies" ]; then
+      gfloor=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq | head -n 1)
+      [ -n "$gfloor" ] && write_val "$gpu_dir/min_freq" "$gfloor"
+    fi
+    write_val "$gpu_dir/adrenoboost" 0
+    write_val "$gpu_root/idle_timer" 64
+    log_msg "Экономный режим GPU Adreno включён (min_freq мин., adrenoboost=0, idle_timer=64)"
   elif [ "$GPU_BOOST_FLOOR" = "1" ]; then
     if [ -r "$gpu_dir/available_frequencies" ]; then
       gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
@@ -551,4 +607,98 @@ else
     done < "$game_pkgs_file"
   fi
   log_msg "Игровой режим выключен"
+fi
+
+# 12. Экономия батареи: ограничение фоновых ядер (uclamp.max для background / system-background)
+uclamp_backup="$STATE_DIR/backup_uclamp.txt"
+for f in /dev/cpuctl/background/cpu.uclamp.max /dev/cpuctl/system-background/cpu.uclamp.max; do
+  [ -r "$f" ] || continue
+  if ! grep -q "^${f}=" "$uclamp_backup" 2>/dev/null; then
+    orig=$(cat "$f" 2>/dev/null)
+    [ -n "$orig" ] && printf '%s=%s\n' "$f" "$orig" >> "$uclamp_backup"
+  fi
+done
+if [ "$BATTERY_CPU_ECO" = "1" ] && [ "$GAME_MODE" != "1" ]; then
+  write_val /dev/cpuctl/background/cpu.uclamp.max 40
+  write_val /dev/cpuctl/system-background/cpu.uclamp.max 50
+  log_msg "Ограничены фоновые ядра uclamp (bg=40%, sys-bg=50%)"
+else
+  if [ -f "$uclamp_backup" ]; then
+    while IFS='=' read -r f orig; do
+      [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+    done < "$uclamp_backup"
+  fi
+fi
+
+# 13. Экономия батареи: ускоренный вход в Doze и ограничение фоновой геолокации
+backup_setting global adaptive_battery_management_enabled
+backup_setting global app_standby_enabled
+if [ "$BATTERY_DOZE_TUNE" = "1" ]; then
+  device_config put device_idle light_after_inactive_to 60000 >/dev/null 2>&1
+  device_config put device_idle inactive_to 300000 >/dev/null 2>&1
+  device_config put device_idle sensing_to 0 >/dev/null 2>&1
+  device_config put device_idle locating_to 0 >/dev/null 2>&1
+  device_config put location background_throttle_interval_ms 1800000 >/dev/null 2>&1
+  settings put global adaptive_battery_management_enabled 1 >/dev/null 2>&1
+  settings put global app_standby_enabled 1 >/dev/null 2>&1
+  log_msg "Глубокий Doze и троттлинг фоновой геолокации включены"
+else
+  device_config delete device_idle light_after_inactive_to >/dev/null 2>&1
+  device_config delete device_idle inactive_to >/dev/null 2>&1
+  device_config delete device_idle sensing_to >/dev/null 2>&1
+  device_config delete device_idle locating_to >/dev/null 2>&1
+  device_config delete location background_throttle_interval_ms >/dev/null 2>&1
+  restore_one_setting global adaptive_battery_management_enabled
+  restore_one_setting global app_standby_enabled
+fi
+
+# 14. Экономия батареи: отключение фонового сканирования Wi-Fi / BLE и автопробуждения Wi-Fi
+backup_setting global wifi_scan_always_enabled
+backup_setting global ble_scan_always_enabled
+backup_setting global wifi_wakeup_enabled
+backup_setting global network_recommendations_enabled
+if [ "$BATTERY_RADIO_SCAN" = "1" ]; then
+  settings put global wifi_scan_always_enabled 0 >/dev/null 2>&1
+  settings put global ble_scan_always_enabled 0 >/dev/null 2>&1
+  settings put global wifi_wakeup_enabled 0 >/dev/null 2>&1
+  settings put global network_recommendations_enabled 0 >/dev/null 2>&1
+  log_msg "Фоновое сканирование Wi-Fi / BLE отключено"
+else
+  restore_one_setting global wifi_scan_always_enabled
+  restore_one_setting global ble_scan_always_enabled
+  restore_one_setting global wifi_wakeup_enabled
+  restore_one_setting global network_recommendations_enabled
+fi
+
+# 15. Экономия батареи: снижение системного расхода (логи и опросы ядра)
+sysctl_backup="$STATE_DIR/backup_sysctl.txt"
+for f in /proc/sys/kernel/sched_schedstats /proc/sys/vm/stat_interval; do
+  [ -r "$f" ] || continue
+  if ! grep -q "^${f}=" "$sysctl_backup" 2>/dev/null; then
+    orig=$(cat "$f" 2>/dev/null)
+    [ -n "$orig" ] && printf '%s=%s\n' "$f" "$orig" >> "$sysctl_backup"
+  fi
+done
+backup_setting global wifi_verbose_logging_enabled
+backup_setting global activity_starts_logging_enabled
+backup_setting global send_action_app_error
+backup_setting secure send_security_reports
+if [ "$BATTERY_SYS_SAVERS" = "1" ]; then
+  write_val /proc/sys/kernel/sched_schedstats 0
+  write_val /proc/sys/vm/stat_interval 15
+  settings put global wifi_verbose_logging_enabled 0 >/dev/null 2>&1
+  settings put global activity_starts_logging_enabled 0 >/dev/null 2>&1
+  settings put global send_action_app_error 0 >/dev/null 2>&1
+  settings put secure send_security_reports 0 >/dev/null 2>&1
+  log_msg "Системные логи и частые опросы ядра отключены"
+else
+  if [ -f "$sysctl_backup" ]; then
+    while IFS='=' read -r f orig; do
+      [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+    done < "$sysctl_backup"
+  fi
+  restore_one_setting global wifi_verbose_logging_enabled
+  restore_one_setting global activity_starts_logging_enabled
+  restore_one_setting global send_action_app_error
+  restore_one_setting secure send_security_reports
 fi
