@@ -219,6 +219,104 @@
       letter-spacing: 0.05px;
     }
 
+    /* Compact Collapsible Tweak Accordions */
+    .acc-card {
+      background: var(--surface);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 8px;
+      contain: layout style;
+    }
+    .acc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+    .acc-head:active { background: var(--surface-pressed); }
+    .acc-head-l {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .acc-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+    }
+    .acc-title {
+      font-size: 14.5px;
+      font-weight: 580;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acc-head-r {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .acc-meta {
+      font-size: 12px;
+      font-weight: 520;
+      color: var(--text-sub);
+    }
+    .acc-chev {
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    .acc-card.collapsed .acc-chev {
+      transform: rotate(-90deg);
+    }
+    .acc-body {
+      border-top: 0.5px solid var(--divider);
+    }
+    .acc-card.collapsed .acc-body {
+      display: none;
+    }
+    .acc-body .pref-row {
+      padding: 11px 14px;
+      gap: 10px;
+    }
+    .acc-body .pref-row + .pref-row::before {
+      left: 14px;
+      right: 14px;
+    }
+    .acc-body .pref-title {
+      font-size: 14.5px;
+    }
+    .acc-body .pref-desc {
+      font-size: 12px;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    #tab-opt .stat-grid {
+      gap: 6px;
+    }
+    #tab-opt .stat-tile {
+      padding: 8px 10px;
+    }
+    #tab-opt .stat-val {
+      font-size: 13.5px;
+    }
+    #tab-opt .preset-pill {
+      height: 36px;
+      font-size: 12.5px;
+    }
+
     /* Miuix Card (16dp radius, clean surface contrast, zero outer border) */
     .miuix-card {
       background: var(--surface);
@@ -1050,9 +1148,9 @@
 
     <!-- TAB 1: ТВИКИ -->
     <div class="tab-pane active" id="tab-opt">
-      <div class="small-title">Быстрые пресеты</div>
-      <div class="miuix-card card-pad">
-        <div class="preset-grid cols-2">
+      <div class="small-title" style="padding-top:8px;">Быстрые пресеты</div>
+      <div class="miuix-card" style="padding:10px 12px;">
+        <div class="preset-grid cols-2" style="gap:6px;">
           <button class="preset-pill" id="preSmooth" onclick="applyPreset('smooth', this)">Макс. FPS</button>
           <button class="preset-pill" id="preBalanced" onclick="applyPreset('balanced', this)">Плавность</button>
           <button class="preset-pill" id="preCool" onclick="applyPreset('cool', this)">Холодный / Автономность</button>
@@ -1060,233 +1158,311 @@
         </div>
       </div>
 
-      <div class="small-title">Состояние устройства</div>
-      <div class="miuix-card card-pad">
-        <div class="stat-grid">
-          <div class="stat-tile"><div class="stat-lbl">Батарея</div><div class="stat-val" id="stTemp">—</div></div>
-          <div class="stat-tile"><div class="stat-lbl">Свободно ОЗУ</div><div class="stat-val" id="stRam">—</div></div>
-          <div class="stat-tile"><div class="stat-lbl">CPU Governor</div><div class="stat-val" id="stGov">—</div></div>
-          <div class="stat-tile"><div class="stat-lbl">ART Launcher</div><div class="stat-val" id="stLauncher">—</div></div>
-        </div>
-        <div class="pref-desc" id="stUi" style="margin-top:10px;padding-left:2px;">Ожидание телеметрии...</div>
-      </div>
-
-      <div class="small-title">Плавность, скроллинг и анимации</div>
-      <div class="miuix-card">
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Плавный скроллинг и SurfaceFlinger</div>
-            <div class="pref-desc">ADPF, auto_latch_unsignaled, Threaded RenderEngine и тач 1:1 120 Гц</div>
+      <div class="acc-card" id="acc_status">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_status')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#2563EB,#38BDF8);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <span class="acc-title">Состояние устройства</span>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="SMOOTH_SCROLL_RENDER" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Приоритет отрисовки и отклик тача</div>
-            <div class="pref-desc">uclamp.min=15, latency_sensitive и ускоренный опрос сенсора</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
-            <div class="pref-desc">hispeed_freq ~70% + up_rate_limit_us=0 для резкого старта при касании</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Минимальный порог GPU Adreno</div>
-            <div class="pref-desc">Не сбрасывает GPU в глубокий сон при скролле + adrenoboost</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
-          <div class="pref-text">
-            <div class="pref-title">Графический движок HWUI</div>
-            <div class="pref-desc">SkiaGL (рекомендуется) или SkiaVK (эксперим., возможны артефакты в Reels)</div>
-          </div>
-          <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_status">Телеметрия</span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-
-        <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
-          <div class="pref-text">
-            <div class="pref-title">Масштаб системных анимаций</div>
-            <div class="pref-desc">0.25x–0.45x для максимальной резкости, 0.75x–0.85x для мягкости</div>
+        <div class="acc-body card-pad" style="padding:10px 12px;">
+          <div class="stat-grid">
+            <div class="stat-tile"><div class="stat-lbl">Батарея</div><div class="stat-val" id="stTemp">—</div></div>
+            <div class="stat-tile"><div class="stat-lbl">Свободно ОЗУ</div><div class="stat-val" id="stRam">—</div></div>
+            <div class="stat-tile"><div class="stat-lbl">CPU Governor</div><div class="stat-val" id="stGov">—</div></div>
+            <div class="stat-tile"><div class="stat-lbl">ART Launcher</div><div class="stat-val" id="stLauncher">—</div></div>
           </div>
-          <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
+          <div class="pref-desc" id="stUi" style="margin-top:8px;padding-left:2px;font-size:11.5px;">Ожидание телеметрии...</div>
         </div>
       </div>
 
-      <div class="small-title">Экран 120 Гц</div>
-      <div class="miuix-card">
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Стабильные 120 Гц (без сброса до 60)</div>
-            <div class="pref-desc">Отключает программное снижение герцовки (is_smart_fps=0)</div>
+      <div class="acc-card collapsed" id="acc_smooth">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_smooth')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#2563EB,#60A5FA);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <span class="acc-title">Плавность, скроллинг и анимации</span>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="ENABLE_120HZ_TWEAK" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">120 Гц на статичном экране</div>
-            <div class="pref-desc">Убирает переключения 60↔120 при чтении, но расходует батарею</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="FORCE_MIN_120HZ" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">По желанию</span></div>
-            <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
-        </div>
-      </div>
-
-      <div class="small-title">Размытие (Blur) и эффекты</div>
-      <div class="miuix-card">
-        <div class="pref-row clickable" onclick="openPicker('BLUR_MODE')">
-          <div class="pref-text">
-            <div class="pref-title">Общий режим размытия</div>
-            <div class="pref-desc">Лёгкий блюр без нагрева GPU, полное отключение или сток</div>
-          </div>
-          <div class="pref-value"><span id="val_BLUR_MODE">Оптимизирован</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_smooth"></span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Облегчённый блюр SurfaceFlinger</div>
-            <div class="pref-desc">ro.sf.blurs_are_expensive=1 — снижает нагрузку на GPU при отрисовке размытия</div>
+        <div class="acc-body">
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Плавный скроллинг и SurfaceFlinger</div>
+              <div class="pref-desc">ADPF, auto_latch_unsignaled, Threaded RenderEngine и тач 1:1 120 Гц</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="SMOOTH_SCROLL_RENDER" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BLUR_SF_EXPENSIVE" /><span class="miuix-track"></span></label>
-        </div>
 
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Убрать блюр при запуске приложений</div>
-            <div class="pref-desc">ro.launcher.blur.appLaunch=0 — убирает рывки и нагрев при открытии иконок</div>
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Приоритет отрисовки и отклик тача</div>
+              <div class="pref-desc">uclamp.min=15, latency_sensitive и ускоренный опрос сенсора</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_APPLAUNCH" /><span class="miuix-track"></span></label>
-        </div>
 
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Отключить шум и тяжёлые текстуры</div>
-            <div class="pref-desc">Выключает зернистость матового стекла (blurnoise) и Advanced Textures</div>
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
+              <div class="pref-desc">hispeed_freq ~70% + up_rate_limit_us=0 для резкого старта при касании</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_NOISE_TEX" /><span class="miuix-track"></span></label>
-        </div>
 
-        <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
-          <div class="pref-text">
-            <div class="pref-title">Уровень эффектов оболочки</div>
-            <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Минимальный порог GPU Adreno</div>
+              <div class="pref-desc">Не сбрасывает GPU в глубокий сон при скролле + adrenoboost</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
-          <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+
+          <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
+            <div class="pref-text">
+              <div class="pref-title">Графический движок HWUI</div>
+              <div class="pref-desc">SkiaGL (рекомендуется) или SkiaVK (возможны артефакты в Reels)</div>
+            </div>
+            <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+
+          <div class="pref-row clickable" onclick="openPicker('ANIMATION_SCALE')">
+            <div class="pref-text">
+              <div class="pref-title">Масштаб системных анимаций</div>
+              <div class="pref-desc">0.25x–0.45x для резкости, 0.75x–0.85x для мягкости</div>
+            </div>
+            <div class="pref-value"><span id="val_ANIMATION_SCALE">0.75x</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="small-title">Процессор, память и UFS 2.2</div>
-      <div class="miuix-card">
-        <div class="pref-row clickable" onclick="openPicker('CPU_GOVERNOR')">
-          <div class="pref-text">
-            <div class="pref-title">CPU Governor</div>
-            <div class="pref-desc" id="govHint">Загрузка планировщиков ядра...</div>
+      <div class="acc-card collapsed" id="acc_hz">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_hz')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#7C3AED,#A855F7);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <span class="acc-title">Экран 120 Гц</span>
           </div>
-          <div class="pref-value"><span id="val_CPU_GOVERNOR">Сток</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
-        </div>
-
-        <div class="pref-row clickable" onclick="openPicker('PHANTOM_PROCESS_LIMIT')">
-          <div class="pref-text">
-            <div class="pref-title">Лимит фантомных процессов</div>
-            <div class="pref-desc">Уменьшает перезагрузку фоновых приложений (сток — 32)</div>
-          </div>
-          <div class="pref-value"><span id="val_PHANTOM_PROCESS_LIMIT">128</span>
-            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_hz"></span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Тюнинг ZRAM, MGLRU и UFS 2.2</div>
-            <div class="pref-desc">swappiness=60, page-cluster=0, dirty_ratio, read_ahead=128 КБ</div>
+        <div class="acc-body">
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Стабильные 120 Гц (без сброса до 60)</div>
+              <div class="pref-desc">Отключает программное снижение герцовки (is_smart_fps=0)</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="ENABLE_120HZ_TWEAK" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="TUNE_VM_AND_IO" /><span class="miuix-track"></span></label>
-        </div>
 
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Авто-компиляция UI (ART speed)</div>
-            <div class="pref-desc">Перекомпилирует SystemUI и POCO Launcher после обновлений</div>
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">120 Гц на статичном экране</div>
+              <div class="pref-desc">Убирает переключения 60↔120 при чтении, но расходует батарею</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="FORCE_MIN_120HZ" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="AUTO_ART_COMPILE" /><span class="miuix-track"></span></label>
-        </div>
 
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Автоматический fstrim раз в 3 дня</div>
-            <div class="pref-desc">Поддерживает скорость записи флеш-памяти UFS 2.2</div>
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">По желанию</span></div>
+              <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="AUTO_FSTRIM" /><span class="miuix-track"></span></label>
-        </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Авто-отключение базовой рекламы</div>
-            <div class="pref-desc">analytics, msa, glgm (daemon, Joyose и PowerKeeper не затрагивает)</div>
-          </div>
-          <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
         </div>
       </div>
 
-      <div class="small-title">Экономия батареи и автономность</div>
-      <div class="miuix-card">
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Ускоренный Doze и глубокий сон <span class="badge safe">Экономия</span></div>
-            <div class="pref-desc">Вход в Deep Doze через 5 мин вместо 30, без лишнего опроса датчиков + троттлинг фоновой геолокации</div>
+      <div class="acc-card collapsed" id="acc_blur">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_blur')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#0284C7,#22D3EE);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l5-3"/><path d="M12 14l6-3.5"/></svg>
+            </div>
+            <span class="acc-title">Размытие (Blur) и эффекты</span>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BATTERY_DOZE_TUNE" /><span class="miuix-track"></span></label>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_blur"></span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Отключить фоновое сканирование Wi-Fi / BLE</div>
-            <div class="pref-desc">Убирает скрытый поиск сетей и маяков при выключенном Wi-Fi/BT и отключает автопробуждение Wi-Fi</div>
+        <div class="acc-body">
+          <div class="pref-row clickable" onclick="openPicker('BLUR_MODE')">
+            <div class="pref-text">
+              <div class="pref-title">Общий режим размытия</div>
+              <div class="pref-desc">Лёгкий блюр без нагрева GPU, полное отключение или сток</div>
+            </div>
+            <div class="pref-value"><span id="val_BLUR_MODE">Оптимизирован</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BATTERY_RADIO_SCAN" /><span class="miuix-track"></span></label>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Облегчённый блюр SurfaceFlinger</div>
+              <div class="pref-desc">ro.sf.blurs_are_expensive=1 — снижает нагрузку на GPU при отрисовке</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BLUR_SF_EXPENSIVE" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Убрать блюр при запуске приложений</div>
+              <div class="pref-desc">ro.launcher.blur.appLaunch=0 — меньше рывков при открытии иконок</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_APPLAUNCH" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Отключить шум и тяжёлые текстуры</div>
+              <div class="pref-desc">Выключает зернистость матового стекла и Advanced Textures</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BLUR_NO_NOISE_TEX" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row clickable" onclick="openPicker('UI_RENDER_LEVEL')">
+            <div class="pref-text">
+              <div class="pref-title">Уровень эффектов оболочки</div>
+              <div class="pref-desc">deviceLevelList: «Баланс» для плавности, «Лёгкий» для макс. FPS</div>
+            </div>
+            <div class="pref-value"><span id="val_UI_RENDER_LEVEL">Лёгкий</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Экономные пороги CPU/GPU + лимит фона</div>
-            <div class="pref-desc">hispeed ~40%, быстрый сон Adreno GPU (64 мс) и удержание фоновых процессов на малых ядрах (uclamp)</div>
+      <div class="acc-card collapsed" id="acc_cpu">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_cpu')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#EA580C,#F59E0B);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+            </div>
+            <span class="acc-title">Процессор, память и UFS 2.2</span>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BATTERY_CPU_ECO" onchange="onEcoCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_cpu"></span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
-
-        <div class="pref-row">
-          <div class="pref-text">
-            <div class="pref-title">Снизить системный расход и логи ядра</div>
-            <div class="pref-desc">Убирает избыточную статистику ядра (schedstats, stat_interval=15) и фоновые отчёты Android</div>
+        <div class="acc-body">
+          <div class="pref-row clickable" onclick="openPicker('CPU_GOVERNOR')">
+            <div class="pref-text">
+              <div class="pref-title">CPU Governor</div>
+              <div class="pref-desc" id="govHint">Загрузка планировщиков ядра...</div>
+            </div>
+            <div class="pref-value"><span id="val_CPU_GOVERNOR">Сток</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
           </div>
-          <label class="miuix-switch"><input type="checkbox" id="BATTERY_SYS_SAVERS" /><span class="miuix-track"></span></label>
+
+          <div class="pref-row clickable" onclick="openPicker('PHANTOM_PROCESS_LIMIT')">
+            <div class="pref-text">
+              <div class="pref-title">Лимит фантомных процессов</div>
+              <div class="pref-desc">Уменьшает перезагрузку фоновых приложений (сток — 32)</div>
+            </div>
+            <div class="pref-value"><span id="val_PHANTOM_PROCESS_LIMIT">128</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Тюнинг ZRAM, MGLRU и UFS 2.2</div>
+              <div class="pref-desc">swappiness=60, page-cluster=0, dirty_ratio, read_ahead=128 КБ</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="TUNE_VM_AND_IO" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Авто-компиляция UI (ART speed)</div>
+              <div class="pref-desc">Перекомпилирует SystemUI и POCO Launcher после обновлений</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="AUTO_ART_COMPILE" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Автоматический fstrim раз в 3 дня</div>
+              <div class="pref-desc">Поддерживает скорость записи флеш-памяти UFS 2.2</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="AUTO_FSTRIM" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Авто-отключение базовой рекламы</div>
+              <div class="pref-desc">analytics, msa, glgm (daemon, Joyose и PowerKeeper не затрагивает)</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="DEBLOAT_TELEMETRY" /><span class="miuix-track"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="acc-card collapsed" id="acc_bat">
+        <div class="acc-head" onclick="toggleTweakAcc('acc_bat')">
+          <div class="acc-head-l">
+            <div class="acc-ico" style="background:linear-gradient(135deg,#059669,#34D399);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+            </div>
+            <span class="acc-title">Экономия батареи и автономность</span>
+          </div>
+          <div class="acc-head-r">
+            <span class="acc-meta" id="meta_acc_bat"></span>
+            <svg class="acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="acc-body">
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Ускоренный Doze и глубокий сон <span class="badge safe">Экономия</span></div>
+              <div class="pref-desc">Deep Doze через 5 мин вместо 30, без лишнего опроса датчиков + троттлинг геолокации</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BATTERY_DOZE_TUNE" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Отключить фоновое сканирование Wi-Fi / BLE</div>
+              <div class="pref-desc">Убирает скрытый поиск сетей/маяков при выключенном Wi-Fi/BT и автопробуждение Wi-Fi</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BATTERY_RADIO_SCAN" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Экономные пороги CPU/GPU + лимит фона</div>
+              <div class="pref-desc">hispeed ~40%, быстрый сон Adreno GPU (64 мс) и лимит фона на малых ядрах (uclamp)</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BATTERY_CPU_ECO" onchange="onEcoCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Снизить системный расход и логи ядра</div>
+              <div class="pref-desc">Убирает избыточную статистику ядра (schedstats, stat_interval=15) и фоновые отчёты</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="BATTERY_SYS_SAVERS" /><span class="miuix-track"></span></label>
+          </div>
         </div>
       </div>
     </div>
@@ -3601,7 +3777,61 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
     return m;
   }
 
+  function toggleTweakAcc(id, forceOpen) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isCollapsed = typeof forceOpen === "boolean" ? !forceOpen : !el.classList.contains("collapsed");
+    el.classList.toggle("collapsed", isCollapsed);
+    if (typeof forceOpen !== "boolean") {
+      localStorage.setItem("pocox6_acc_" + id, isCollapsed ? "0" : "1");
+    }
+  }
+
+  function restoreTweakAccordions() {
+    const defaults = {
+      acc_status: true,
+      acc_smooth: false,
+      acc_hz: false,
+      acc_blur: false,
+      acc_cpu: false,
+      acc_bat: false
+    };
+    Object.keys(defaults).forEach(id => {
+      const saved = localStorage.getItem("pocox6_acc_" + id);
+      const open = saved === null ? defaults[id] : saved === "1";
+      toggleTweakAcc(id, open);
+    });
+  }
+
+  function countOn(ids) {
+    let c = 0;
+    ids.forEach(id => { if (getCheck(id) === "1") c++; });
+    return c + "/" + ids.length + " вкл";
+  }
+
+  function updateSectionCounters() {
+    const mSmooth = document.getElementById("meta_acc_smooth");
+    if (mSmooth) mSmooth.textContent = countOn(["SMOOTH_SCROLL_RENDER", "UI_THREAD_BOOST", "FAST_CPU_RESPONSE", "GPU_BOOST_FLOOR"]);
+    const mHz = document.getElementById("meta_acc_hz");
+    if (mHz) mHz.textContent = countOn(["ENABLE_120HZ_TWEAK", "FORCE_MIN_120HZ", "BYPASS_POWERKEEPER_60HZ"]);
+    const mBlur = document.getElementById("meta_acc_blur");
+    if (mBlur) {
+      const bLbl = state.BLUR_MODE === "off" ? "Откл." : state.BLUR_MODE === "stock" ? "Сток" : "Лёгкий";
+      mBlur.textContent = bLbl + " · " + countOn(["BLUR_SF_EXPENSIVE", "BLUR_NO_APPLAUNCH", "BLUR_NO_NOISE_TEX"]);
+    }
+    const mCpu = document.getElementById("meta_acc_cpu");
+    if (mCpu) mCpu.textContent = countOn(["TUNE_VM_AND_IO", "AUTO_ART_COMPILE", "AUTO_FSTRIM", "DEBLOAT_TELEMETRY"]);
+    const mBat = document.getElementById("meta_acc_bat");
+    if (mBat) mBat.textContent = countOn(["BATTERY_DOZE_TUNE", "BATTERY_RADIO_SCAN", "BATTERY_CPU_ECO", "BATTERY_SYS_SAVERS"]);
+    const mSt = document.getElementById("meta_acc_status");
+    const stTemp = document.getElementById("stTemp");
+    if (mSt && stTemp && stTemp.textContent && stTemp.textContent !== "—") {
+      mSt.textContent = stTemp.textContent;
+    }
+  }
+
   function updateDirtyFab() {
+    updateSectionCounters();
     const fab = document.getElementById("fabApply");
     const lbl = document.getElementById("fabApplyLabel");
     if (!fab) return;
@@ -4287,6 +4517,7 @@ echo "Готово! Скомпилировано: $ok, пропущено (ов�
     }
   });
 
+  restoreTweakAccordions();
   applyTheme();
   loadXposedPrefs();
   loadOtaNotifyPrefs();
