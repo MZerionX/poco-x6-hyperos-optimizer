@@ -46,6 +46,11 @@ done
 [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
 [ -w /dev/cpuctl/foreground/cpu.uclamp.min ] && printf '0' > /dev/cpuctl/foreground/cpu.uclamp.min 2>/dev/null
 [ -w /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 2>/dev/null
+if [ -f "$STATE_DIR/backup_top_uclamp.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_top_uclamp.txt"
+fi
 [ -w /dev/stune/top-app/schedtune.boost ] && printf '0' > /dev/stune/top-app/schedtune.boost 2>/dev/null
 
 # Восстановление исходных системных настроек

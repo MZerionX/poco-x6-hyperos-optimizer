@@ -26,6 +26,7 @@ fi
 
 if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
   # Плавный скроллинг, ADPF и правильный frame-pacing в SurfaceFlinger (без рассинхрона игр)
+  $RP debug.sf.latch_unsignaled 1 2>/dev/null
   $RP debug.sf.auto_latch_unsignaled 1 2>/dev/null
   $RP debug.sf.enable_adpf_cpu_hint true 2>/dev/null
   $RP debug.sf.frame_rate_multiple_threshold 120 2>/dev/null
@@ -34,15 +35,17 @@ if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
   $RP debug.renderengine.backend threaded 2>/dev/null
   $RP debug.hwui.use_hint_manager true 2>/dev/null
   $RP persist.sys.ui.hw 1 2>/dev/null
-  $RP persist.sys.scrollingcache 3 2>/dev/null
+  $RP persist.sys.scrollingcache 0 2>/dev/null
   $RP persist.sys.perf.topAppRenderThreadBoost.enable true 2>/dev/null
   $RP persist.sys.turbosched.enable true 2>/dev/null
+  $RP persist.sys.miui.animator_sched.bigcores true 2>/dev/null
+  $RP persist.sys.foreground_app_cold_start_boost true 2>/dev/null
+  $RP ro.vendor.qti.sys.fw.bg_apps_limit 60 2>/dev/null
 
-  # Отклик тача 240 Гц без искусственной задержки буферизации указателя
+  # Отклик тача 240 Гц и лёгкий длинный свайп без торможения низких скоростей
   $RP windowsmgr.max_events_per_sec 240 2>/dev/null
   $RP ro.min_pointer_dur 1 2>/dev/null
-  $RP ro.min.fling_velocity 8000 2>/dev/null
-  $RP ro.max.fling_velocity 16000 2>/dev/null
+  $RP ro.max.fling_velocity 24000 2>/dev/null
   $RP persist.sys.enable_low_latency_touch 1 2>/dev/null
   $RP persist.vendor.qti.inputopts.enable true 2>/dev/null
   $RP persist.vendor.qti.inputopts.movetouchslop 0.6 2>/dev/null
@@ -58,7 +61,7 @@ case "$HWUI_RENDERER" in
 esac
 
 if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
-  $RP persist.sys.miui_animator_sched.sched_threads 3 2>/dev/null
+  $RP persist.sys.miui_animator_sched.sched_threads 4 2>/dev/null
 fi
 
 if [ -z "$BLUR_MODE" ]; then

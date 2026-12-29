@@ -80,20 +80,34 @@ fi
 
 # AOT-компиляция SystemUI, POCO Launcher и компонентов интерфейса (только если ещё не в speed)
 if [ "$AUTO_ART_COMPILE" = "1" ]; then
-  for pkg in com.android.systemui com.mi.android.globallauncher com.miui.systemui.plugin com.miui.miwallpaper; do
-    if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
-      status=$(dumpsys package "$pkg" 2>/dev/null | grep -m 1 "status=")
-      case "$status" in
-        *status=speed*)
-          log_msg "$pkg уже скомпилирован (speed)"
-          ;;
-        *)
-          cmd package compile -m speed -f "$pkg" >/dev/null 2>&1
-          log_msg "Выполнена ART-компиляция speed для $pkg"
-          ;;
-      esac
-    fi
-  done
+  (
+    for pkg in com.android.systemui com.mi.android.globallauncher com.miui.home com.miui.systemui.plugin com.miui.miwallpaper; do
+      if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
+        status=$(dumpsys package "$pkg" 2>/dev/null | grep -m 1 "status=")
+        case "$status" in
+          *status=speed*)
+            log_msg "$pkg уже скомпилирован (speed)"
+            ;;
+          *)
+            cmd package compile -m speed -f "$pkg" >/dev/null 2>&1
+            log_msg "Выполнена ART-компиляция speed для $pkg"
+            ;;
+        esac
+      fi
+    done
+    for pkg in com.android.settings com.miui.securitycenter com.xiaomi.misettings com.android.camera; do
+      if pm list packages 2>/dev/null | grep -qx "package:$pkg"; then
+        status=$(dumpsys package "$pkg" 2>/dev/null | grep -m 1 "status=")
+        case "$status" in
+          *status=speed*) ;;
+          *)
+            cmd package compile -m speed-profile "$pkg" >/dev/null 2>&1
+            log_msg "Выполнена ART-компиляция speed-profile для $pkg"
+            ;;
+        esac
+      fi
+    done
+  ) &
 fi
 
 # Автоматический fstrim раз в 3 дня (259200 секунд)

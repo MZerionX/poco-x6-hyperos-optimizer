@@ -1207,7 +1207,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Ультра-отклик тача и запуска</div>
-              <div class="pref-desc">Input Boost 100 мс, тач 240 Гц, быстрый long-press (260 мс), WALT и SystemUI</div>
+              <div class="pref-desc">Input Boost 150 мс, WALT 55/35 на ядра A78, long-press 240 мс и приоритет SF/SystemUI</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="INSTANT_TOUCH_INPUT" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
@@ -1215,7 +1215,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Приоритет отрисовки и отклик тача</div>
-              <div class="pref-desc">uclamp.min=20, foreground=8, latency_sensitive и ускоренный сенсор</div>
+              <div class="pref-desc">uclamp.min=35, foreground=15, uclamp.max=max, latency_sensitive и сенсор</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
           </div>
@@ -1223,7 +1223,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
-              <div class="pref-desc">hispeed_freq ~75% + up_rate_limit_us=0 для резкого старта при касании</div>
+              <div class="pref-desc">hispeed ~85%, порог 50%, удержание 40 мс + Predictive Load (pl=1)</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
@@ -1231,9 +1231,17 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Минимальный порог GPU Adreno</div>
-              <div class="pref-desc">Не сбрасывает GPU в глубокий сон при скролле + adrenoboost</div>
+              <div class="pref-desc">Порог ~35% + adrenoboost=2 + idle_timer=160 мс (без просадок при 120 Гц)</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="GPU_BOOST_FLOOR" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">Ослабить ранний троттлинг HyperOS</div>
+              <div class="pref-desc">Профиль sconfig=10 — убирает зажим Cortex-A78 на 35 °C (защита ядра активна)</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="THERMAL_RELAX" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
 
           <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
@@ -1395,7 +1403,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Тюнинг ZRAM, MGLRU и UFS 2.2</div>
-              <div class="pref-desc">swappiness=60, page-cluster=0, dirty_ratio, read_ahead=128 КБ</div>
+              <div class="pref-desc">swappiness=30, compaction=0, page-cluster=0, read_ahead=256 КБ</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="TUNE_VM_AND_IO" /><span class="miuix-track"></span></label>
           </div>
@@ -2291,9 +2299,9 @@
   const state = {
     hasRoot: false,
     hasModule: false,
-    UI_RENDER_LEVEL: "light",
-    ANIMATION_SCALE: "0.75",
-    HOME_ANIM_RATE: "1",
+    UI_RENDER_LEVEL: "balanced",
+    ANIMATION_SCALE: "0.5",
+    HOME_ANIM_RATE: "2",
     RECENTS_STYLE: "keep",
     FOLME_SPEED: "2.0",
     FOLDER_SPEED: "same",
@@ -2618,6 +2626,7 @@
       setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
+      setCheck("THERMAL_RELAX", false);
       showToast("Выбран экономный профиль CPU/GPU");
     }
   }
@@ -2640,6 +2649,7 @@
       setCheck("INSTANT_TOUCH_INPUT", true);
       setCheck("FAST_CPU_RESPONSE", true);
       setCheck("GPU_BOOST_FLOOR", true);
+      setCheck("THERMAL_RELAX", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "2";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
@@ -2671,10 +2681,11 @@
       setCheck("INSTANT_TOUCH_INPUT", true);
       setCheck("FAST_CPU_RESPONSE", true);
       setCheck("GPU_BOOST_FLOOR", true);
+      setCheck("THERMAL_RELAX", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
-      state.HOME_ANIM_RATE = "0";
+      state.HOME_ANIM_RATE = "2";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
-      state.ANIMATION_SCALE = "0.85";
+      state.ANIMATION_SCALE = "0.5";
       state.BLUR_MODE = "lite";
       setCheck("BLUR_SF_EXPENSIVE", true);
       setCheck("BLUR_NO_APPLAUNCH", true);
@@ -2703,6 +2714,7 @@
       setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
+      setCheck("THERMAL_RELAX", false);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "1";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
@@ -2735,6 +2747,7 @@
       setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
+      setCheck("THERMAL_RELAX", false);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "keep";
       setCheck("OPTIMIZE_POCO_LAUNCHER", false);
@@ -3642,11 +3655,12 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("INSTANT_TOUCH_INPUT", (map["INSTANT_TOUCH_INPUT"] ?? "1") === "1");
     setCheck("FAST_CPU_RESPONSE", (map["FAST_CPU_RESPONSE"] ?? "1") === "1");
     setCheck("GPU_BOOST_FLOOR", (map["GPU_BOOST_FLOOR"] ?? "1") === "1");
+    setCheck("THERMAL_RELAX", (map["THERMAL_RELAX"] ?? "1") === "1");
     setCheck("BYPASS_POWERKEEPER_60HZ", map["BYPASS_POWERKEEPER_60HZ"] === "1");
-    state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "1";
+    state.HOME_ANIM_RATE = map["HOME_ANIM_RATE"] || "2";
     setCheck("OPTIMIZE_POCO_LAUNCHER", (map["OPTIMIZE_POCO_LAUNCHER"] ?? "1") === "1");
     state.RECENTS_STYLE = (map["RECENTS_STYLE"] === "0" || map["RECENTS_STYLE"] === "1") ? map["RECENTS_STYLE"] : "keep";
-    state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.75";
+    state.ANIMATION_SCALE = map["ANIMATION_SCALE"] || "0.5";
     state.BLUR_MODE = map["BLUR_MODE"] || (map["DISABLE_WINDOW_BLURS"] === "1" || map["__BLUR"] === "1" ? "off" : "lite");
     const blurOptDefault = state.BLUR_MODE === "stock" ? "0" : "1";
     setCheck("BLUR_SF_EXPENSIVE", (map["BLUR_SF_EXPENSIVE"] ?? blurOptDefault) === "1");
@@ -3825,7 +3839,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
 
   function updateSectionCounters() {
     const mSmooth = document.getElementById("meta_acc_smooth");
-    if (mSmooth) mSmooth.textContent = countOn(["SMOOTH_SCROLL_RENDER", "INSTANT_TOUCH_INPUT", "UI_THREAD_BOOST", "FAST_CPU_RESPONSE", "GPU_BOOST_FLOOR"]);
+    if (mSmooth) mSmooth.textContent = countOn(["SMOOTH_SCROLL_RENDER", "INSTANT_TOUCH_INPUT", "UI_THREAD_BOOST", "FAST_CPU_RESPONSE", "GPU_BOOST_FLOOR", "THERMAL_RELAX"]);
     const mHz = document.getElementById("meta_acc_hz");
     if (mHz) mHz.textContent = countOn(["ENABLE_120HZ_TWEAK", "FORCE_MIN_120HZ", "BYPASS_POWERKEEPER_60HZ"]);
     const mBlur = document.getElementById("meta_acc_blur");
@@ -3879,6 +3893,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "INSTANT_TOUCH_INPUT=" + getCheck("INSTANT_TOUCH_INPUT"),
       "FAST_CPU_RESPONSE=" + getCheck("FAST_CPU_RESPONSE"),
       "GPU_BOOST_FLOOR=" + getCheck("GPU_BOOST_FLOOR"),
+      "THERMAL_RELAX=" + getCheck("THERMAL_RELAX"),
       "BYPASS_POWERKEEPER_60HZ=" + getCheck("BYPASS_POWERKEEPER_60HZ"),
       "HOME_ANIM_RATE=" + state.HOME_ANIM_RATE,
       "OPTIMIZE_POCO_LAUNCHER=" + getCheck("OPTIMIZE_POCO_LAUNCHER"),
@@ -3946,7 +3961,11 @@ if [ "${getCheck("GAME_MODE")}" = "1" ]; then
 else
   settings delete system speed_mode
   settings delete system POWER_PERFORMANCE_MODE_OPEN
-  [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+  if [ "${getCheck("THERMAL_RELAX")}" = "1" ] && [ "${getCheck("BATTERY_CPU_ECO")}" != "1" ]; then
+    [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '10' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+  else
+    [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+  fi
 fi
 if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
   settings put global window_animation_scale ${state.ANIMATION_SCALE}
