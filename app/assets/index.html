@@ -3957,14 +3957,28 @@ cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1 || true
 if [ "${getCheck("GAME_MODE")}" = "1" ]; then
   settings put system speed_mode 1
   settings put system POWER_PERFORMANCE_MODE_OPEN 1
-  [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '20' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+  if [ -e /sys/class/thermal/thermal_message/sconfig ]; then
+    chown root:root /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    chmod 0644 /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    printf '20' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    chmod 0444 /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+  fi
 else
   settings delete system speed_mode
   settings delete system POWER_PERFORMANCE_MODE_OPEN
   if [ "${getCheck("THERMAL_RELAX")}" = "1" ] && [ "${getCheck("BATTERY_CPU_ECO")}" != "1" ]; then
-    [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '10' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    if [ -e /sys/class/thermal/thermal_message/sconfig ]; then
+      chown root:root /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+      chmod 0644 /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+      printf '10' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+      chmod 0444 /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    fi
   else
-    [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    if [ -e /sys/class/thermal/thermal_message/sconfig ]; then
+      chmod 0664 /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+      chown system:system /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+      printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
+    fi
   fi
 fi
 if [ "${state.ANIMATION_SCALE}" != "keep" ]; then

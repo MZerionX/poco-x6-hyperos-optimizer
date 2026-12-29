@@ -318,17 +318,17 @@ else
   log_msg "Параметры ультра-отклика тача возвращены к стоку"
 fi
 
-# 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits + hispeed_freq + pl)
+# 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits + hispeed_freq + pl + rtg_boost_freq)
 rate_backup="$STATE_DIR/backup_cpu_rates.txt"
 for pol in /sys/devices/system/cpu/cpufreq/policy*; do
   [ -d "$pol" ] || continue
   for sub in walt schedutil; do
     [ -d "$pol/$sub" ] || continue
-    for node in up_rate_limit_us down_rate_limit_us hispeed_freq hispeed_load pl; do
+    for node in up_rate_limit_us down_rate_limit_us hispeed_freq hispeed_load pl rtg_boost_freq; do
       f="$pol/$sub/$node"
       [ -r "$f" ] || continue
       if ! grep -q "^${f}=" "$rate_backup" 2>/dev/null; then
-        orig=$(cat "$f" 2>/dev/null)
+        orig=$(tr '\n\t' '  ' < "$f" 2>/dev/null | sed 's/  */ /g; s/^ //; s/ $//')
         [ -n "$orig" ] && printf '%s=%s\n' "$f" "$orig" >> "$rate_backup"
       fi
     done
@@ -355,6 +355,7 @@ if [ "$GAME_MODE" = "1" ]; then
       write_val "$pol/$sub/up_rate_limit_us" 0
       write_val "$pol/$sub/down_rate_limit_us" "$down_us"
       [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
+      [ -n "$target_hs" ] && write_val "$pol/$sub/rtg_boost_freq" "$target_hs"
       write_val "$pol/$sub/hispeed_load" "$hs_load"
       write_val "$pol/$sub/pl" 1
     done
@@ -407,6 +408,7 @@ elif [ "$FAST_CPU_RESPONSE" = "1" ]; then
       write_val "$pol/$sub/up_rate_limit_us" 0
       write_val "$pol/$sub/down_rate_limit_us" "$down_us"
       [ -n "$target_hs" ] && write_val "$pol/$sub/hispeed_freq" "$target_hs"
+      [ -n "$target_hs" ] && write_val "$pol/$sub/rtg_boost_freq" "$target_hs"
       write_val "$pol/$sub/hispeed_load" "$hs_load"
       write_val "$pol/$sub/pl" 1
     done
@@ -794,7 +796,12 @@ cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
 if [ "$GAME_MODE" = "1" ]; then
   settings put system speed_mode 1 2>/dev/null
   settings put system POWER_PERFORMANCE_MODE_OPEN 1 2>/dev/null
-  write_val "$sconfig_node" 20
+  if [ -e "$sconfig_node" ]; then
+    chown root:root "$sconfig_node" 2>/dev/null
+    chmod 0644 "$sconfig_node" 2>/dev/null
+    write_val "$sconfig_node" 20
+    chmod 0444 "$sconfig_node" 2>/dev/null
+  fi
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
     [ -r "$pol/cpuinfo_max_freq" ] && [ -w "$pol/scaling_max_freq" ] || continue
     cmax=$(cat "$pol/cpuinfo_max_freq" 2>/dev/null)
@@ -814,12 +821,17 @@ if [ "$GAME_MODE" = "1" ]; then
       fi
     done < "$game_pkgs_file"
   fi
-  log_msg "Игровой режим активирован (speed_mode=1, POWER_PERFORMANCE_MODE_OPEN=1, sconfig=20, GameManager)"
+  log_msg "Игровой режим активирован (speed_mode=1, POWER_PERFORMANCE_MODE_OPEN=1, sconfig=20 [lock], GameManager)"
 else
   restore_one_setting system speed_mode
   restore_one_setting system POWER_PERFORMANCE_MODE_OPEN
   if [ "$THERMAL_RELAX" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
-    write_val "$sconfig_node" 10
+    if [ -e "$sconfig_node" ]; then
+      chown root:root "$sconfig_node" 2>/dev/null
+      chmod 0644 "$sconfig_node" 2>/dev/null
+      write_val "$sconfig_node" 10
+      chmod 0444 "$sconfig_node" 2>/dev/null
+    fi
     for pol in /sys/devices/system/cpu/cpufreq/policy*; do
       [ -r "$pol/cpuinfo_max_freq" ] && [ -w "$pol/scaling_max_freq" ] || continue
       cmax=$(cat "$pol/cpuinfo_max_freq" 2>/dev/null)
@@ -828,9 +840,13 @@ else
         write_val "$pol/scaling_max_freq" "$cmax"
       fi
     done
-    log_msg "Ослаблен ранний троттлинг HyperOS (sconfig=10)"
+    log_msg "Ослаблен ранний троттлинг HyperOS (sconfig=10, защищён от сброса PowerKeeper)"
   else
-    [ -w "$sconfig_node" ] && printf '0' > "$sconfig_node" 2>/dev/null
+    if [ -e "$sconfig_node" ]; then
+      chmod 0664 "$sconfig_node" 2>/dev/null
+      chown system:system "$sconfig_node" 2>/dev/null
+      printf '0' > "$sconfig_node" 2>/dev/null
+    fi
   fi
   if [ -f "$game_pkgs_file" ]; then
     while IFS= read -r gpkg; do

@@ -86,7 +86,11 @@ if [ -f "$STATE_DIR/backup_sysctl.txt" ]; then
   done < "$STATE_DIR/backup_sysctl.txt"
 fi
 cmd power set-fixed-performance-mode-enabled false >/dev/null 2>&1
-[ -w /sys/class/thermal/thermal_message/sconfig ] && printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
+if [ -e /sys/class/thermal/thermal_message/sconfig ]; then
+  chmod 0664 /sys/class/thermal/thermal_message/sconfig 2>/dev/null
+  chown system:system /sys/class/thermal/thermal_message/sconfig 2>/dev/null
+  printf '0' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null
+fi
 if [ -f "$STATE_DIR/game_pkgs.txt" ]; then
   while IFS= read -r gpkg; do
     [ -z "$gpkg" ] && continue
