@@ -311,7 +311,7 @@ fi
 
 # 1d. Опциональный обход ограничения 60 Гц от PowerKeeper (без удаления пакета)
 backup_setting system thermal_limit_refresh_rate
-if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ]; then
   settings put system thermal_limit_refresh_rate 120 >/dev/null 2>&1
   pm disable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS ignore >/dev/null 2>&1
@@ -320,7 +320,11 @@ if [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
 else
   pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
   cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
-  restore_one_setting system thermal_limit_refresh_rate
+  if [ "$GAME_MODE" = "1" ]; then
+    settings put system thermal_limit_refresh_rate 120 >/dev/null 2>&1
+  else
+    restore_one_setting system thermal_limit_refresh_rate
+  fi
 fi
 
 # 2. Режим размытия (Blur) и тонкие настройки эффектов
@@ -462,7 +466,7 @@ if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ 
   settings put secure miui_refresh_rate 120 >/dev/null 2>&1
   settings put secure user_refresh_rate 120 >/dev/null 2>&1
   log_msg "Включены стабильные 120 Гц (system + secure, is_smart_fps=0)"
-  if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  if [ "$FORCE_MIN_120HZ" = "1" ]; then
     settings put system min_refresh_rate 120 >/dev/null 2>&1
     log_msg "Установлена минимальная частота 120 Гц"
   else

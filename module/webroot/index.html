@@ -1283,7 +1283,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Обход лимита 60 Гц (PowerKeeper) <span class="badge opt">По желанию</span></div>
-              <div class="pref-desc">Отключает PowerStateMachineService без удаления пакета; убирает сброс до 60 Гц в Telegram/играх</div>
+              <div class="pref-desc">Отключает PowerStateMachineService (на HyperOS 3 может вызывать лаги в играх и сбой Game Turbo)</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="BYPASS_POWERKEEPER_60HZ" /><span class="miuix-track"></span></label>
           </div>
@@ -2630,7 +2630,7 @@
       setCheck("UI_THREAD_BOOST", true);
       setCheck("FAST_CPU_RESPONSE", true);
       setCheck("GPU_BOOST_FLOOR", true);
-      setCheck("BYPASS_POWERKEEPER_60HZ", true);
+      setCheck("BYPASS_POWERKEEPER_60HZ", false);
       state.HOME_ANIM_RATE = "2";
       setCheck("OPTIMIZE_POCO_LAUNCHER", true);
       state.ANIMATION_SCALE = "0.35";
@@ -2638,7 +2638,7 @@
       setCheck("BLUR_SF_EXPENSIVE", true);
       setCheck("BLUR_NO_APPLAUNCH", true);
       setCheck("BLUR_NO_NOISE_TEX", true);
-      state.UI_RENDER_LEVEL = "light";
+      state.UI_RENDER_LEVEL = "balanced";
       setCheck("ENABLE_120HZ_TWEAK", true);
       setCheck("FORCE_MIN_120HZ", false);
       state.PHANTOM_PROCESS_LIMIT = "128";
@@ -3165,7 +3165,7 @@ settings put system POWER_PERFORMANCE_MODE_OPEN 1 2>/dev/null
 settings put system is_smart_fps 0 2>/dev/null
 settings put system peak_refresh_rate 120 2>/dev/null
 settings put system user_refresh_rate 120 2>/dev/null
-settings put system min_refresh_rate 120 2>/dev/null
+settings put system min_refresh_rate 0 2>/dev/null
 [ -w /sys/class/thermal/thermal_message/sconfig ] && printf '20' > /sys/class/thermal/thermal_message/sconfig 2>/dev/null || true
 [ -w /sys/class/kgsl/kgsl-3d0/idle_timer ] && printf '1000' > /sys/class/kgsl/kgsl-3d0/idle_timer 2>/dev/null || true
 [ -w /sys/class/kgsl/kgsl-3d0/bus_split ] && printf '0' > /sys/class/kgsl/kgsl-3d0/bus_split 2>/dev/null || true
@@ -3918,7 +3918,7 @@ if [ "${getCheck("ENABLE_120HZ_TWEAK")}" = "1" ] || [ "${getCheck("BYPASS_POWERK
   settings put system miui_refresh_rate 120
   settings put secure miui_refresh_rate 120
   settings put secure user_refresh_rate 120
-  ([ "${getCheck("FORCE_MIN_120HZ")}" = "1" ] || [ "${getCheck("BYPASS_POWERKEEPER_60HZ")}" = "1" ] || [ "${getCheck("GAME_MODE")}" = "1" ]) && settings put system min_refresh_rate 120 || settings put system min_refresh_rate 0
+  ([ "${getCheck("FORCE_MIN_120HZ")}" = "1" ]) && settings put system min_refresh_rate 120 || settings put system min_refresh_rate 0
 else
   settings delete system is_smart_fps
   settings put system min_refresh_rate 0

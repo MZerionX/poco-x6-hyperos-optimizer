@@ -67,7 +67,7 @@ if [ "$ENABLE_120HZ_TWEAK" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ 
         settings put system miui_refresh_rate 120 >/dev/null 2>&1
         settings put secure miui_refresh_rate 120 >/dev/null 2>&1
         settings put secure user_refresh_rate 120 >/dev/null 2>&1
-        if [ "$FORCE_MIN_120HZ" = "1" ] || [ "$BYPASS_POWERKEEPER_60HZ" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+        if [ "$FORCE_MIN_120HZ" = "1" ]; then
           settings put system min_refresh_rate 120 >/dev/null 2>&1
         else
           settings put system min_refresh_rate 0 >/dev/null 2>&1
