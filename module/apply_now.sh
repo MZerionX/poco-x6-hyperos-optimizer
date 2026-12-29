@@ -148,7 +148,7 @@ elif [ "$UI_THREAD_BOOST" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
   write_val /dev/cpuctl/top-app/cpu.uclamp.min 35
   write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
   write_val /dev/cpuctl/foreground/cpu.uclamp.max max
-  write_val /dev/cpuctl/foreground/cpu.uclamp.min 15
+  write_val /dev/cpuctl/foreground/cpu.uclamp.min 25
   write_val /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
   write_val /dev/stune/top-app/schedtune.boost 15
   write_val /dev/stune/top-app/schedtune.prefer_idle 1
@@ -157,7 +157,7 @@ elif [ "$UI_THREAD_BOOST" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
             /sys/devices/platform/goodix_ts.0/switch_report_rate; do
     write_val "$tp" 1
   done
-  log_msg "Приоритет отрисовки top-app/foreground (uclamp=35/15) и отклик тача включены"
+  log_msg "Приоритет отрисовки top-app/foreground (uclamp=35/25) и отклик тача включены"
 else
   write_val /dev/cpuctl/top-app/cpu.uclamp.min 0
   write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 0
@@ -199,7 +199,9 @@ walt_mig_backup="$STATE_DIR/backup_walt_mig.txt"
 for wmf in /proc/sys/walt/sched_upmigrate \
            /proc/sys/walt/sched_downmigrate \
            /proc/sys/walt/sched_busy_hyst_ns \
-           /proc/sys/walt/sched_conservative_pl; do
+           /proc/sys/walt/sched_conservative_pl \
+           /proc/sys/walt/sched_low_latency \
+           /proc/sys/walt/sched_asymcap_boost; do
   [ -r "$wmf" ] || continue
   if ! grep -q "^${wmf}=" "$walt_mig_backup" 2>/dev/null; then
     orig=$(tr '\n\t' '  ' < "$wmf" 2>/dev/null | sed 's/  */ /g; s/^ //; s/ $//')
@@ -294,11 +296,14 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
   fi
   write_val /proc/sys/walt/sched_busy_hyst_ns 15000000
   write_val /proc/sys/walt/sched_conservative_pl 0
+  write_val /proc/sys/walt/sched_low_latency 1
+  write_val /proc/sys/walt/sched_asymcap_boost 1
 
-  for spid in $(pidof com.android.systemui 2>/dev/null) $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
-    renice -n -5 -p "$spid" >/dev/null 2>&1
+  for spid in $(pidof com.android.systemui 2>/dev/null) $(pidof com.miui.systemui.plugin 2>/dev/null) $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
+    renice -n -10 -p "$spid" >/dev/null 2>&1
+    ionice -c 2 -n 0 -p "$spid" >/dev/null 2>&1
   done
-  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/75 + SystemUI)"
+  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/75 + low_latency + SystemUI -10)"
 else
   restore_one_setting secure long_press_timeout
   restore_one_setting secure multi_press_timeout
@@ -712,14 +717,19 @@ fi
 
 # 8. Тюнинг ZRAM/VM/MGLRU и очереди UFS 2.2
 if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
+  mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8000)
   if [ "$GAME_MODE" = "1" ]; then
-    write_val /proc/sys/vm/swappiness 20
+    swapp_val=15
+  elif [ "$mem_mb" -ge 10000 ] 2>/dev/null; then
+    swapp_val=15
   else
-    write_val /proc/sys/vm/swappiness 30
+    swapp_val=30
   fi
+  write_val /proc/sys/vm/swappiness "$swapp_val"
   write_val /proc/sys/vm/page-cluster 0
-  write_val /proc/sys/vm/vfs_cache_pressure 40
+  write_val /proc/sys/vm/vfs_cache_pressure 30
   write_val /proc/sys/vm/watermark_boost_factor 0
+  write_val /proc/sys/vm/watermark_scale_factor 15
   write_val /proc/sys/vm/compaction_proactiveness 0
   write_val /proc/sys/vm/dirty_background_ratio 5
   write_val /proc/sys/vm/dirty_ratio 15
@@ -735,7 +745,7 @@ if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
       write_val "$q/rq_affinity" 2
     fi
   done
-  log_msg "Тюнинг VM (swappiness=30, compaction=0), MGLRU и UFS I/O (256KB) применён"
+  log_msg "Тюнинг VM (swappiness=${swapp_val}, compaction=0), MGLRU и UFS I/O (256KB) применён"
 fi
 
 # 9. Безопасная очистка базовой телеметрии и системной рекламы (не трогает com.miui.daemon и com.xiaomi.joyose автоматически)
