@@ -164,6 +164,11 @@ else
   write_val /dev/cpuctl/foreground/cpu.uclamp.min 0
   write_val /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 0
   write_val /dev/stune/top-app/schedtune.boost 0
+  if [ -f "$top_uclamp_backup" ]; then
+    while IFS='=' read -r uf orig; do
+      [ -w "$uf" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$uf" 2>/dev/null
+    done < "$top_uclamp_backup"
+  fi
   for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
             /sys/class/touch/touch_dev/bump_sample_rate \
             /sys/devices/platform/goodix_ts.0/switch_report_rate; do
@@ -172,7 +177,7 @@ else
   log_msg "Приоритет отрисовки top-app в стоке"
 fi
 
-# 1a. Ультра-отклик тача и запуска (Input Boost WALT+legacy, быстрый long-press, миграция на A78 и SurfaceFlinger)
+# 1a. Ультра-отклик тача и запуска (Input Boost WALT+legacy, быстрый long-press, миграция на A78 и SystemUI)
 input_boost_backup="$STATE_DIR/backup_input_boost.txt"
 for ibf in /sys/devices/system/cpu/cpu_boost/input_boost_ms \
            /sys/devices/system/cpu/cpu_boost/input_boost_freq \
@@ -185,7 +190,7 @@ for ibf in /sys/devices/system/cpu/cpu_boost/input_boost_ms \
            /proc/sys/walt/sched_boost_on_input; do
   [ -r "$ibf" ] || continue
   if ! grep -q "^${ibf}=" "$input_boost_backup" 2>/dev/null; then
-    orig=$(cat "$ibf" 2>/dev/null)
+    orig=$(tr '\n\t' '  ' < "$ibf" 2>/dev/null | sed 's/  */ /g; s/^ //; s/ $//')
     [ -n "$orig" ] && printf '%s=%s\n' "$ibf" "$orig" >> "$input_boost_backup"
   fi
 done
@@ -193,13 +198,11 @@ done
 walt_mig_backup="$STATE_DIR/backup_walt_mig.txt"
 for wmf in /proc/sys/walt/sched_upmigrate \
            /proc/sys/walt/sched_downmigrate \
-           /proc/sys/walt/sched_group_upmigrate \
-           /proc/sys/walt/sched_group_downmigrate \
            /proc/sys/walt/sched_busy_hyst_ns \
            /proc/sys/walt/sched_conservative_pl; do
   [ -r "$wmf" ] || continue
   if ! grep -q "^${wmf}=" "$walt_mig_backup" 2>/dev/null; then
-    orig=$(cat "$wmf" 2>/dev/null)
+    orig=$(tr '\n\t' '  ' < "$wmf" 2>/dev/null | sed 's/  */ /g; s/^ //; s/ $//')
     [ -n "$orig" ] && printf '%s=%s\n' "$wmf" "$orig" >> "$walt_mig_backup"
   fi
 done
@@ -265,18 +268,13 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
       write_val /proc/sys/walt/sched_downmigrate "35"
     fi
   fi
-  write_val /proc/sys/walt/sched_group_upmigrate 65
-  write_val /proc/sys/walt/sched_group_downmigrate 45
   write_val /proc/sys/walt/sched_busy_hyst_ns 15000000
   write_val /proc/sys/walt/sched_conservative_pl 0
 
-  for sfpid in $(pidof surfaceflinger 2>/dev/null); do
-    renice -n -8 -p "$sfpid" >/dev/null 2>&1
-  done
   for spid in $(pidof com.android.systemui 2>/dev/null) $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
     renice -n -5 -p "$spid" >/dev/null 2>&1
   done
-  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/35 + SF/SystemUI)"
+  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/35 + SystemUI)"
 else
   restore_one_setting secure long_press_timeout
   restore_one_setting secure multi_press_timeout
@@ -524,13 +522,20 @@ esac
 if [ -n "$RP_BIN" ]; then
   if [ "$BLUR_SF_EXPENSIVE" = "1" ]; then
     $RP_BIN -n ro.sf.blurs_are_expensive 1 2>/dev/null || true
+  else
+    $RP_BIN -n ro.sf.blurs_are_expensive 0 2>/dev/null || true
   fi
   if [ "$BLUR_NO_APPLAUNCH" = "1" ]; then
     $RP_BIN -n ro.launcher.blur.appLaunch 0 2>/dev/null || true
+  else
+    $RP_BIN --delete ro.launcher.blur.appLaunch 2>/dev/null || true
   fi
   if [ "$BLUR_NO_NOISE_TEX" = "1" ]; then
     $RP_BIN -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
     $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+  else
+    $RP_BIN -n persist.sys.add_blurnoise_supported true 2>/dev/null || true
+    $RP_BIN --delete persist.sys.advanced_visual_release 2>/dev/null || true
   fi
   if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
     $RP_BIN -n persist.sys.scrollingcache 0 2>/dev/null || true
@@ -539,9 +544,18 @@ if [ -n "$RP_BIN" ]; then
     $RP_BIN -n persist.sys.miui.animator_sched.bigcores true 2>/dev/null || true
     $RP_BIN -n persist.sys.foreground_app_cold_start_boost true 2>/dev/null || true
     $RP_BIN -n persist.sys.enable_low_latency_touch 1 2>/dev/null || true
+  else
+    $RP_BIN --delete persist.sys.scrollingcache 2>/dev/null || true
+    $RP_BIN --delete persist.sys.perf.topAppRenderThreadBoost.enable 2>/dev/null || true
+    $RP_BIN --delete persist.sys.turbosched.enable 2>/dev/null || true
+    $RP_BIN --delete persist.sys.miui.animator_sched.bigcores 2>/dev/null || true
+    $RP_BIN --delete persist.sys.foreground_app_cold_start_boost 2>/dev/null || true
+    $RP_BIN --delete persist.sys.enable_low_latency_touch 2>/dev/null || true
   fi
   if [ "$OPTIMIZE_POCO_LAUNCHER" = "1" ]; then
     $RP_BIN -n persist.sys.miui_animator_sched.sched_threads 4 2>/dev/null || true
+  else
+    $RP_BIN --delete persist.sys.miui_animator_sched.sched_threads 2>/dev/null || true
   fi
 fi
 
