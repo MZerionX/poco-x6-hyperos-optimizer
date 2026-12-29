@@ -229,7 +229,7 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
   write_val /sys/devices/system/cpu/cpu_boost/sched_boost_on_input 1
   write_val /proc/sys/walt/sched_boost_on_input 1
 
-  ib_str=""
+  ib_pair_str=""
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
     [ -r "$pol/scaling_available_frequencies" ] || continue
     pnum=${pol##*policy}
@@ -239,22 +239,46 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
       idx=$((cnt * 75 / 100))
       [ "$idx" -lt 1 ] && idx=1
       bf=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
-      [ -n "$bf" ] && ib_str="${ib_str:+${ib_str} }${pnum}:${bf}"
+      [ -n "$bf" ] && ib_pair_str="${ib_pair_str:+${ib_pair_str} }${pnum}:${bf}"
     fi
   done
-  if [ -n "$ib_str" ]; then
-    for ibf_node in /sys/devices/system/cpu/cpu_boost/input_boost_freq \
-                    /proc/sys/walt/input_boost_freq \
-                    /proc/sys/walt/input_boost/input_boost_freq; do
-      write_val "$ibf_node" "$ib_str"
-    done
-  fi
+
+  ib_percpu_str=""
+  for cpu_idx in 0 1 2 3 4 5 6 7; do
+    cpudir="/sys/devices/system/cpu/cpu${cpu_idx}"
+    [ -r "$cpudir/cpufreq/scaling_available_frequencies" ] || continue
+    freqs=$(tr ' ' '\n' < "$cpudir/cpufreq/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+    cnt=$(printf '%s\n' "$freqs" | wc -l)
+    bf="0"
+    if [ "$cnt" -gt 2 ]; then
+      idx=$((cnt * 75 / 100))
+      [ "$idx" -lt 1 ] && idx=1
+      bf=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
+      [ -z "$bf" ] && bf="0"
+    fi
+    ib_percpu_str="${ib_percpu_str:+${ib_percpu_str} }${bf}"
+  done
+
+  for ibf_node in /sys/devices/system/cpu/cpu_boost/input_boost_freq \
+                  /proc/sys/walt/input_boost_freq \
+                  /proc/sys/walt/input_boost/input_boost_freq; do
+    [ -w "$ibf_node" ] || continue
+    cur_ib=$(cat "$ibf_node" 2>/dev/null)
+    case "$cur_ib" in
+      *:*)
+        [ -n "$ib_pair_str" ] && write_val "$ibf_node" "$ib_pair_str"
+        ;;
+      *)
+        [ -n "$ib_percpu_str" ] && write_val "$ibf_node" "$ib_percpu_str"
+        ;;
+    esac
+  done
 
   if [ -w /proc/sys/walt/sched_upmigrate ]; then
     cur_up=$(cat /proc/sys/walt/sched_upmigrate 2>/dev/null)
     up_cnt=$(printf '%s\n' "$cur_up" | wc -w)
     if [ "$up_cnt" -ge 2 ]; then
-      write_val /proc/sys/walt/sched_upmigrate "55 55"
+      write_val /proc/sys/walt/sched_upmigrate "55 75"
     else
       write_val /proc/sys/walt/sched_upmigrate "55"
     fi
@@ -263,7 +287,7 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
     cur_dn=$(cat /proc/sys/walt/sched_downmigrate 2>/dev/null)
     dn_cnt=$(printf '%s\n' "$cur_dn" | wc -w)
     if [ "$dn_cnt" -ge 2 ]; then
-      write_val /proc/sys/walt/sched_downmigrate "35 35"
+      write_val /proc/sys/walt/sched_downmigrate "35 55"
     else
       write_val /proc/sys/walt/sched_downmigrate "35"
     fi
@@ -274,7 +298,7 @@ if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
   for spid in $(pidof com.android.systemui 2>/dev/null) $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
     renice -n -5 -p "$spid" >/dev/null 2>&1
   done
-  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/35 + SystemUI)"
+  log_msg "Ультра-отклик тача и запуска включён (Input Boost 150ms, long_press=240ms, WALT 55/75 + SystemUI)"
 else
   restore_one_setting secure long_press_timeout
   restore_one_setting secure multi_press_timeout
@@ -437,18 +461,17 @@ if [ -d "$gpu_dir" ]; then
     if [ -r "$gpu_dir/available_frequencies" ]; then
       gfreqs=$(tr ' ' '\n' < "$gpu_dir/available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
       gcnt=$(printf '%s\n' "$gfreqs" | wc -l)
-      if [ "$gcnt" -ge 4 ]; then
-        gfloor=$(printf '%s\n' "$gfreqs" | sed -n '4p')
-        [ -n "$gfloor" ] && write_val "$gpu_dir/min_freq" "$gfloor"
-      elif [ "$gcnt" -ge 3 ]; then
-        gfloor=$(printf '%s\n' "$gfreqs" | sed -n '3p')
+      if [ "$gcnt" -ge 3 ]; then
+        gidx=$((gcnt * 30 / 100))
+        [ "$gidx" -lt 2 ] && gidx=2
+        gfloor=$(printf '%s\n' "$gfreqs" | sed -n "${gidx}p")
         [ -n "$gfloor" ] && write_val "$gpu_dir/min_freq" "$gfloor"
       fi
     fi
     write_val "$gpu_dir/adrenoboost" 2
     write_val "$gpu_root/idle_timer" 160
     write_val "$gpu_root/bus_split" 0
-    log_msg "GPU floor для Adreno включён (adrenoboost=2, idle_timer=160)"
+    log_msg "GPU floor для Adreno включён (~30%, adrenoboost=2, idle_timer=160)"
   else
     if [ -f "$gpu_backup" ]; then
       while IFS='=' read -r f orig; do
@@ -487,6 +510,7 @@ fi
 
 backup_setting global disable_window_blurs
 backup_setting system background_blur_enable
+backup_setting secure background_blur_enable
 RP_BIN=""
 if command -v resetprop >/dev/null 2>&1; then
   RP_BIN="resetprop"
@@ -497,6 +521,7 @@ case "$BLUR_MODE" in
   off)
     settings put global disable_window_blurs 1 >/dev/null 2>&1
     settings put system background_blur_enable 0 >/dev/null 2>&1
+    settings put secure background_blur_enable 0 >/dev/null 2>&1
     if [ -n "$RP_BIN" ]; then
       $RP_BIN -n persist.sys.sf.disable_blurs true 2>/dev/null || true
       $RP_BIN -n persist.sys.background_blur_supported false 2>/dev/null || true
@@ -506,6 +531,7 @@ case "$BLUR_MODE" in
   lite)
     settings put global disable_window_blurs 0 >/dev/null 2>&1
     settings put system background_blur_enable 1 >/dev/null 2>&1
+    settings put secure background_blur_enable 1 >/dev/null 2>&1
     if [ -n "$RP_BIN" ]; then
       $RP_BIN -n persist.sys.sf.disable_blurs false 2>/dev/null || true
       $RP_BIN -n persist.sys.background_blur_supported true 2>/dev/null || true
@@ -515,6 +541,7 @@ case "$BLUR_MODE" in
   *)
     restore_one_setting global disable_window_blurs
     restore_one_setting system background_blur_enable
+    restore_one_setting secure background_blur_enable
     log_msg "Размытие возвращено к стоку (BLUR_MODE=stock)"
     ;;
 esac
@@ -768,6 +795,14 @@ if [ "$GAME_MODE" = "1" ]; then
   settings put system speed_mode 1 2>/dev/null
   settings put system POWER_PERFORMANCE_MODE_OPEN 1 2>/dev/null
   write_val "$sconfig_node" 20
+  for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+    [ -r "$pol/cpuinfo_max_freq" ] && [ -w "$pol/scaling_max_freq" ] || continue
+    cmax=$(cat "$pol/cpuinfo_max_freq" 2>/dev/null)
+    smax=$(cat "$pol/scaling_max_freq" 2>/dev/null)
+    if [ -n "$cmax" ] && [ -n "$smax" ] && [ "$smax" -lt "$cmax" ] 2>/dev/null; then
+      write_val "$pol/scaling_max_freq" "$cmax"
+    fi
+  done
   if [ -f "$game_pkgs_file" ]; then
     while IFS= read -r gpkg; do
       [ -z "$gpkg" ] && continue
@@ -785,6 +820,14 @@ else
   restore_one_setting system POWER_PERFORMANCE_MODE_OPEN
   if [ "$THERMAL_RELAX" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
     write_val "$sconfig_node" 10
+    for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+      [ -r "$pol/cpuinfo_max_freq" ] && [ -w "$pol/scaling_max_freq" ] || continue
+      cmax=$(cat "$pol/cpuinfo_max_freq" 2>/dev/null)
+      smax=$(cat "$pol/scaling_max_freq" 2>/dev/null)
+      if [ -n "$cmax" ] && [ -n "$smax" ] && [ "$smax" -lt "$cmax" ] 2>/dev/null; then
+        write_val "$pol/scaling_max_freq" "$cmax"
+      fi
+    done
     log_msg "Ослаблен ранний троттлинг HyperOS (sconfig=10)"
   else
     [ -w "$sconfig_node" ] && printf '0' > "$sconfig_node" 2>/dev/null
