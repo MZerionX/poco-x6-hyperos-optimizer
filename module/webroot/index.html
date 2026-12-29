@@ -1206,8 +1206,16 @@
 
           <div class="pref-row">
             <div class="pref-text">
+              <div class="pref-title">Ультра-отклик тача и запуска</div>
+              <div class="pref-desc">Input Boost 100 мс, тач 240 Гц, быстрый long-press (260 мс), WALT и SystemUI</div>
+            </div>
+            <label class="miuix-switch"><input type="checkbox" id="INSTANT_TOUCH_INPUT" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-text">
               <div class="pref-title">Приоритет отрисовки и отклик тача</div>
-              <div class="pref-desc">uclamp.min=15, latency_sensitive и ускоренный опрос сенсора</div>
+              <div class="pref-desc">uclamp.min=20, foreground=8, latency_sensitive и ускоренный сенсор</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="UI_THREAD_BOOST" /><span class="miuix-track"></span></label>
           </div>
@@ -1215,7 +1223,7 @@
           <div class="pref-row">
             <div class="pref-text">
               <div class="pref-title">Мгновенный отклик CPU (WALT / Schedutil)</div>
-              <div class="pref-desc">hispeed_freq ~70% + up_rate_limit_us=0 для резкого старта при касании</div>
+              <div class="pref-desc">hispeed_freq ~75% + up_rate_limit_us=0 для резкого старта при касании</div>
             </div>
             <label class="miuix-switch"><input type="checkbox" id="FAST_CPU_RESPONSE" onchange="onPerfCpuToggle(this.checked)" /><span class="miuix-track"></span></label>
           </div>
@@ -2607,6 +2615,7 @@
 
   function onEcoCpuToggle(enabled) {
     if (enabled) {
+      setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
       showToast("Выбран экономный профиль CPU/GPU");
@@ -2628,6 +2637,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", true);
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
+      setCheck("INSTANT_TOUCH_INPUT", true);
       setCheck("FAST_CPU_RESPONSE", true);
       setCheck("GPU_BOOST_FLOOR", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
@@ -2658,6 +2668,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", true);
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", true);
+      setCheck("INSTANT_TOUCH_INPUT", true);
       setCheck("FAST_CPU_RESPONSE", true);
       setCheck("GPU_BOOST_FLOOR", true);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
@@ -2689,6 +2700,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", true);
       state.HWUI_RENDERER = "skiagl";
       setCheck("UI_THREAD_BOOST", false);
+      setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
@@ -2720,6 +2732,7 @@
       setCheck("SMOOTH_SCROLL_RENDER", false);
       state.HWUI_RENDERER = "stock";
       setCheck("UI_THREAD_BOOST", false);
+      setCheck("INSTANT_TOUCH_INPUT", false);
       setCheck("FAST_CPU_RESPONSE", false);
       setCheck("GPU_BOOST_FLOOR", false);
       setCheck("BYPASS_POWERKEEPER_60HZ", false);
@@ -3626,6 +3639,7 @@ echo "Восстановлено пакетов: $cnt"
     setCheck("SMOOTH_SCROLL_RENDER", (map["SMOOTH_SCROLL_RENDER"] ?? "1") === "1");
     state.HWUI_RENDERER = map["HWUI_RENDERER"] || "skiagl";
     setCheck("UI_THREAD_BOOST", (map["UI_THREAD_BOOST"] ?? "1") === "1");
+    setCheck("INSTANT_TOUCH_INPUT", (map["INSTANT_TOUCH_INPUT"] ?? "1") === "1");
     setCheck("FAST_CPU_RESPONSE", (map["FAST_CPU_RESPONSE"] ?? "1") === "1");
     setCheck("GPU_BOOST_FLOOR", (map["GPU_BOOST_FLOOR"] ?? "1") === "1");
     setCheck("BYPASS_POWERKEEPER_60HZ", map["BYPASS_POWERKEEPER_60HZ"] === "1");
@@ -3811,7 +3825,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
 
   function updateSectionCounters() {
     const mSmooth = document.getElementById("meta_acc_smooth");
-    if (mSmooth) mSmooth.textContent = countOn(["SMOOTH_SCROLL_RENDER", "UI_THREAD_BOOST", "FAST_CPU_RESPONSE", "GPU_BOOST_FLOOR"]);
+    if (mSmooth) mSmooth.textContent = countOn(["SMOOTH_SCROLL_RENDER", "INSTANT_TOUCH_INPUT", "UI_THREAD_BOOST", "FAST_CPU_RESPONSE", "GPU_BOOST_FLOOR"]);
     const mHz = document.getElementById("meta_acc_hz");
     if (mHz) mHz.textContent = countOn(["ENABLE_120HZ_TWEAK", "FORCE_MIN_120HZ", "BYPASS_POWERKEEPER_60HZ"]);
     const mBlur = document.getElementById("meta_acc_blur");
@@ -3862,6 +3876,7 @@ if [ -f "${MOD_DIR}/module.log" ]; then tail -n 45 "${MOD_DIR}/module.log"; else
       "SMOOTH_SCROLL_RENDER=" + getCheck("SMOOTH_SCROLL_RENDER"),
       "HWUI_RENDERER=" + state.HWUI_RENDERER,
       "UI_THREAD_BOOST=" + getCheck("UI_THREAD_BOOST"),
+      "INSTANT_TOUCH_INPUT=" + getCheck("INSTANT_TOUCH_INPUT"),
       "FAST_CPU_RESPONSE=" + getCheck("FAST_CPU_RESPONSE"),
       "GPU_BOOST_FLOOR=" + getCheck("GPU_BOOST_FLOOR"),
       "BYPASS_POWERKEEPER_60HZ=" + getCheck("BYPASS_POWERKEEPER_60HZ"),
@@ -3937,6 +3952,15 @@ if [ "${state.ANIMATION_SCALE}" != "keep" ]; then
   settings put global window_animation_scale ${state.ANIMATION_SCALE}
   settings put global transition_animation_scale ${state.ANIMATION_SCALE}
   settings put global animator_duration_scale ${state.ANIMATION_SCALE}
+fi
+if [ "${getCheck("INSTANT_TOUCH_INPUT")}" = "1" ] && [ "${getCheck("BATTERY_CPU_ECO")}" != "1" ]; then
+  settings put secure long_press_timeout 260
+  settings put secure multi_press_timeout 220
+  settings put secure tap_duration_enabled 0
+  settings put secure touch_blocking_enabled 0
+else
+  settings delete secure long_press_timeout >/dev/null 2>&1
+  settings delete secure multi_press_timeout >/dev/null 2>&1
 fi
 if [ "${getCheck("BATTERY_DOZE_TUNE")}" = "1" ]; then
   device_config put device_idle light_after_inactive_to 60000 >/dev/null 2>&1

@@ -50,6 +50,7 @@ CPU_GOVERNOR=stock
 SMOOTH_SCROLL_RENDER=1
 HWUI_RENDERER=skiagl
 UI_THREAD_BOOST=1
+INSTANT_TOUCH_INPUT=1
 FAST_CPU_RESPONSE=1
 GPU_BOOST_FLOOR=1
 BYPASS_POWERKEEPER_60HZ=0
@@ -130,19 +131,23 @@ if [ "$GAME_MODE" = "1" ]; then
   done
   log_msg "Игровой буст top-app включён (uclamp.min=35, boost=20, тач max)"
 elif [ "$UI_THREAD_BOOST" = "1" ]; then
-  write_val /dev/cpuctl/top-app/cpu.uclamp.min 15
+  write_val /dev/cpuctl/top-app/cpu.uclamp.min 20
   write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
-  write_val /dev/stune/top-app/schedtune.boost 8
+  write_val /dev/cpuctl/foreground/cpu.uclamp.min 8
+  write_val /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
+  write_val /dev/stune/top-app/schedtune.boost 10
   write_val /dev/stune/top-app/schedtune.prefer_idle 1
   for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
             /sys/class/touch/touch_dev/bump_sample_rate \
             /sys/devices/platform/goodix_ts.0/switch_report_rate; do
     write_val "$tp" 1
   done
-  log_msg "Приоритет отрисовки top-app и отклик тача включены"
+  log_msg "Приоритет отрисовки top-app/foreground и отклик тача включены"
 else
   write_val /dev/cpuctl/top-app/cpu.uclamp.min 0
   write_val /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 0
+  write_val /dev/cpuctl/foreground/cpu.uclamp.min 0
+  write_val /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 0
   write_val /dev/stune/top-app/schedtune.boost 0
   for tp in /sys/devices/virtual/touch/touch_dev/bump_sample_rate \
             /sys/class/touch/touch_dev/bump_sample_rate \
@@ -150,6 +155,104 @@ else
     write_val "$tp" 0
   done
   log_msg "Приоритет отрисовки top-app в стоке"
+fi
+
+# 1a. Ультра-отклик тача и запуска (Input Boost, быстрый long-press, WALT migration и SystemUI)
+input_boost_backup="$STATE_DIR/backup_input_boost.txt"
+for ibf in /sys/devices/system/cpu/cpu_boost/input_boost_ms \
+           /sys/devices/system/cpu/cpu_boost/input_boost_freq \
+           /sys/devices/system/cpu/cpu_boost/sched_boost_on_input \
+           /sys/module/cpu_boost/parameters/input_boost_ms; do
+  [ -r "$ibf" ] || continue
+  if ! grep -q "^${ibf}=" "$input_boost_backup" 2>/dev/null; then
+    orig=$(cat "$ibf" 2>/dev/null)
+    [ -n "$orig" ] && printf '%s=%s\n' "$ibf" "$orig" >> "$input_boost_backup"
+  fi
+done
+
+walt_mig_backup="$STATE_DIR/backup_walt_mig.txt"
+for wmf in /proc/sys/walt/sched_upmigrate /proc/sys/walt/sched_downmigrate; do
+  [ -r "$wmf" ] || continue
+  if ! grep -q "^${wmf}=" "$walt_mig_backup" 2>/dev/null; then
+    orig=$(cat "$wmf" 2>/dev/null)
+    [ -n "$orig" ] && printf '%s=%s\n' "$wmf" "$orig" >> "$walt_mig_backup"
+  fi
+done
+
+backup_setting secure long_press_timeout
+backup_setting secure multi_press_timeout
+backup_setting secure tap_duration_enabled
+backup_setting secure tap_duration_threshold
+backup_setting secure touch_blocking_enabled
+
+if [ "$INSTANT_TOUCH_INPUT" = "1" ] && [ "$BATTERY_CPU_ECO" != "1" ]; then
+  settings put secure long_press_timeout 260 >/dev/null 2>&1
+  settings put secure multi_press_timeout 220 >/dev/null 2>&1
+  settings put secure tap_duration_enabled 0 >/dev/null 2>&1
+  settings put secure tap_duration_threshold 0 >/dev/null 2>&1
+  settings put secure touch_blocking_enabled 0 >/dev/null 2>&1
+
+  write_val /sys/devices/system/cpu/cpu_boost/input_boost_ms 100
+  write_val /sys/module/cpu_boost/parameters/input_boost_ms 100
+  write_val /sys/devices/system/cpu/cpu_boost/sched_boost_on_input 1
+
+  if [ -w /sys/devices/system/cpu/cpu_boost/input_boost_freq ]; then
+    ib_str=""
+    for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+      [ -r "$pol/scaling_available_frequencies" ] || continue
+      pnum=${pol##*policy}
+      freqs=$(tr ' ' '\n' < "$pol/scaling_available_frequencies" | grep -E '^[0-9]+$' | sort -n | uniq)
+      cnt=$(printf '%s\n' "$freqs" | wc -l)
+      if [ "$cnt" -gt 2 ]; then
+        idx=$((cnt * 65 / 100))
+        [ "$idx" -lt 1 ] && idx=1
+        bf=$(printf '%s\n' "$freqs" | sed -n "${idx}p")
+        [ -n "$bf" ] && ib_str="${ib_str:+${ib_str} }${pnum}:${bf}"
+      fi
+    done
+    [ -n "$ib_str" ] && write_val /sys/devices/system/cpu/cpu_boost/input_boost_freq "$ib_str"
+  fi
+
+  if [ -w /proc/sys/walt/sched_upmigrate ]; then
+    cur_up=$(cat /proc/sys/walt/sched_upmigrate 2>/dev/null)
+    up_cnt=$(printf '%s\n' "$cur_up" | wc -w)
+    if [ "$up_cnt" -ge 2 ]; then
+      write_val /proc/sys/walt/sched_upmigrate "80 80"
+    else
+      write_val /proc/sys/walt/sched_upmigrate "80"
+    fi
+  fi
+  if [ -w /proc/sys/walt/sched_downmigrate ]; then
+    cur_dn=$(cat /proc/sys/walt/sched_downmigrate 2>/dev/null)
+    dn_cnt=$(printf '%s\n' "$cur_dn" | wc -w)
+    if [ "$dn_cnt" -ge 2 ]; then
+      write_val /proc/sys/walt/sched_downmigrate "65 65"
+    else
+      write_val /proc/sys/walt/sched_downmigrate "65"
+    fi
+  fi
+
+  for spid in $(pidof com.android.systemui 2>/dev/null) $(pidof com.mi.android.globallauncher 2>/dev/null) $(pidof com.miui.home 2>/dev/null); do
+    renice -n -5 -p "$spid" >/dev/null 2>&1
+  done
+  log_msg "Ультра-отклик тача и запуска включён (Input Boost 100ms, long_press=260ms, WALT 80/65)"
+else
+  restore_one_setting secure long_press_timeout
+  restore_one_setting secure multi_press_timeout
+  restore_one_setting secure tap_duration_enabled
+  restore_one_setting secure tap_duration_threshold
+  restore_one_setting secure touch_blocking_enabled
+  if [ -f "$input_boost_backup" ]; then
+    while IFS='=' read -r ibf orig; do
+      [ -w "$ibf" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$ibf" 2>/dev/null
+    done < "$input_boost_backup"
+  fi
+  if [ -f "$walt_mig_backup" ]; then
+    while IFS='=' read -r wmf orig; do
+      [ -w "$wmf" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$wmf" 2>/dev/null
+    done < "$walt_mig_backup"
+  fi
+  log_msg "Параметры ультра-отклика тача возвращены к стоку"
 fi
 
 # 1b. Мгновенный отклик планировщика частот CPU (walt / schedutil rate limits + hispeed_freq)
@@ -219,9 +322,9 @@ elif [ "$BATTERY_CPU_ECO" = "1" ]; then
   done
   log_msg "Экономный профиль CPU включён (up=${up_us}us, down=${down_us}us, hispeed~${hs_pct}%, load=${hs_load})"
 elif [ "$FAST_CPU_RESPONSE" = "1" ]; then
-  hs_pct=70
-  down_us=10000
-  hs_load=75
+  hs_pct=75
+  down_us=15000
+  hs_load=70
   for pol in /sys/devices/system/cpu/cpufreq/policy*; do
     # Вычисляем целевую hispeed_freq из реального списка доступных частот ядра
     target_hs=""
@@ -508,7 +611,8 @@ if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
     write_val /proc/sys/vm/swappiness 60
   fi
   write_val /proc/sys/vm/page-cluster 0
-  write_val /proc/sys/vm/vfs_cache_pressure 80
+  write_val /proc/sys/vm/vfs_cache_pressure 50
+  write_val /proc/sys/vm/watermark_boost_factor 0
   write_val /proc/sys/vm/dirty_background_ratio 5
   write_val /proc/sys/vm/dirty_ratio 15
   write_val /sys/kernel/mm/lru_gen/enabled y
@@ -520,6 +624,7 @@ if [ "$TUNE_VM_AND_IO" = "1" ] || [ "$GAME_MODE" = "1" ]; then
       write_val "$q/read_ahead_kb" 128
       write_val "$q/iostats" 0
       write_val "$q/add_random" 0
+      write_val "$q/rq_affinity" 2
     fi
   done
   log_msg "Тюнинг VM, MGLRU и UFS I/O применён"

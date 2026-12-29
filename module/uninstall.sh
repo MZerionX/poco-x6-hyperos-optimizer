@@ -21,6 +21,16 @@ if [ -f "$STATE_DIR/backup_gpu.txt" ]; then
     [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
   done < "$STATE_DIR/backup_gpu.txt"
 fi
+if [ -f "$STATE_DIR/backup_input_boost.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_input_boost.txt"
+fi
+if [ -f "$STATE_DIR/backup_walt_mig.txt" ]; then
+  while IFS='=' read -r f orig; do
+    [ -w "$f" ] && [ -n "$orig" ] && printf '%s' "$orig" > "$f" 2>/dev/null
+  done < "$STATE_DIR/backup_walt_mig.txt"
+fi
 pm enable com.miui.powerkeeper/com.miui.powerkeeper.statemachine.PowerStateMachineService >/dev/null 2>&1
 cmd appops set com.miui.powerkeeper WRITE_SETTINGS allow >/dev/null 2>&1
 settings delete secure miui_refresh_rate >/dev/null 2>&1
@@ -34,6 +44,8 @@ for lpkg in com.mi.android.globallauncher com.miui.home com.miui.miwallpaper; do
 done
 [ -w /dev/cpuctl/top-app/cpu.uclamp.min ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
 [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
+[ -w /dev/cpuctl/foreground/cpu.uclamp.min ] && printf '0' > /dev/cpuctl/foreground/cpu.uclamp.min 2>/dev/null
+[ -w /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive ] && printf '0' > /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 2>/dev/null
 [ -w /dev/stune/top-app/schedtune.boost ] && printf '0' > /dev/stune/top-app/schedtune.boost 2>/dev/null
 
 # Восстановление исходных системных настроек

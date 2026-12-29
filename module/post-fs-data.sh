@@ -35,13 +35,17 @@ if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
   $RP debug.hwui.use_hint_manager true 2>/dev/null
   $RP persist.sys.ui.hw 1 2>/dev/null
   $RP persist.sys.scrollingcache 3 2>/dev/null
+  $RP persist.sys.perf.topAppRenderThreadBoost.enable true 2>/dev/null
+  $RP persist.sys.turbosched.enable true 2>/dev/null
 
-  # Отклик тача 1:1 с 120 Гц экраном (без перегрузки главного потока игр при повороте камеры)
-  $RP windowsmgr.max_events_per_sec 120 2>/dev/null
-  $RP ro.min_pointer_dur 8 2>/dev/null
+  # Отклик тача 240 Гц без искусственной задержки буферизации указателя
+  $RP windowsmgr.max_events_per_sec 240 2>/dev/null
+  $RP ro.min_pointer_dur 1 2>/dev/null
   $RP ro.min.fling_velocity 8000 2>/dev/null
-  $RP ro.max.fling_velocity 14000 2>/dev/null
+  $RP ro.max.fling_velocity 16000 2>/dev/null
   $RP persist.sys.enable_low_latency_touch 1 2>/dev/null
+  $RP persist.vendor.qti.inputopts.enable true 2>/dev/null
+  $RP persist.vendor.qti.inputopts.movetouchslop 0.6 2>/dev/null
 fi
 
 case "$HWUI_RENDERER" in
