@@ -532,13 +532,10 @@ case "$BLUR_MODE" in
     ;;
   lite)
     settings put global disable_window_blurs 0 >/dev/null 2>&1
-    settings put system background_blur_enable 1 >/dev/null 2>&1
-    settings put secure background_blur_enable 1 >/dev/null 2>&1
     if [ -n "$RP_BIN" ]; then
       $RP_BIN -n persist.sys.sf.disable_blurs false 2>/dev/null || true
-      $RP_BIN -n persist.sys.background_blur_supported true 2>/dev/null || true
     fi
-    log_msg "Размытие оптимизировано (BLUR_MODE=lite)"
+    log_msg "Размытие оптимизировано (BLUR_MODE=lite, без принудительных Улучшенных текстур)"
     ;;
   *)
     restore_one_setting global disable_window_blurs
@@ -547,6 +544,11 @@ case "$BLUR_MODE" in
     log_msg "Размытие возвращено к стоку (BLUR_MODE=stock)"
     ;;
 esac
+
+if [ "$BLUR_NO_NOISE_TEX" = "1" ] && [ "$BLUR_MODE" != "stock" ]; then
+  settings put system background_blur_enable 0 >/dev/null 2>&1
+  settings put secure background_blur_enable 0 >/dev/null 2>&1
+fi
 
 if [ -n "$RP_BIN" ]; then
   if [ "$BLUR_SF_EXPENSIVE" = "1" ]; then
@@ -562,9 +564,11 @@ if [ -n "$RP_BIN" ]; then
   if [ "$BLUR_NO_NOISE_TEX" = "1" ]; then
     $RP_BIN -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
     $RP_BIN -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+    $RP_BIN -n persist.sys.background_blur_supported false 2>/dev/null || true
   else
     $RP_BIN -n persist.sys.add_blurnoise_supported true 2>/dev/null || true
     $RP_BIN --delete persist.sys.advanced_visual_release 2>/dev/null || true
+    [ "$BLUR_MODE" != "off" ] && { $RP_BIN --delete persist.sys.background_blur_supported 2>/dev/null || true; }
   fi
   if [ "$SMOOTH_SCROLL_RENDER" = "1" ]; then
     $RP_BIN -n persist.sys.scrollingcache 0 2>/dev/null || true

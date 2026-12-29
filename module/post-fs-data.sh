@@ -74,7 +74,6 @@ fi
 case "$BLUR_MODE" in
   lite)
     $RP -n persist.sys.sf.disable_blurs false 2>/dev/null || true
-    $RP -n persist.sys.background_blur_supported true 2>/dev/null || true
     ;;
   off)
     $RP -n ro.surface_flinger.supports_background_blur 0 2>/dev/null || $RP ro.surface_flinger.supports_background_blur 0 2>/dev/null
@@ -93,6 +92,7 @@ fi
 if [ "$BLUR_NO_NOISE_TEX" = "1" ]; then
   $RP -n persist.sys.add_blurnoise_supported false 2>/dev/null || true
   $RP -n persist.sys.advanced_visual_release 0 2>/dev/null || true
+  $RP -n persist.sys.background_blur_supported false 2>/dev/null || true
 fi
 
 if [ "$DISABLE_APP_PRELOAD" = "1" ]; then

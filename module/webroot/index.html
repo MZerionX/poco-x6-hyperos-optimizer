@@ -3935,7 +3935,7 @@ EOF
 chmod 0644 "${CFG_PATH}"
 if [ -f "${MOD_DIR}/apply_now.sh" ]; then sh "${MOD_DIR}/apply_now.sh"; else sh "${MOD_DIR}/service.sh"; fi
 echo "Настройки сохранены и применены."`
-      : `if [ "${state.BLUR_MODE}" = "off" ]; then settings put global disable_window_blurs 1; settings put system background_blur_enable 0; elif [ "${state.BLUR_MODE}" = "lite" ]; then settings put global disable_window_blurs 0; settings put system background_blur_enable 1; else settings delete global disable_window_blurs; fi
+      : `if [ "${state.BLUR_MODE}" = "off" ]; then settings put global disable_window_blurs 1; settings put system background_blur_enable 0; settings put secure background_blur_enable 0; elif [ "${state.BLUR_MODE}" = "lite" ]; then settings put global disable_window_blurs 0; [ "${getCheck("BLUR_NO_NOISE_TEX")}" = "1" ] && { settings put system background_blur_enable 0; settings put secure background_blur_enable 0; }; else settings delete global disable_window_blurs; fi
 if [ "${state.UI_RENDER_LEVEL}" = "light" ]; then settings put system deviceLevelList "v:1,c:1,g:1"
 elif [ "${state.UI_RENDER_LEVEL}" = "balanced" ]; then settings put system deviceLevelList "v:1,c:2,g:2"
 elif [ "${state.UI_RENDER_LEVEL}" = "flagship" ]; then settings put system deviceLevelList "v:1,c:3,g:3"
