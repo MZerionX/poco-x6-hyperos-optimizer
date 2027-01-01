@@ -1247,9 +1247,19 @@
           <div class="pref-row clickable" onclick="openPicker('HWUI_RENDERER')">
             <div class="pref-text">
               <div class="pref-title">Графический движок HWUI</div>
-              <div class="pref-desc">SkiaGL (рекомендуется) или SkiaVK (возможны артефакты в Reels)</div>
+              <div class="pref-desc">SkiaGL (стабильно) или SkiaVK (Vulkan + можно выбрать исключения на OpenGL)</div>
             </div>
             <div class="pref-value"><span id="val_HWUI_RENDERER">SkiaGL</span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+
+          <div class="pref-row clickable" id="row_HWUI_GL_APPS" style="display:none;" onclick="openHwuiGlModal()">
+            <div class="pref-text">
+              <div class="pref-title">Исключения SkiaVK (OpenGL / SkiaGL)</div>
+              <div class="pref-desc">Вся система на SkiaVK, а выбранные приложения — на SkiaGL (нужен Zygisk)</div>
+            </div>
+            <div class="pref-value"><span id="val_HWUI_GL_COUNT">0 прил.</span>
               <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </div>
           </div>
@@ -2069,6 +2079,35 @@
     </div>
   </div>
 
+  <!-- Per-App SkiaGL (OpenGL) Override Dialog when SkiaVK is active -->
+  <div class="dialog-backdrop" id="hwuiGlBackdrop" onclick="if(event.target===this) closeHwuiGlModal()">
+    <div class="miuix-dialog" style="display:flex;flex-direction:column;overflow:hidden;">
+      <div class="dialog-title">Приложения на OpenGL (SkiaGL)</div>
+      <div class="dialog-sub" style="margin-bottom:10px;">
+        Отключает SkiaVK только для выбранных приложений (например Instagram, Facebook). Требуется активный Zygisk; перезапустите приложение после выбора.
+      </div>
+      <div class="miuix-tabrow" id="hwuiGlFilterTabs" style="margin:0 0 8px;">
+        <button class="sub-chip active" onclick="switchHwuiGlFilter('user', this)">Пользовательские</button>
+        <button class="sub-chip" onclick="switchHwuiGlFilter('selected', this)">Выбранные (<span id="hwuiGlSelChipCnt">0</span>)</button>
+        <button class="sub-chip" onclick="switchHwuiGlFilter('all', this)">Все пакеты</button>
+      </div>
+      <div class="miuix-search-wrap" style="margin:0 0 8px;">
+        <svg class="miuix-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="miuix-search" id="hwuiGlSearchInput" type="text" placeholder="Поиск приложения или пакета..." oninput="onHwuiGlSearchInput()" />
+        <button class="miuix-search-clear" id="btnClearHwuiGlSearch" onclick="clearHwuiGlSearchInput()" title="Очистить">✕</button>
+      </div>
+      <div id="listHwuiGlApps" style="flex:1;min-height:180px;max-height:44vh;overflow-y:auto;margin-bottom:12px;border:1px solid var(--divider);border-radius:16px;">
+        <div class="card-pad pref-desc">Загрузка списка приложений...</div>
+      </div>
+      <div class="dialog-actions">
+        <button class="miuix-btn" id="btnRestartHwuiGl" onclick="restartHwuiGlPkgs()" style="display:none;">Перезапустить выбранные</button>
+        <button class="miuix-btn primary" onclick="closeHwuiGlModal()">Готово</button>
+      </div>
+    </div>
+  </div>
+
   <div class="miuix-toast" id="toast"></div>
 
 <script>
@@ -2077,6 +2116,7 @@
   const REMOVED_FILE = "/data/adb/poco_x6_smooth_state/removed_pkgs.txt";
   const BG_RESTRICTED_FILE = "/data/adb/poco_x6_smooth_state/bg_restricted_pkgs.txt";
   const GAME_PKGS_FILE = "/data/adb/poco_x6_smooth_state/game_pkgs.txt";
+  const HWUI_GL_PKGS_FILE = "/data/adb/poco_x6_smooth_state/hwui_skiagl_pkgs.txt";
   const OTA_JSON_URL = "https://raw.githubusercontent.com/MZerionX/poco-x6-hyperos-optimizer/main/update.json";
 
   const PROTECTED_PKGS = new Set([
@@ -2316,6 +2356,7 @@
     allPkgsFilter: "all",
     bgFilter: "all",
     gameFilter: "games",
+    hwuiGlFilter: "user",
     activePkgs: new Set(),
     allUserPkgs: new Set(),
     systemPkgs: new Set(),
@@ -2325,6 +2366,7 @@
     bgRestrictedPkgs: new Set(),
     runningProcs: new Set(),
     gamePkgs: new Set(),
+    hwuiGlPkgs: new Set(),
     detectedGames: new Set(),
     appLabels: {},
     localModVer: "v3.0",
@@ -2349,6 +2391,10 @@
   window.handleBack = function() {
     if (document.getElementById("confirmBackdrop").classList.contains("open")) {
       closeConfirm();
+      return true;
+    }
+    if (document.getElementById("hwuiGlBackdrop").classList.contains("open")) {
+      closeHwuiGlModal();
       return true;
     }
     if (document.getElementById("pickerBackdrop").classList.contains("open")) {
@@ -2509,6 +2555,16 @@
     renderDebloatView();
   }
 
+  function updateHwuiGlCountLabel() {
+    const cnt = state.hwuiGlPkgs.size;
+    const el = document.getElementById("val_HWUI_GL_COUNT");
+    if (el) el.textContent = cnt + " прил.";
+    const chipEl = document.getElementById("hwuiGlSelChipCnt");
+    if (chipEl) chipEl.textContent = String(cnt);
+    const btnRestart = document.getElementById("btnRestartHwuiGl");
+    if (btnRestart) btnRestart.style.display = cnt > 0 ? "" : "none";
+  }
+
   function updateValueLabels() {
     Object.keys(PICKER_META).forEach(key => {
       const el = document.getElementById("val_" + key);
@@ -2516,6 +2572,9 @@
       const found = PICKER_META[key].options.find(o => o.val === state[key]);
       el.textContent = found ? found.label.split(" (")[0] : state[key];
     });
+    const hwuiRow = document.getElementById("row_HWUI_GL_APPS");
+    if (hwuiRow) hwuiRow.style.display = state.HWUI_RENDERER === "skiavk" ? "" : "none";
+    updateHwuiGlCountLabel();
     const govEl = document.getElementById("val_CPU_GOVERNOR");
     if (govEl) govEl.textContent = state.CPU_GOVERNOR === "stock" ? "Сток" : state.CPU_GOVERNOR;
     document.getElementById("govHint").textContent =
@@ -3162,6 +3221,134 @@
     await runRoot(script);
   }
 
+  let hwuiGlSearchTimer = null;
+  async function openHwuiGlModal() {
+    document.getElementById("hwuiGlBackdrop").classList.add("open");
+    updateHwuiGlCountLabel();
+    if (!packagesLoaded && state.hasRoot) {
+      document.getElementById("listHwuiGlApps").innerHTML = `<div class="card-pad pref-desc">Загрузка списка приложений...</div>`;
+      await refreshPackages();
+    }
+    renderHwuiGlView();
+  }
+
+  function closeHwuiGlModal() {
+    document.getElementById("hwuiGlBackdrop").classList.remove("open");
+  }
+
+  function onHwuiGlSearchInput() {
+    const val = document.getElementById("hwuiGlSearchInput").value;
+    document.getElementById("btnClearHwuiGlSearch").classList.toggle("show", val.length > 0);
+    clearTimeout(hwuiGlSearchTimer);
+    hwuiGlSearchTimer = setTimeout(renderHwuiGlView, 110);
+  }
+
+  function clearHwuiGlSearchInput() {
+    const inp = document.getElementById("hwuiGlSearchInput");
+    inp.value = "";
+    document.getElementById("btnClearHwuiGlSearch").classList.remove("show");
+    renderHwuiGlView();
+  }
+
+  function switchHwuiGlFilter(filter, btn) {
+    state.hwuiGlFilter = filter;
+    document.querySelectorAll("#hwuiGlFilterTabs .sub-chip").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderHwuiGlView();
+  }
+
+  function renderHwuiGlView() {
+    const listEl = document.getElementById("listHwuiGlApps");
+    if (!listEl) return;
+    const inp = document.getElementById("hwuiGlSearchInput");
+    const q = (inp ? inp.value : "").trim().toLowerCase();
+
+    const baseList = (state.hwuiGlFilter === "user")
+      ? state.dataAppList
+      : state.allPkgList;
+
+    const seen = new Set();
+    const items = baseList
+      .filter(x => {
+        if (!x || !x.pkg || seen.has(x.pkg)) return false;
+        seen.add(x.pkg);
+        if (x.pkg === "android" || x.pkg === "com.pocox6.hyperos.optimizer") return false;
+        if (state.hwuiGlFilter === "selected" && !state.hwuiGlPkgs.has(x.pkg)) return false;
+        if (state.hwuiGlFilter === "all" && !state.activePkgs.has(x.pkg)) return false;
+        const known = BLOAT_CATALOG.find(b => b.pkg === x.pkg);
+        const disp = getAppDisplayName(x.pkg, known).toLowerCase();
+        if (q && !x.pkg.toLowerCase().includes(q) && !disp.includes(q)) return false;
+        return true;
+      })
+      .slice()
+      .sort((a, b) => {
+        const aSel = state.hwuiGlPkgs.has(a.pkg) ? 0 : 1;
+        const bSel = state.hwuiGlPkgs.has(b.pkg) ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        return getAppDisplayName(a.pkg).localeCompare(getAppDisplayName(b.pkg), "ru");
+      });
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="card-pad pref-desc">Приложения не найдены.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    items.forEach(item => {
+      const selected = state.hwuiGlPkgs.has(item.pkg);
+      const known = BLOAT_CATALOG.find(b => b.pkg === item.pkg);
+      const dispName = getAppDisplayName(item.pkg, known);
+      const row = document.createElement("div");
+      row.className = "pref-row";
+      row.innerHTML = `
+        ${renderAppIcon(item.pkg, dispName)}
+        <div class="pref-text">
+          <div class="pref-title">
+            ${escapeHtml(dispName)}
+            ${selected ? `<span class="badge safe">SkiaGL</span>` : `<span class="badge opt">SkiaVK</span>`}
+          </div>
+          <div class="pkg-id">${escapeHtml(item.pkg)}</div>
+        </div>
+        <button class="pkg-action ${selected ? "removed" : ""}" onclick="toggleHwuiGlPkg('${item.pkg}')">${selected ? "Убрать" : "На OpenGL"}</button>
+      `;
+      frag.appendChild(row);
+    });
+    listEl.appendChild(frag);
+  }
+
+  async function toggleHwuiGlPkg(pkg) {
+    if (!state.hasRoot) { showToast("Сначала выдайте Root-права"); return; }
+    const add = !state.hwuiGlPkgs.has(pkg);
+    if (add) state.hwuiGlPkgs.add(pkg);
+    else state.hwuiGlPkgs.delete(pkg);
+    updateHwuiGlCountLabel();
+    renderHwuiGlView();
+
+    const lines = Array.from(state.hwuiGlPkgs).sort().join("\n");
+    const script = `mkdir -p /data/adb/poco_x6_smooth_state
+cat << 'EOF' > "${HWUI_GL_PKGS_FILE}"
+${lines}
+EOF
+chmod 0644 "${HWUI_GL_PKGS_FILE}"
+exit 0`;
+    await runRoot(script);
+    showToast(add ? (pkg + " → OpenGL (SkiaGL). Перезапустите приложение.") : (pkg + " → SkiaVK (по умолчанию)."));
+  }
+
+  async function restartHwuiGlPkgs() {
+    if (!state.hasRoot) { showToast("Нет Root-доступа"); return; }
+    const skip = new Set(["android", "com.android.systemui", "com.mi.android.globallauncher", "com.miui.home", "com.pocox6.hyperos.optimizer"]);
+    const targets = Array.from(state.hwuiGlPkgs).filter(p => !skip.has(p));
+    if (targets.length === 0) {
+      showToast("Системные процессы перезапустятся после перезагрузки.");
+      return;
+    }
+    const cmds = targets.map(p => `am force-stop "${p}" >/dev/null 2>&1 || true`).join("\n");
+    await runRoot(cmds);
+    showToast("Перезапущено приложений: " + targets.length);
+  }
+
   async function runGameBoost() {
     if (!state.hasRoot) { showToast("Сначала выдайте Root-права"); return; }
     const btn = document.getElementById("btnGameBoost");
@@ -3298,6 +3485,8 @@ echo "===BG_RESTRICTED==="
 [ -f "${BG_RESTRICTED_FILE}" ] && cat "${BG_RESTRICTED_FILE}" 2>/dev/null
 echo "===GAMES==="
 [ -f "${GAME_PKGS_FILE}" ] && cat "${GAME_PKGS_FILE}" 2>/dev/null
+echo "===HWUI_GL==="
+[ -f "${HWUI_GL_PKGS_FILE}" ] && cat "${HWUI_GL_PKGS_FILE}" 2>/dev/null
 echo "===RUNNING==="
 ps -A -o NAME 2>/dev/null | grep '\.' | cut -d: -f1 | sort -u
 echo "===PROMO==="
@@ -3318,6 +3507,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     state.allPkgList = [];
     state.bgRestrictedPkgs.clear();
     state.gamePkgs.clear();
+    state.hwuiGlPkgs.clear();
     state.runningProcs.clear();
     let mode = "";
     let promoCount = 0;
@@ -3330,6 +3520,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       if (t === "===PATHS===") { mode = "paths"; return; }
       if (t === "===BG_RESTRICTED===") { mode = "bg"; return; }
       if (t === "===GAMES===") { mode = "games"; return; }
+      if (t === "===HWUI_GL===") { mode = "hwuigl"; return; }
       if (t === "===RUNNING===") { mode = "run"; return; }
       if (t === "===PROMO===") { mode = "promo"; return; }
       if (!t) return;
@@ -3339,6 +3530,7 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
       else if (mode === "sys") state.systemPkgs.add(t);
       else if (mode === "bg") state.bgRestrictedPkgs.add(t);
       else if (mode === "games") state.gamePkgs.add(t);
+      else if (mode === "hwuigl") state.hwuiGlPkgs.add(t);
       else if (mode === "run") state.runningProcs.add(t);
       else if (mode === "paths") {
         const raw = t.startsWith("package:") ? t.slice(8) : t;
@@ -3359,12 +3551,16 @@ ls /data/miui/app/recommended /data/miui/app/noncustomized 2>/dev/null | wc -l
     state.dataAppList.sort((a, b) => a.pkg.localeCompare(b.pkg));
     packagesLoaded = true;
     updateGameCountLabel();
+    updateHwuiGlCountLabel();
     document.getElementById("promoCacheDesc").textContent = promoCount > 0
       ? `Найдено объектов в промо-папках /data/miui/app: ${promoCount}. Можно безопасно очистить.`
       : `Промо-папки /data/miui/app уже пусты.`;
     renderDebloatView();
     renderBgView();
     renderGameView();
+    if (document.getElementById("hwuiGlBackdrop").classList.contains("open")) {
+      renderHwuiGlView();
+    }
   }
 
   async function toggleBgRestrict(pkg, restrictNow) {
@@ -3694,6 +3890,10 @@ echo "Восстановлено пакетов: $cnt"
       state.gamePkgs = new Set(map["__GAME_PKGS"].split(",").filter(Boolean));
       updateGameCountLabel();
     }
+    if (map["__HWUI_GL_PKGS"] !== undefined) {
+      state.hwuiGlPkgs = new Set(map["__HWUI_GL_PKGS"].split(",").filter(Boolean));
+      updateHwuiGlCountLabel();
+    }
 
     updateValueLabels();
     savedConfigMap = getConfigMap();
@@ -3726,6 +3926,11 @@ if [ -f "${GAME_PKGS_FILE}" ]; then
   echo "__GAME_PKGS=$(tr '\\n' ',' < "${GAME_PKGS_FILE}" 2>/dev/null)"
 else
   echo "__GAME_PKGS="
+fi
+if [ -f "${HWUI_GL_PKGS_FILE}" ]; then
+  echo "__HWUI_GL_PKGS=$(tr '\\n' ',' < "${HWUI_GL_PKGS_FILE}" 2>/dev/null)"
+else
+  echo "__HWUI_GL_PKGS="
 fi
 TEMP_RAW=$(cat /sys/class/power_supply/battery/temp 2>/dev/null)
 [ -n "$TEMP_RAW" ] && echo "__TEMP=$((TEMP_RAW / 10)).$((TEMP_RAW % 10)) °C"

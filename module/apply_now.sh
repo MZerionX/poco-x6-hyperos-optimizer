@@ -555,6 +555,21 @@ if [ "$BLUR_NO_NOISE_TEX" = "1" ] && [ "$BLUR_MODE" != "stock" ]; then
   settings put secure background_blur_enable 0 >/dev/null 2>&1
 fi
 
+case "$HWUI_RENDERER" in
+  skiagl)
+    [ -n "$RP_BIN" ] && $RP_BIN debug.hwui.renderer skiagl >/dev/null 2>&1 || true
+    log_msg "Графический движок HWUI: SkiaGL (OpenGL)"
+    ;;
+  skiavk)
+    [ -n "$RP_BIN" ] && $RP_BIN debug.hwui.renderer skiavk >/dev/null 2>&1 || true
+    gl_cnt=0
+    if [ -f "$STATE_DIR/hwui_skiagl_pkgs.txt" ]; then
+      gl_cnt=$(grep -cve '^[[:space:]]*$\|^[[:space:]]*#' "$STATE_DIR/hwui_skiagl_pkgs.txt" 2>/dev/null || echo 0)
+    fi
+    log_msg "Графический движок HWUI: SkiaVK (исключений на OpenGL/SkiaGL: $gl_cnt)"
+    ;;
+esac
+
 if [ -n "$RP_BIN" ]; then
   if [ "$BLUR_SF_EXPENSIVE" = "1" ]; then
     $RP_BIN -n ro.sf.blurs_are_expensive 1 2>/dev/null || true

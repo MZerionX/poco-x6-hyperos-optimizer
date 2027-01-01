@@ -35,6 +35,7 @@ set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/apply_now.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
 set_perm "$MODPATH/action.sh" 0 0 0755
+[ -f "$MODPATH/zygisk/arm64-v8a.so" ] && set_perm "$MODPATH/zygisk/arm64-v8a.so" 0 0 0755
 
 # Установка/обновление встроенного приложения Poco X6 Optimizer
 STATE_DIR="/data/adb/poco_x6_smooth_state"
